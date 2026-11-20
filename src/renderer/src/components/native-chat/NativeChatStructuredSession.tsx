@@ -254,7 +254,7 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
                 handOff
               )}
               <NativeChatWorkerAutoCloseBanner pane={props} />
-              <NativeChatCrewFrame panel={null} plugins={controller} dockFitted>
+              <NativeChatCrewFrame panel={null} plugins={controller}>
                 <NativeChatWorkerChipHost chip={subagents.chip}>
                   <NativeChatContextClearFade
                     clearing={controller.contextClear.clearing && viewState.kind !== 'error'}
