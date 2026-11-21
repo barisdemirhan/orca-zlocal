@@ -22838,6 +22838,10 @@
       "pluginPane": {
         "close": "Close pane"
       },
+      "pluginBand": {
+        "collapse": "Hide plugin panel",
+        "collapsed": "▸ plugin panel hidden · click to show"
+      },
       "composerWorkspace": {
         "copyFailed": "Failed to copy",
         "copyIdentity": "Copy {{value0}}",
