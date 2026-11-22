@@ -48,7 +48,7 @@ import { NativeChatQueuedMessageList } from './queue/NativeChatQueuedMessageList
 import { cancelStructuredPrompt } from './session/structured/writes/native-chat-structured-stop-controls'
 import { useNativeChatBotHome } from './NativeChatBotHomeScope'
 import { useNativeChatPaneFork } from '@/components/native-chat/messages/actions/use-native-chat-fork'
-import { NativeChatCrewFrame } from '../orchestration-crew/NativeChatCrewPanel'
+import { NativeChatPluginTranscript } from './plugin-surfaces/NativeChatPluginFrame'
 import { structuredAgentLabel } from '@/lib/agent-session/launch/structured-agent-session-launch-label'
 import { useNativeChatStructuredComposerTransport } from '@/components/native-chat/composer/submit/use-native-chat-structured-composer-transport'
 import { NativeChatStructuredComposerTabStrips } from '@/components/native-chat/pane/actions/NativeChatStructuredComposerTabStrips'
@@ -254,7 +254,7 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
                 handOff
               )}
               <NativeChatWorkerAutoCloseBanner pane={props} />
-              <NativeChatCrewFrame panel={null} plugins={controller}>
+              <NativeChatPluginTranscript plugins={controller}>
                 <NativeChatWorkerChipHost chip={subagents.chip}>
                   <NativeChatContextClearFade
                     clearing={controller.contextClear.clearing && viewState.kind !== 'error'}
@@ -314,7 +314,7 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
                     )}
                   </NativeChatContextClearFade>
                 </NativeChatWorkerChipHost>
-              </NativeChatCrewFrame>
+              </NativeChatPluginTranscript>
               <NativeChatUsageLimitActionsProvider {...usageProviderProps}>
                 {subagents.dock}
                 {subagents.pairedAsks}
