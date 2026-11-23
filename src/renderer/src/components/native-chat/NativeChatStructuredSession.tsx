@@ -49,6 +49,7 @@ import { cancelStructuredPrompt } from './session/structured/writes/native-chat-
 import { useNativeChatBotHome } from './NativeChatBotHomeScope'
 import { useNativeChatPaneFork } from '@/components/native-chat/messages/actions/use-native-chat-fork'
 import { NativeChatPluginTranscript } from './plugin-surfaces/NativeChatPluginFrame'
+import { useNativeChatPluginPromptFill } from './plugin-surfaces/use-native-chat-plugin-prompt-fill'
 import { structuredAgentLabel } from '@/lib/agent-session/launch/structured-agent-session-launch-label'
 import { useNativeChatStructuredComposerTransport } from '@/components/native-chat/composer/submit/use-native-chat-structured-composer-transport'
 import { NativeChatStructuredComposerTabStrips } from '@/components/native-chat/pane/actions/NativeChatStructuredComposerTabStrips'
@@ -80,6 +81,7 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
   const provisionalLaunch = useNativeChatProvisionalLaunch(ownerWorktreeId, props.sessionId)
   const { hostExecution, paneKey, composerRef, questionAnswerInputRef, focusComposer, controller } =
     useNativeChatStructuredSessionController(props, provisionalLaunch)
+  useNativeChatPluginPromptFill(controller.pluginPromptFills, props.sessionId, focusComposer)
   useRecheckNativeChatFileLinksWhenTurnEnds(controller.isWorking)
   const { composerError, reportComposerError } = useNativeChatComposerError(
     controller.commandRefusalCauses
