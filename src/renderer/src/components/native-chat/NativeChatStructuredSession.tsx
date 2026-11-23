@@ -237,6 +237,64 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
     view: continuation.view,
     dock: usageDock
   }
+  const footer = (
+    <NativeChatUsageLimitActionsProvider {...usageProviderProps}>
+      {subagents.dock}
+      {subagents.pairedAsks}
+      {prompt ? null : (
+        <NativeChatStructuredComposerTabStrips
+          runtimeContext={imageRuntimeContext}
+          threadGoal={controller.threadGoal}
+          transport={transport}
+          isWorking={controller.isWorking}
+          isVisible={props.isVisible}
+          turnId={controller.turnId}
+          workingStartedAt={controller.workingStartedAt}
+          target={props.target}
+          focusComposer={focusComposer}
+        />
+      )}
+      {composerShown ? null : <NativeChatPromptSlotNotices notices={notices} />}
+      {subagents.promptSlot(
+        <NativeChatStructuredPromptCard
+          key={prompt ? `${prompt.itemId}:${prompt.revision}` : undefined}
+          prompt={prompt}
+          promptResponse={promptResponse}
+          onCancel={() => cancelStructuredPrompt(controller, prompt)}
+          shouldFocus={!promptsUnanswerable && props.isVisible && props.isFocusedGroup}
+          answerInputRef={questionAnswerInputRef}
+        />
+      )}
+      {nativeChatStructuredAsyncQuestion(props, controller, session, transport, submits)}
+      <NativeChatQueuedMessageList
+        controller={submits.queuedMessages}
+        chatWorktreeId={ownerWorktreeId ?? null}
+        agentName={agentLabel}
+        statedFailures={startFailures}
+        steerHeld={bot.stopControls.stopping || hostHeld}
+        focusComposer={focusComposer}
+        editAttachTo={{ terminalTabId: props.tabId, agent: props.agent, transport }}
+      />
+      <NativeChatStructuredDockFooter
+        pane={props}
+        paneKey={paneKey}
+        composerRef={composerRef}
+        composerShown={composerShown}
+        botServerDown={botServerDown}
+        hostOutage={hostOutage}
+        install={install}
+        agentLabel={agentLabel}
+        setupFailedInCard={viewState.kind === 'ready' && bot.setupFailed}
+        composerStopControls={bot.stopControls.composer}
+        steerHead={
+          bot.stopControls.stopping ? undefined : submits.queuedMessages.steerHead
+        }
+        transport={transport}
+        notices={notices}
+        messages={session.messages}
+      />
+    </NativeChatUsageLimitActionsProvider>
+  )
   return (
     <NativeChatAntigravityAuthProvider target={install.antigravityAuth}>
       <NativeChatSlackMirrorContext.Provider value={slackMirror}>
@@ -254,7 +312,7 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
                 handOff
               )}
               <NativeChatWorkerAutoCloseBanner pane={props} />
-              <NativeChatPluginTranscript plugins={controller}>
+              <NativeChatPluginTranscript plugins={controller} footer={footer}>
                 <NativeChatWorkerChipHost chip={subagents.chip}>
                   <NativeChatContextClearFade
                     clearing={controller.contextClear.clearing && viewState.kind !== 'error'}
@@ -315,62 +373,6 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
                   </NativeChatContextClearFade>
                 </NativeChatWorkerChipHost>
               </NativeChatPluginTranscript>
-              <NativeChatUsageLimitActionsProvider {...usageProviderProps}>
-                {subagents.dock}
-                {subagents.pairedAsks}
-                {prompt ? null : (
-                  <NativeChatStructuredComposerTabStrips
-                    runtimeContext={imageRuntimeContext}
-                    threadGoal={controller.threadGoal}
-                    transport={transport}
-                    isWorking={controller.isWorking}
-                    isVisible={props.isVisible}
-                    turnId={controller.turnId}
-                    workingStartedAt={controller.workingStartedAt}
-                    target={props.target}
-                    focusComposer={focusComposer}
-                  />
-                )}
-                {composerShown ? null : <NativeChatPromptSlotNotices notices={notices} />}
-                {subagents.promptSlot(
-                  <NativeChatStructuredPromptCard
-                    key={prompt ? `${prompt.itemId}:${prompt.revision}` : undefined}
-                    prompt={prompt}
-                    promptResponse={promptResponse}
-                    onCancel={() => cancelStructuredPrompt(controller, prompt)}
-                    shouldFocus={!promptsUnanswerable && props.isVisible && props.isFocusedGroup}
-                    answerInputRef={questionAnswerInputRef}
-                  />
-                )}
-                {nativeChatStructuredAsyncQuestion(props, controller, session, transport, submits)}
-                <NativeChatQueuedMessageList
-                  controller={submits.queuedMessages}
-                  chatWorktreeId={ownerWorktreeId ?? null}
-                  agentName={agentLabel}
-                  statedFailures={startFailures}
-                  steerHeld={bot.stopControls.stopping || hostHeld}
-                  focusComposer={focusComposer}
-                  editAttachTo={{ terminalTabId: props.tabId, agent: props.agent, transport }}
-                />
-                <NativeChatStructuredDockFooter
-                  pane={props}
-                  paneKey={paneKey}
-                  composerRef={composerRef}
-                  composerShown={composerShown}
-                  botServerDown={botServerDown}
-                  hostOutage={hostOutage}
-                  install={install}
-                  agentLabel={agentLabel}
-                  setupFailedInCard={viewState.kind === 'ready' && bot.setupFailed}
-                  composerStopControls={bot.stopControls.composer}
-                  steerHead={
-                    bot.stopControls.stopping ? undefined : submits.queuedMessages.steerHead
-                  }
-                  transport={transport}
-                  notices={notices}
-                  messages={session.messages}
-                />
-              </NativeChatUsageLimitActionsProvider>
             </NativeChatSubagentSheetLayer>
             {handOff.dialog}
           </NativeChatSurface>
