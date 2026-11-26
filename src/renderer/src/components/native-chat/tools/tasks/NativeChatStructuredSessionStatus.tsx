@@ -34,9 +34,9 @@ import {
   useNativeChatCrew
 } from '../../../orchestration-crew/use-native-chat-crew'
 
-const WorkerDockProviderDetailsDialog = lazy(() =>
-  import('./dock/WorkerDockProviderDetailsDialog').then((module) => ({
-    default: module.WorkerDockProviderDetailsDialog
+const WorkerDockCommandSheet = lazy(() =>
+  import('./dock/WorkerDockCommandSheet').then((module) => ({
+    default: module.WorkerDockCommandSheet
   }))
 )
 
@@ -276,10 +276,11 @@ export function NativeChatStructuredSessionStatus(props: {
       />
       {shownDetails ? (
         <Suspense fallback={null}>
-          <WorkerDockProviderDetailsDialog
-            row={shownDetails.row}
+          <WorkerDockCommandSheet
+            row={controlledWorkerRows.get(shownDetails.row.id) ?? shownDetails.row}
             opener={shownDetails.opener}
             openerPane={shownDetails.pane}
+            paneKey={props.paneKey}
             sessionId={props.sessionId}
             target={target}
             onClose={() => setProviderDetails(null)}

@@ -23382,7 +23382,13 @@
         "moreChats_one": "+{{count}} more chat",
         "moreChats_other": "+{{count}} more chats",
         "otherChats": "Other chats",
-        "untitledChat": "Untitled chat"
+        "untitledChat": "Untitled chat",
+        "commandText": "Command",
+        "commandOutput": "Output",
+        "commandOutputOmitted_one": "… {{count}} earlier line",
+        "commandOutputOmitted_other": "… {{count}} earlier lines",
+        "commandOutputWhenDone": "The output shows here when the command finishes.",
+        "commandOutputNone": "No output is recorded in this chat."
       },
       "webhookSetup": {
         "heading": "Set up a webhook",
