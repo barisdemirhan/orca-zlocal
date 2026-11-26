@@ -53,6 +53,7 @@ export function NativeChatStructuredSessionStatus(props: {
   sessionId: string
   target?: RuntimeClientTarget
   /** The session's own status row, whose verdict the strip's children read; also names the pane a picked agent opens in. */
+  worktreeId?: string | null
   paneKey: string
   isVisible: boolean
   /** The session's background work. */
@@ -281,6 +282,7 @@ export function NativeChatStructuredSessionStatus(props: {
             opener={shownDetails.opener}
             openerPane={shownDetails.pane}
             paneKey={props.paneKey}
+            worktreeId={props.worktreeId}
             sessionId={props.sessionId}
             target={target}
             onClose={() => setProviderDetails(null)}

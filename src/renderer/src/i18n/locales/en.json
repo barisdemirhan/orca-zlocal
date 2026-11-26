@@ -23388,7 +23388,8 @@
         "commandOutputOmitted_one": "… {{count}} earlier line",
         "commandOutputOmitted_other": "… {{count}} earlier lines",
         "commandOutputWhenDone": "The output shows here when the command finishes.",
-        "commandOutputNone": "No output is recorded in this chat."
+        "commandOutputNone": "No output is recorded in this chat.",
+        "commandOutputEarlier": "… earlier output"
       },
       "webhookSetup": {
         "heading": "Set up a webhook",
