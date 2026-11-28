@@ -20,7 +20,6 @@ import { useAgentHubLivePty } from './use-agent-hub-live-pty'
 import { AgentHubMirrorHeaderControls } from './AgentHubMirrorHeaderControls'
 import { AgentHubMirrorDictationOverlay } from './AgentHubMirrorDictationOverlay'
 import { AgentHubMirrorFamilyTabs } from './AgentHubMirrorFamilyTabs'
-import { AgentHubMirrorInWorkspaceNotice } from './AgentHubMirrorInWorkspaceNotice'
 import { AgentHubMirrorCardBody } from './AgentHubMirrorCardBody'
 import type { AgentHubLineage } from './agent-hub-lineage'
 import { AgentHubMirrorFocusShade } from './AgentHubMirrorFocusShade'
@@ -94,11 +93,10 @@ export function AgentHubMirrorWindow({
   besideHubPanel: boolean
   previewFocus?: boolean
   /**
-   * How the terminal is shown: the real pane moved in (`portal`), a note while the pane is on
-   * screen in the workspace (`in-workspace`), the dashboard's preview for floating terminals, or
-   * a chat's retained view moved in (`chat`).
+   * How the terminal is shown: the real pane moved in (`portal`), the dashboard's preview for
+   * floating terminals, or a chat's retained view moved in (`chat`).
    */
-  surface: 'portal' | 'in-workspace' | 'preview' | 'chat'
+  surface: 'portal' | 'preview' | 'chat'
   /** An alert for this pane, shown by the window itself rather than by the hub. */
   nudge: AgentHubThreadAlert | null
   onNudged: (id: string) => void
@@ -212,7 +210,7 @@ export function AgentHubMirrorWindow({
     target: shownTarget,
     rootRef: sectionRef,
     // A chat claims focus through its own composer (see agent-hub-chat-destinations).
-    allowed: previewFocus && surface !== 'in-workspace' && surface !== 'chat',
+    allowed: previewFocus && surface !== 'chat',
     preview: surface === 'preview'
   })
   const familyRoot = family?.path[0]?.paneKey ?? null
@@ -324,9 +322,7 @@ export function AgentHubMirrorWindow({
           aria-labelledby={windowState ? agentHubMirrorTabId(windowState.activeTabId) : undefined}
           className="relative flex min-h-0 flex-1 flex-col"
         >
-          {surface === 'preview' || surface === 'in-workspace' ? (
-            <AgentHubPaneSleepOverlay target={shownTarget} />
-          ) : null}
+          {surface === 'preview' ? <AgentHubPaneSleepOverlay target={shownTarget} /> : null}
           {family && familyBarShown ? (
             <AgentHubMirrorFamilyTabs
               family={family}
@@ -342,11 +338,8 @@ export function AgentHubMirrorWindow({
             target={shownTarget}
             thread={thread}
             lineage={lineage}
-            active={surface !== 'in-workspace'}
           >
-            {surface === 'in-workspace' ? (
-              <AgentHubMirrorInWorkspaceNotice onMinimize={minimizeAlone} />
-            ) : surface === 'chat' ? (
+            {surface === 'chat' ? (
               <div
                 key="chat"
                 ref={slotRef}

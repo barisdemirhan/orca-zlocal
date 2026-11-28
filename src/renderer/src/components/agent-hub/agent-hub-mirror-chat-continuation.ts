@@ -1,9 +1,9 @@
 import { useAppStore } from '@/store'
 import { isTerminalSourceVisible } from '../terminal-pane/terminal-source-visibility'
-import { borrowAgentHubTab, readAgentHubBorrowedTab } from './agent-hub-borrowed-tabs'
 import { isAgentHubCanvasOpen } from './agent-hub-canvas-store'
 import { agentHubChatTerminalTab, findAgentHubChatTab } from './agent-hub-chat-tabs'
 import {
+  agentHubMirrorWindowShowingTab,
   agentHubMirrorWindows,
   replaceAgentHubMirrorWindow,
   type AgentHubMirrorTab
@@ -25,7 +25,8 @@ function isTab(target: AgentHubPaneTarget, worktreeId: string, tabId: string): b
 
 /** A mirror shows this tab instead of the workspace. */
 function agentHubMirrorHoldsTerminal(worktreeId: string, tabId: string): boolean {
-  const mirrored = agentHubMirrorWindows(readAgentHubMirrors()).some((window) =>
+  const state = readAgentHubMirrors()
+  const mirrored = agentHubMirrorWindows(state).some((window) =>
     window.tabs.some(
       (tab) =>
         isTab(tab.target, worktreeId, tabId) ||
@@ -34,7 +35,7 @@ function agentHubMirrorHoldsTerminal(worktreeId: string, tabId: string): boolean
   )
   return (
     mirrored &&
-    (readAgentHubBorrowedTab(tabId, worktreeId) !== null ||
+    (agentHubMirrorWindowShowingTab(state.windows, worktreeId, tabId) !== null ||
       !isTerminalSourceVisible(useAppStore.getState(), worktreeId, tabId, isAgentHubCanvasOpen()))
   )
 }
@@ -45,29 +46,6 @@ export function agentHubMirrorChatPlacement(
   tabId: string
 ): { activate?: false } {
   return agentHubMirrorHoldsTerminal(worktreeId, tabId) ? { activate: false } : {}
-}
-
-/** The workspace gets the successor when the old tab closes, unless the mirror had borrowed it. */
-function keepBorrowed(worktreeId: string, tabId: string, mirrorKey: string): () => void {
-  const stop = useAppStore.subscribe((state) => {
-    const tab = state.unifiedTabsByWorktree[worktreeId]?.find(
-      (item) => item.id === tabId || (item.contentType === 'terminal' && item.entityId === tabId)
-    )
-    const group = state.groupsByWorktree[worktreeId]?.find((item) => item.id === tab?.groupId)
-    if (!tab || !group) {
-      stop()
-    } else if (group.activeTabId === tab.id) {
-      stop()
-      borrowAgentHubTab({
-        worktreeId,
-        tabId,
-        unifiedTabId: tab.id,
-        groupId: group.id,
-        mirrorKey
-      })
-    }
-  })
-  return stop
 }
 
 function retargetAgentHubMirrors(
@@ -119,13 +97,7 @@ export function moveAgentHubMirrorToChat(
   if (!chat) {
     return
   }
-  const borrowed = readAgentHubBorrowedTab(terminalTabId, worktreeId)
-  if (
-    retargetAgentHubMirrors(worktreeId, terminalTabId, agentHubChatTerminalTab(chat)) &&
-    borrowed
-  ) {
-    keepBorrowed(worktreeId, chatTabId, borrowed.mirrorKey)
-  }
+  retargetAgentHubMirrors(worktreeId, terminalTabId, agentHubChatTerminalTab(chat))
 }
 
 /** A paired host's new tab reaches this client a moment after its create call returns. */
@@ -164,7 +136,6 @@ export async function moveAgentHubMirrorToTerminal(
   if (!terminal || !chat) {
     return false
   }
-  const borrowed = readAgentHubBorrowedTab(chatTabId, worktreeId)
   const title = readStructuredChatTabSavedName(chat, state) ?? chat.generatedLabel ?? undefined
   if (!retargetAgentHubMirrors(worktreeId, chatTabId, terminal, title)) {
     return false
@@ -173,8 +144,6 @@ export async function moveAgentHubMirrorToTerminal(
   if (readAgentHubChatWorking(chatTabId) || draft.text !== '' || draft.images.length > 0) {
     return true
   }
-  const stopKeeping = borrowed ? keepBorrowed(worktreeId, terminalTabId, borrowed.mirrorKey) : null
   state.closeUnifiedTab(chatTabId)
-  stopKeeping?.()
   return true
 }

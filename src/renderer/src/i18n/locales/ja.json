@@ -25472,8 +25472,6 @@
       "connecting": "ターミナルに接続中…",
       "restore": "{{value0}} を復元",
       "minimize": "最小化",
-      "inWorkspace": "このペインは現在のワークスペースに表示されているため、そのまま残ります。別のタブやワークスペースに切り替えると、このウィンドウに戻ります。",
-      "inWorkspaceTitle": "このワークスペースを表示中",
       "renameHint": "ダブルクリックで名前を変更",
       "rename": "ターミナル名を変更",
       "workerCount": "{{value0}} ワーカー",

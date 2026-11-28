@@ -108,7 +108,7 @@ function renderMinimizeStage(alones: boolean[]): void {
             lineage={buildAgentHubLineage([], 0)}
             stackIndex={1}
             besideHubPanel={false}
-            surface="in-workspace"
+            surface="portal"
             nudge={null}
             onNudged={vi.fn()}
             family={null}
@@ -224,7 +224,7 @@ it('moves per-agent actions into tab menus, restores the singleton header and cl
               lineage={buildAgentHubLineage([], 0)}
               stackIndex={1}
               besideHubPanel={false}
-              surface="in-workspace"
+              surface="portal"
               nudge={null}
               onNudged={vi.fn()}
               family={null}

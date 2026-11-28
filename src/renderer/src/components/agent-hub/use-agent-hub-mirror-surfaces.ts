@@ -7,8 +7,6 @@ import {
   setAgentHubTerminalPortals,
   type ActivityTerminalPortalTarget
 } from '../activity/terminal-portal/activity-terminal-portal'
-import { isTerminalSourceVisible } from '../terminal-pane/terminal-source-visibility'
-import { useAgentHubBorrowedTabs } from './agent-hub-borrowed-tabs'
 import { setAgentHubChatDestinations } from './agent-hub-chat-destinations'
 import { isAgentHubChatTab } from './agent-hub-chat-tabs'
 import {
@@ -20,40 +18,33 @@ import {
 import { useAgentHubMirrorSelection } from './agent-hub-mirror-selection'
 import { agentHubMirrorShellLeafId } from './agent-hub-mirror-source'
 
-type MirrorSurface = 'portal' | 'in-workspace' | 'preview' | 'chat'
+type MirrorSurface = 'portal' | 'preview' | 'chat'
 
 /** Decides what each mirror window shows and moves that pane or chat into the window's slot. */
 export function useAgentHubMirrorSurfaces({
   windows,
   slots,
-  onCanvas,
   hubOpen,
   quiet,
   hidden
 }: {
   windows: readonly AgentHubMirrorWindowState[]
   slots: ReadonlyMap<string, HTMLElement>
-  onCanvas: boolean
   hubOpen: boolean
   quiet: boolean
   hidden: boolean
 }): readonly { surface: MirrorSurface; paneKey: string | null }[] {
   const selection = useAgentHubMirrorSelection()
-  const borrowed = useAgentHubBorrowedTabs()
-  // The pane each window shows (a shell target follows its tab's active pane), and whether
-  // that tab is on screen in the workspace right now — the pane can only be in one place.
+  // The pane each window shows (a shell target follows its tab's active pane). An open window
+  // takes it from the workspace too, which shows AgentHubShownInMirror in its place.
   const placement = useAppStore(
     useShallow((state) =>
       windows.map((window) => {
         const target = shownAgentHubMirrorTarget(activeAgentHubMirrorTab(window))
         const leafId = agentHubMirrorShellLeafId(state.terminalLayoutsByTabId[target.tab.id])
         const paneKey = target.paneKey ?? (leafId ? makePaneKey(target.tab.id, leafId) : null)
-        const onScreen =
-          !borrowed.some(
-            (tab) => tab.tabId === target.tab.id && tab.worktreeId === target.worktree.id
-          ) && isTerminalSourceVisible(state, target.worktree.id, target.tab.id, onCanvas)
         const chat = isAgentHubChatTab(state, target.tab.id)
-        return `${paneKey ?? ''}\u0000${onScreen ? '1' : '0'}\u0000${chat ? '1' : '0'}`
+        return `${paneKey ?? ''}\u0000${chat ? '1' : '0'}`
       })
     )
   )
@@ -61,13 +52,10 @@ export function useAgentHubMirrorSurfaces({
     () =>
       windows.map((window, index): { surface: MirrorSurface; paneKey: string | null } => {
         const target = shownAgentHubMirrorTarget(activeAgentHubMirrorTab(window))
-        const [paneKey = '', onScreen, chat] = (placement[index] ?? '').split('\u0000')
+        const [paneKey = '', chat] = (placement[index] ?? '').split('\u0000')
         if (target.worktree.id === FLOATING_TERMINAL_WORKTREE_ID) {
           // The floating panel draws its own terminals; the dashboard preview stands in.
           return { surface: 'preview', paneKey: paneKey || null }
-        }
-        if (onScreen === '1') {
-          return { surface: 'in-workspace', paneKey: paneKey || null }
         }
         return { surface: chat === '1' ? 'chat' : 'portal', paneKey: paneKey || null }
       }),

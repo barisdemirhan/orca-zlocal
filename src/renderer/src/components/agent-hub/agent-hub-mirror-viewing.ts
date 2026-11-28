@@ -75,9 +75,11 @@ export function toggleAgentHubMirrorViewing(
   return { status: 'changed', windowId, tabId }
 }
 
+/** Hands what the tab shows back to the workspace; a pinned tab stays unless `keepPinned` is false. */
 export function releaseAgentHubMirrorShownTarget(
   windowId: string,
-  tabId: string
+  tabId: string,
+  { keepPinned = true }: { keepPinned?: boolean } = {}
 ): AgentHubPaneTarget | null {
   const window = agentHubMirrorWindows(readAgentHubMirrors()).find((entry) => entry.id === windowId)
   const tab = window?.tabs.find((entry) => entry.id === tabId)
@@ -85,7 +87,7 @@ export function releaseAgentHubMirrorShownTarget(
     return null
   }
   const target = shownAgentHubMirrorTarget(tab)
-  if (tab.isPinned) {
+  if (tab.isPinned && keepPinned) {
     return target
   }
   if (tab.viewing) {

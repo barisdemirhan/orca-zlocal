@@ -26316,8 +26316,6 @@
       "connecting": "Conectando al terminal…",
       "restore": "Restaurar {{value0}}",
       "minimize": "Minimizar",
-      "inWorkspace": "Este panel está visible en tu espacio de trabajo actual y permanece allí. Volverá a esta ventana cuando cambies de pestaña o de espacio de trabajo.",
-      "inWorkspaceTitle": "Estás en este espacio de trabajo",
       "renameHint": "Doble clic para renombrar",
       "rename": "Renombrar terminal",
       "workerCount": "{{value0}} agentes de trabajo",

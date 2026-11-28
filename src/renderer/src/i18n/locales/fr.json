@@ -26306,8 +26306,6 @@
       "connecting": "Connexion au terminal…",
       "restore": "Restaurer {{value0}}",
       "minimize": "Réduire",
-      "inWorkspace": "Ce volet reste dans votre espace de travail actuel, où il est visible. Il revient dans cette fenêtre quand vous changez d’onglet ou d’espace de travail.",
-      "inWorkspaceTitle": "Vous êtes dans cet espace de travail",
       "renameHint": "Double-cliquez pour renommer",
       "rename": "Renommer le terminal",
       "workerCount": "{{value0}} agents exécutants",

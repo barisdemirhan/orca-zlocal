@@ -81,6 +81,20 @@ export function agentHubMirrorWindowShowsThread(
   )
 }
 
+/** The front-most open window whose active tab shows this tab. */
+export function agentHubMirrorWindowShowingTab(
+  windows: readonly AgentHubMirrorWindowState[],
+  worktreeId: string,
+  tabId: string
+): AgentHubMirrorWindowState | null {
+  return (
+    windows.findLast((window) => {
+      const shown = shownAgentHubMirrorTarget(activeAgentHubMirrorTab(window))
+      return shown.worktree.id === worktreeId && shown.tab.id === tabId
+    }) ?? null
+  )
+}
+
 export function findAgentHubMirrorMembership(
   state: AgentHubMirrorState,
   target: AgentHubPaneTarget | string

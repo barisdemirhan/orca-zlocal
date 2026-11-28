@@ -25883,8 +25883,6 @@
       "connecting": "正在连接终端…",
       "restore": "恢复 {{value0}}",
       "minimize": "最小化",
-      "inWorkspace": "此窗格已显示在当前工作区中，因此会保留在那里。切换到其他标签页或工作区后，它会回到此窗口。",
-      "inWorkspaceTitle": "你正在此工作区中",
       "renameHint": "双击重命名",
       "rename": "重命名终端",
       "workerCount": "{{value0}} 个工作代理",

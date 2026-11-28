@@ -146,7 +146,7 @@ export function AgentHubMirrors({
       return next
     })
   }, [])
-  const surfaces = useAgentHubMirrorSurfaces({ windows, slots, onCanvas, hubOpen, quiet, hidden })
+  const surfaces = useAgentHubMirrorSurfaces({ windows, slots, hubOpen, quiet, hidden })
   useLayoutEffect(() => {
     setTerminalMirrorMountLeases(
       windows

@@ -74,15 +74,12 @@ export function AgentHubMirrorCardBody({
   target,
   thread,
   lineage,
-  active,
   children
 }: {
   windowId: string
   target: AgentHubPaneTarget
   thread: AgentPaneThread | null
   lineage: AgentHubLineage
-  /** False while the pane is shown in the workspace instead, when there is nothing to attach to. */
-  active: boolean
   children: React.ReactNode
 }): React.JSX.Element {
   const rootRef = useRef<HTMLDivElement>(null)
@@ -117,7 +114,7 @@ export function AgentHubMirrorCardBody({
   useNoteAgentHubMirrorTurns(sourceKey, thread ? agentHubIndicatorKind(thread) : 'idle')
   useOpenAgentHubMirrorOnFailedCheck(
     sourceKey,
-    openOnFailed && active,
+    openOnFailed,
     review?.failedChecks.map((check) => check.name) ?? [],
     shown
   )
@@ -169,22 +166,21 @@ export function AgentHubMirrorCardBody({
     ) : (
       <AgentHubMirrorSettingsDrawer tabId={target.tab.id} isChat={isChat} disabled={drawerOff} />
     )
-  const drawer =
-    active && drawerBody ? (
-      <div
-        role="region"
-        aria-label={translate('agentHub.mirror.drawer.label', 'Drawer')}
-        className={cn(
-          'min-w-0 shrink-0 bg-popover',
-          botChat ? 'flex flex-col overflow-hidden' : 'scrollbar-sleek overflow-y-auto px-1.5 pb-2',
-          side
-            ? cn(botChat ? 'w-96' : 'w-74', 'border-l border-border')
-            : cn(botChat ? 'h-80' : 'h-56', 'border-t border-border')
-        )}
-      >
-        {drawerBody}
-      </div>
-    ) : null
+  const drawer = drawerBody ? (
+    <div
+      role="region"
+      aria-label={translate('agentHub.mirror.drawer.label', 'Drawer')}
+      className={cn(
+        'min-w-0 shrink-0 bg-popover',
+        botChat ? 'flex flex-col overflow-hidden' : 'scrollbar-sleek overflow-y-auto px-1.5 pb-2',
+        side
+          ? cn(botChat ? 'w-96' : 'w-74', 'border-l border-border')
+          : cn(botChat ? 'h-80' : 'h-56', 'border-t border-border')
+      )}
+    >
+      {drawerBody}
+    </div>
+  ) : null
 
   return (
     <div
@@ -200,7 +196,6 @@ export function AgentHubMirrorCardBody({
             '.xterm, input, textarea, select, [contenteditable="true"], [contenteditable=""]'
           ) !== null
         if (
-          active &&
           !inTypingTarget &&
           mod &&
           !event.shiftKey &&
@@ -224,7 +219,7 @@ export function AgentHubMirrorCardBody({
     >
       <div className="flex min-w-0 flex-1 flex-col">
         {children}
-        {active && stripShown && !botChat ? (
+        {stripShown && !botChat ? (
           <AgentHubMirrorWorkStrip
             work={work}
             queued={queue ? queue.cards.length : null}

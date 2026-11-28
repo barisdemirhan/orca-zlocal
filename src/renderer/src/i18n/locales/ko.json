@@ -26230,8 +26230,6 @@
       "connecting": "터미널에 연결 중…",
       "restore": "{{value0}} 복원",
       "minimize": "최소화",
-      "inWorkspace": "이 패널은 현재 작업 공간에 표시되어 있어 그 자리에 유지됩니다. 다른 탭이나 작업 공간으로 전환하면 이 창으로 돌아옵니다.",
-      "inWorkspaceTitle": "이 작업 공간을 보고 있습니다",
       "renameHint": "두 번 클릭하여 이름 변경",
       "rename": "터미널 이름 변경",
       "workerCount": "워커 {{value0}}개",
