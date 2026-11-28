@@ -4,6 +4,7 @@ import type { Bot } from '../../shared/bot-types'
 import { botRulesBlock, botSessionPreamble } from './bot-preamble'
 import { type BotHomeFilesystem, localBotHomeFilesystem } from './bot-home'
 import type { BotTurnContext } from './bot-turn-context'
+import type { BotLaunchContext } from './bot-turn-given'
 
 function startsFresh(record: BotSessionLaunch): boolean {
   return record.instructionsEachStart || record.providerHandleChain.length === 0
@@ -26,6 +27,8 @@ type BotSessionLaunch = Pick<
   providerHandleChain: readonly unknown[]
   /** See `StructuredAgentDefinition.instructionsEachStart`. */
   instructionsEachStart: boolean
+  /** The provider conversation it opens onto; absent: unknown. */
+  context?: BotLaunchContext
 }
 
 /** A bot session's preamble, read from the folder it runs in, recorded as what its agent has. */
@@ -52,13 +55,21 @@ export async function botSessionInstructions(
     (bot, files, agent) => {
       // Unlinking leaves an empty list, so a bot without one never had linked skills to replace.
       neverLinked = bot.skillProjects === undefined
-      context.launched(record.sessionId, bot.id, launchDirectory, files, startsFresh(record), {
-        block: botRulesBlock(agent),
-        name: bot.name,
-        delivered: rulesDelivered(record),
-        recorded: record.instructionsKey ?? null,
-        rebuilt: record.instructionsEachStart
-      })
+      context.launched(
+        record.sessionId,
+        bot.id,
+        launchDirectory,
+        files,
+        startsFresh(record),
+        {
+          block: botRulesBlock(agent),
+          name: bot.name,
+          delivered: rulesDelivered(record),
+          recorded: record.instructionsKey ?? null,
+          rebuilt: record.instructionsEachStart
+        },
+        record.context ?? null
+      )
     }
   )
   if (preamble === null) {

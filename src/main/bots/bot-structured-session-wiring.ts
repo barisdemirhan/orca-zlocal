@@ -38,6 +38,7 @@ import {
 } from '../native-chat/native-chat-skill-roots'
 import type { Repo } from '../../shared/repository/repo-types'
 import type { AgentSessionRecord } from '../../shared/agent-session/lifecycle/agent-session-record'
+import { agentSessionInstructionsContextParts } from '../runtime/agent-session/records/agent-session-instructions-receipt'
 
 /** The agents that reload a watched skills folder mid-chat (checked on Claude 2.1.319, Codex 0.163). */
 const LIVE_SKILLS_PROVIDERS = new Set(['claude', 'codex'])
@@ -169,7 +170,11 @@ export function botStructuredSessionWiring(deps: {
       return botSessionInstructions(
         turnContext,
         bot ? [bot] : [],
-        { ...record, instructionsEachStart: eachStart },
+        {
+          ...record,
+          instructionsEachStart: eachStart,
+          context: agentSessionInstructionsContextParts(record)
+        },
         launchDirectory,
         linkedSkills
       )
