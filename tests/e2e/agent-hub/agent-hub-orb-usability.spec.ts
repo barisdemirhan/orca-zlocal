@@ -8,7 +8,6 @@ import {
   observeVoiceDevice,
   test
 } from '../desktop/electron-fixtures/agent-hub-orb-native-voice-fixture'
-import { pressShortcut } from '../desktop/renderer-probes/shortcuts'
 import { waitForSessionReady } from '../desktop/renderer-probes/store'
 
 test('Orb opens its chosen action, stays open and remembers its resized size', async ({
@@ -75,7 +74,7 @@ test('Orb opens its chosen action, stays open and remembers its resized size', a
   await stage.getByRole('button', { name: 'Close Orb', exact: true }).click()
   await expect(panel).toHaveCount(0)
 
-  await pressShortcut(orcaPage, 'Space', { shift: true })
+  await orcaPage.keyboard.press('Alt+Shift+Space')
   await revealOrbLiveControls(orcaPage)
   await expect(stage.getByRole('button', { name: 'Mute microphone', exact: true })).toBeEnabled()
   await expect.poll(async () => (await observeVoiceDevice(orcaPage)).captures).toBe(2)
