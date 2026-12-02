@@ -1,3 +1,4 @@
+import { NativeChatSubagentSheetHost } from '../../subagents/NativeChatSubagentSheetLayer'
 import { lazy, Suspense, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import type { RuntimeClientTarget } from '../../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { useNativeChatPinnedWorkerApprovals } from '../../worker-approvals/native-chat-worker-approval-feed'
@@ -34,6 +35,12 @@ import {
   useNativeChatCrew
 } from '../../../orchestration-crew/use-native-chat-crew'
 
+const WorkerDockProviderDetailsDialog = lazy(() =>
+  import('./dock/WorkerDockProviderDetailsDialog').then((module) => ({
+    default: module.WorkerDockProviderDetailsDialog
+  }))
+)
+
 const WorkerDockCommandSheet = lazy(() =>
   import('./dock/WorkerDockCommandSheet').then((module) => ({
     default: module.WorkerDockCommandSheet
@@ -63,6 +70,8 @@ export function NativeChatStructuredSessionStatus(props: {
   currentAgentId?: string | null
 }): React.JSX.Element {
   // The chat's crew, when it has one: the strip then shows even with no background work.
+  const sheetHost = useContext(NativeChatSubagentSheetHost)
+  const CommandDetails = sheetHost ? WorkerDockCommandSheet : WorkerDockProviderDetailsDialog
   const crew = useNativeChatCrew(useContext(NativeChatCrewContext))
   const [expanded, setExpanded] = useState<{ sessionId: string; expanded: boolean } | null>(null)
   const childRowContext = useStructuredSessionChildRowContext(
@@ -277,7 +286,7 @@ export function NativeChatStructuredSessionStatus(props: {
       />
       {shownDetails ? (
         <Suspense fallback={null}>
-          <WorkerDockCommandSheet
+          <CommandDetails
             row={controlledWorkerRows.get(shownDetails.row.id) ?? shownDetails.row}
             opener={shownDetails.opener}
             openerPane={shownDetails.pane}
