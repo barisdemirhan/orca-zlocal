@@ -20,6 +20,7 @@ export function appendProjectGroupSections(
     orderedGroups: OrderedGroupEntry[]
     projectGroups: readonly ProjectGroup[]
     folderWorkspaces: readonly RenderableFolderWorkspace[]
+    hideEmptyGroups: boolean
     projectOrderBy: ProjectOrderBy
     repoOrder: Map<string, number> | undefined
   }
@@ -39,6 +40,7 @@ export function appendProjectGroupSections(
       entries: args.orderedGroups,
       projectGroups: args.projectGroups,
       folderCountByGroupId,
+      hideEmptyGroups: args.hideEmptyGroups,
       projectOrderBy: args.projectOrderBy,
       repoOrder: args.repoOrder,
       mergeCrossHostGroups: true
