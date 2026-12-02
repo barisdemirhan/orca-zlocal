@@ -267,6 +267,8 @@ async function runAttachUnderAbort(
           publishPromptSuggestion: (suggestion) =>
             context.subscribers.promptSuggestions.publish(sessionId, suggestion),
           ...context.subscribers.pluginSurfaces.sinkPublisher(sessionId, owner === 'acquired'),
+          publishContextUsage: (usage) =>
+            context.subscribers.contextUsage.publish(sessionId, usage),
           liveTextReaders: () => context.subscribers.liveTextReaders(sessionId),
           publishLiveText: (read) => {
             if (context.sessions.get(sessionId)?.journal === attached.journal) {

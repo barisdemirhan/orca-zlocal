@@ -28,7 +28,7 @@ export type StructuredAgentSessionAttachContext = {
     Pick<StructuredAgentSessionConversations, 'observeSettledTurns' | 'snapshotSource'>
   subscribers: Pick<
     AgentSessionSubscribers,
-    'publishLiveText' | 'promptSuggestions' | 'liveTextReaders' | 'pluginSurfaces'
+    'publishLiveText' | 'promptSuggestions' | 'contextUsage' | 'liveTextReaders' | 'pluginSurfaces'
   > & {
     snapshot: (sessionId: string, journal: AgentSessionJournal, fence: number) => void
     publish: (

@@ -116,6 +116,12 @@ function mergeBatchHeader(left: Batch, right: Batch): Batch {
               : (left.promptSuggestion ?? null)
         }
       : {}),
+    ...(right.contextUsage !== undefined || left.contextUsage !== undefined
+      ? {
+          contextUsage:
+            right.contextUsage !== undefined ? right.contextUsage : (left.contextUsage ?? null)
+        }
+      : {}),
     ...(right.pluginStatuses !== undefined || left.pluginStatuses !== undefined
       ? { pluginStatuses: right.pluginStatuses ?? left.pluginStatuses }
       : {}),
