@@ -31,7 +31,7 @@ function shortcutState(): AppShortcutState {
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the agent hub handlers never read actions.
     actions: {} as AppShortcutState['actions'],
     creationLayoutActive: false,
-    floatingTerminalEnabled: false,
+    floatingWorkspaceShortcutsActive: false,
     floatingTerminalOpen: false,
     floatingVisibleTabCount: 0,
     keybindings: {},

@@ -24,7 +24,7 @@ function PickerRow({
   onPick: () => void
 }): React.JSX.Element {
   const details = useBotRowDetails(bot, home)
-  const { hostLabel, offline, line, limit, description, now } = details
+  const { hostLabel, offline, line, description, now } = details
   return (
     <button
       type="button"
@@ -50,7 +50,6 @@ function PickerRow({
         <span className="min-w-0 flex-1">
           <BotRowLineView
             line={line}
-            limit={offline ? null : limit}
             fallback={description}
             unread={false}
             now={now}

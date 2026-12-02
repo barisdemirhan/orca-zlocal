@@ -15,7 +15,7 @@ import { buildAgentHubLists } from './agent-hub-lists'
 import { agentHubMirrorFamily } from './agent-hub-mirror-family'
 import { agentHubThreadsFor } from './agent-hub-test-fixtures'
 import {
-  structuredAgentSessionPaneKey,
+  chatPaneKey,
   structuredAgentSessionTabId
 } from '../../../../shared/agent-session/view/structured-agent-session-projection'
 import { buildActivityEvents } from '../activity/events/activity-event-builder'
@@ -23,10 +23,7 @@ import { buildActivityEvents } from '../activity/events/activity-event-builder'
 describe('CLI-started agents in Hub', () => {
   it('folds the host-recorded public structured worker pane into its caller family', () => {
     const sessionId = 'a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d'
-    const workerPane = structuredAgentSessionPaneKey(
-      structuredAgentSessionTabId(sessionId),
-      sessionId
-    )
+    const workerPane = chatPaneKey(sessionId)
     const worktree = makeWorktree()
     const common = {
       state: 'working',

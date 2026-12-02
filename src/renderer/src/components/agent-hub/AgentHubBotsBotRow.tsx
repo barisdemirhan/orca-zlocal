@@ -110,7 +110,7 @@ export function AgentHubBotsBotRow({
 }): React.JSX.Element {
   const t = useTranslate()
   const details = useBotRowDetails(bot, home)
-  const { hostLabel, offline, line, limit, description, now, status, workspaceId } = details
+  const { hostLabel, offline, line, description, now, status, workspaceId } = details
   const sleeping = useBotAvatarBadgeSleeping(workspaceId, offline ? null : status)
   const signedOut = useOrcaCloudSignedOut(bot.hostId) && usesOrcaCloud(bot)
   const host = hostLabel ?? t('agentHub.bots.tab.thisDevice', 'This device')
@@ -277,13 +277,7 @@ export function AgentHubBotsBotRow({
             {stateLine ? (
               <StateLine text={stateLine} tone={stateTone} />
             ) : (
-              <BotRowLineView
-                line={line}
-                limit={limit}
-                fallback={description}
-                unread={false}
-                now={now}
-              />
+              <BotRowLineView line={line} fallback={description} unread={false} now={now} />
             )}
           </span>
         </button>

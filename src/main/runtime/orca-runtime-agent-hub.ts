@@ -18,10 +18,7 @@ import { RuntimePaneSpawnLineage } from './runtime-pane-spawn-lineage'
 import type { RuntimeMobileSessionProjectionHost } from './session-lifecycle/projection/runtime-mobile-session-projection-contract'
 import type { TerminalSurfaceCloseTarget } from '../../shared/workspace-layout/terminal-surfaces/terminal-surface-close-target'
 import { resolveStructuredWorkerAuthority } from './orchestration/terminal-authority/structured-sessions/structured-worker-authority'
-import {
-  structuredAgentSessionPaneKey,
-  structuredAgentSessionTabId
-} from '../../shared/agent-session/view/structured-agent-session-projection'
+import { chatPaneKey } from '../../shared/agent-session/view/structured-agent-session-projection'
 
 /** Agent Hub ledger, Orb and pane spawn lineage, layered over the upstream runtime chain. */
 export abstract class OrcaRuntimeWithAgentHub extends OrcaRuntimeWithTerminalWorkerRestartResume {
@@ -104,13 +101,7 @@ export abstract class OrcaRuntimeWithAgentHub extends OrcaRuntimeWithTerminalWor
     structuredSessionId?: string
   ): void {
     if (structuredSessionId) {
-      this.paneSpawnLineage.recordPane(
-        structuredAgentSessionPaneKey(
-          structuredAgentSessionTabId(structuredSessionId),
-          structuredSessionId
-        ),
-        callerTerminalHandle
-      )
+      this.paneSpawnLineage.recordPane(chatPaneKey(structuredSessionId), callerTerminalHandle)
     } else {
       this.paneSpawnLineage.record(childHandle, callerTerminalHandle)
     }
@@ -210,12 +201,7 @@ export abstract class OrcaRuntimeWithAgentHub extends OrcaRuntimeWithTerminalWor
           ? resolveStructuredWorkerAuthority(handle, this.getOrchestrationDbIfAvailable?.())
           : null
         // Status readers use the public session pane, not the worker's private authority leaf.
-        return structured
-          ? structuredAgentSessionPaneKey(
-              structuredAgentSessionTabId(structured.running.sessionId),
-              structured.running.sessionId
-            )
-          : livePane
+        return structured ? chatPaneKey(structured.running.sessionId) : livePane
       },
       publish: (paneKey, spawnedBy) => args[2]?.onPaneSpawnedByChanged?.(paneKey, spawnedBy)
     })

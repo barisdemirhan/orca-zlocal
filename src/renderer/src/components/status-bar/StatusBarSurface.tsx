@@ -1,3 +1,4 @@
+import { useAppStore } from '@/store'
 import { withShortcutHint } from '@/lib/keyboard/with-shortcut-hint'
 import { PanelsTopLeft } from 'lucide-react'
 import React from 'react'

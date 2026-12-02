@@ -1,6 +1,6 @@
 import { Server } from 'lucide-react'
 import { translate } from '@/i18n/i18n'
-import { useTranslate } from '@/i18n/use-translate'
+import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { BotAvatar } from '../bots/BotAvatar'
 import {
   BotAvatarStatusBadge,
@@ -8,7 +8,7 @@ import {
   useBotAvatarBadgeSleeping
 } from '../bots/bot-avatar-status-badge'
 import type { useBotRowDetails } from '../bots/BotHoverDetails'
-import { usageLimitStopTip } from '../bots/BotUsageLimitMark'
+import { usageLimitStopBadgeTip } from '../bots/BotUsageLimitMark'
 import type { Bot } from '../../../../shared/bot-types'
 
 type BotDetails = ReturnType<typeof useBotRowDetails>
@@ -27,12 +27,14 @@ export function AgentHubBotFace({
   className?: string
 }): React.JSX.Element {
   const t = useTranslate()
+  const intlLocale = useIntlLocale()
   const { workspaceId, status, offline, limit } = details
   const shown = offline ? null : (live ?? status)
   const badge = {
     status: shown,
     sleeping: useBotAvatarBadgeSleeping(workspaceId, shown),
-    stopTip: !offline && limit ? usageLimitStopTip(t, limit.stop) : null
+    stopTip:
+      !offline && limit ? usageLimitStopBadgeTip(t, limit.stop, details.now, intlLocale) : null
   }
   return (
     <span className="relative shrink-0">

@@ -7,7 +7,7 @@ import { useBotGroups } from '@/lib/bot-group-list'
 import { useBotHomeWorkspaces, useBots, useHasBot } from '@/lib/bot-catalog'
 import { BotGroupFaces } from '../bots/BotGroupFaces'
 import { getHostKeyedBotSidebarEntries } from '../bots/bot-sidebar-entry-keys'
-import { useBotSidebarArrangement } from '../bots/use-bot-sidebar-arrangement'
+import { useBotHomeWorkers, useBotSidebarArrangement } from '../bots/use-bot-sidebar-arrangement'
 import { openBotTemplates } from '../bots/templates/bot-templates-open'
 import { openBotGroup } from '@/lib/bot-group-catalog'
 import { botGroupFaces } from '../../../../shared/bots/bot-group-face-layout'
@@ -74,7 +74,9 @@ export function AgentHubBotsTab({ onClose }: { onClose: () => void }): React.JSX
     () => getHostKeyedBotSidebarEntries(bots, groups, homes),
     [bots, groups, homes]
   )
-  const entries = useBotSidebarArrangement(saved)
+  const savedHomes = useMemo(() => saved.map((entry) => entry.home), [saved])
+  const savedHomeWorkers = useBotHomeWorkers(savedHomes)
+  const entries = useBotSidebarArrangement(saved, savedHomeWorkers)
   const needsList = useAgentHubBotNeedsList()
   const { botsExpanded: expanded, botsQuery: query } = useAgentHubPanelListState()
   const [page, setPage] = useState<OpenPage | null>(() => {

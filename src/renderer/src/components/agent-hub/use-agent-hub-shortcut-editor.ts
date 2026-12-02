@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useAppStore } from '@/store'
+import { selectFloatingWorkspaceShortcutsActive } from '@/store/slices/keybindings/floating-workspace-shortcuts-selector'
 import { useEditablePluginCommands } from '@/store/plugins/catalog/plugin-contribution-catalog'
 import { useMountedRef } from '@/hooks/useMountedRef'
 import { translate } from '@/i18n/i18n'
@@ -22,6 +23,7 @@ import { useShortcutBindingSave } from './use-shortcut-binding-save'
 const platform = getShortcutPlatform()
 
 export function useAgentHubShortcutEditor() {
+  const floatingWorkspaceShortcutsActive = useAppStore(selectFloatingWorkspaceShortcutsActive)
   const keybindings = useAppStore((s) => s.keybindings)
   const disabledTuiAgents = useAppStore(
     (s) => s.settings?.disabledTuiAgents ?? EMPTY_DISABLED_TUI_AGENTS
@@ -31,6 +33,7 @@ export function useAgentHubShortcutEditor() {
   const catalog = useMemo(
     () =>
       buildShortcutDefinitionCatalog({
+        floatingWorkspaceShortcutsActive,
         disabledTuiAgents,
         pluginCommands,
         keybindings,
@@ -41,7 +44,13 @@ export function useAgentHubShortcutEditor() {
           'Blocked by Mission Control. Remap here or change it in System Settings.'
         )
       }),
-    [disabledTuiAgents, pluginCommands, keybindings, macCapturedDigitChords]
+    [
+      floatingWorkspaceShortcutsActive,
+      disabledTuiAgents,
+      pluginCommands,
+      keybindings,
+      macCapturedDigitChords
+    ]
   )
   const { errors, setErrors, saveBindings, checkConflicts } = useShortcutBindingSave(
     platform,

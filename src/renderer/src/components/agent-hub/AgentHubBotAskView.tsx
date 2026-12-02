@@ -14,11 +14,11 @@ import { BotItemsReadFailed } from '../bots/items/BotItemsReadFailed'
 import {
   BOT_ITEM_CHIP,
   BOT_ITEM_CHIP_RECOMMENDED,
-  BOT_ITEM_OPEN_QUESTION,
-  BotItemAnswerLine,
   BotItemChipWords,
   botItemChipTitle
-} from '../bots/items/BotItemQuestionStep'
+} from './AgentHubBotAskChip'
+import { BotItemAnswerLine } from '../bots/items/BotItemQuestionStep'
+import { BOT_ITEM_OPEN_QUESTION_TEXT } from '../bots/items/BotItemQuickReplyRows'
 import type { AgentHubBotAskModel } from './use-agent-hub-bot-ask-steps'
 
 const CHIP_ACTION =
@@ -136,7 +136,7 @@ function OpenQuestion({
         choose(reply.label)
       }}
     >
-      <div className={cn('min-w-0', BOT_ITEM_OPEN_QUESTION)}>
+      <div className={cn('min-w-0', BOT_ITEM_OPEN_QUESTION_TEXT)}>
         <BotItemMarkdown text={ask.question} />
       </div>
       {ask.replies.length > 0 ? (

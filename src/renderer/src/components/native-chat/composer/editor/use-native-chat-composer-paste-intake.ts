@@ -48,7 +48,6 @@ export function useNativeChatComposerPasteIntake({
       structuredTransport?.runtimeEnvironmentId
     ]),
     resolveAttachmentOwner: fileDrops.resolveAttachmentOwner,
-    attachResolvedPaths: attachments.attachResolvedPaths,
     attachCopiedFiles: fileDrops.attachExternalPaths,
     captureCopiedFiles: fileDrops.captureCopiedFiles,
     captureExternalPaths: fileDrops.captureExternalPaths,
