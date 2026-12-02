@@ -1,3 +1,6 @@
+import { useMemo } from 'react'
+import { useShallow } from 'zustand/react/shallow'
+import { useAgentHubOrbPanel } from './agent-hub-orb-panel-store'
 import { create } from 'zustand'
 
 type AgentHubChatDestination = {
@@ -21,4 +24,14 @@ export function setAgentHubChatDestinations(entries: readonly AgentHubChatDestin
 
 export function useAgentHubChatDestination(tabId: string): AgentHubChatDestination | null {
   return useDestinations((state) => state.byTabId.get(tabId) ?? null)
+}
+
+export function useAgentHubRetainedChatIds(): readonly string[] {
+  const mirrors = useDestinations(useShallow((state) => [...state.byTabId.keys()]))
+  const orbTab = useAgentHubOrbPanel((state) => state.session?.tabId)
+  const shownTab = useAgentHubOrbPanel((state) => state.shownTabId)
+  return useMemo(
+    () => [...new Set([...mirrors, ...(orbTab ? [orbTab] : []), ...(shownTab ? [shownTab] : [])])],
+    [mirrors, orbTab, shownTab]
+  )
 }

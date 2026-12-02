@@ -1,42 +1,16 @@
-import {
-  Activity,
-  memo,
-  Suspense,
-  useCallback,
-  useId,
-  useLayoutEffect,
-  useMemo,
-  useState
-} from 'react'
-import { AgentHubOrbSessionOperationGuard } from '../../../agent-hub/AgentHubOrbOperationOverlay'
+import { memo, Suspense, useCallback, useId, useLayoutEffect, useMemo } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
 import type { Tab, TabGroup } from '../../../../../../shared/workspace-layout/tab-groups/tab-types'
 import { useAppStore } from '@/store'
 import { useWindowBackdropActive } from '@/app-shell/appearance/window-backdrop'
-import {
-  structuredAgentSessionOwnerForTab,
-  structuredAgentSessionTargetForHost
-} from '@/runtime/native-chat/session-ownership/structured-agent-session-owner'
-import { ActivityPortalContainer } from '@/components/ui/activity-portal-container'
 import { RetainedPaneHost } from '../../../tab-group/retained-pane/RetainedPaneHost'
-import { NativeChatComposerEditorOwner } from '../../composer/editor/native-chat-composer-editor-owner'
-import { NativeChatHostOutageOwner } from '../../host-access/native-chat-host-outage-owner'
-import { NativeChatPaneLifetime } from '../ownership/native-chat-pane-lifetime'
 import { isStructuredTab } from '../../../../../../shared/agent-session/view/structured-agent-session-tab'
-import { useAgentHubChatDestination } from '../../../agent-hub/agent-hub-chat-destinations'
-import { useAgentHubOrbPanel } from '../../../agent-hub/agent-hub-orb-panel-store'
-import { AgentHubOrbComposerContext } from '../../../agent-hub/agent-hub-orb-composer'
-import { NativeChatPresentationContext } from '../../native-chat-presentation-context'
-import {
-  AgentHubOrbVoiceContext,
-  useRegisteredAgentHubOrbVoice
-} from '../../../agent-hub/agent-hub-orb-voice-context'
-import { structuredAgentSessionHostKey } from '@/runtime/native-chat/host-capabilities/structured-agent-session-host-capability'
-import { NativeChatViewTabContext } from '../ownership/native-chat-view-memory'
 import { forgetChatLayer, reportChatLayerTabs } from './native-chat-closed-tab-release'
 
-const NativeChatView = lazy(() => import('../../NativeChatView'))
+import { NativeChatSurfaceMount } from './NativeChatSurfaceMount'
+import { useAgentHubRetainedChatIds } from '../../../agent-hub/agent-hub-chat-destinations'
+
 const BotGroupChat = lazy(() =>
   import('../../../bots/BotGroupChat').then((module) => ({ default: module.BotGroupChat }))
 )
@@ -48,100 +22,7 @@ type StructuredAgentSessionTab = Tab & {
 
 const EMPTY_UNIFIED_TABS: readonly Tab[] = []
 const EMPTY_GROUPS: readonly TabGroup[] = []
-const NO_SHOWN_TAB_IDS: ReadonlySet<string> = new Set()
-
-const StructuredAgentSessionOverlaySlot = memo(function StructuredAgentSessionOverlaySlot({
-  tab,
-  groupId,
-  isActive,
-  isFocusedGroup,
-  preparingHandoff,
-  hasSplitGroups,
-  onFocusOwningGroup
-}: {
-  tab: StructuredAgentSessionTab
-  groupId: string | undefined
-  isActive: boolean
-  isFocusedGroup: boolean
-  preparingHandoff: boolean
-  hasSplitGroups: boolean
-  onFocusOwningGroup: ((groupId: string) => void) | undefined
-}): React.JSX.Element | null {
-  // Resolve from the tab’s recorded host because workspace ids can collide across hosts.
-  const owner = useAppStore((state) => structuredAgentSessionOwnerForTab(state, tab))
-  const target = useMemo(() => structuredAgentSessionTargetForHost(owner), [owner])
-  const voice = useRegisteredAgentHubOrbVoice(
-    tab.id,
-    tab.entityId,
-    target ? structuredAgentSessionHostKey(target) : ''
-  )
-  const orbDestination = useAgentHubOrbPanel((s) =>
-    (s.shownTabId ?? s.session?.tabId) === tab.id ? s.destination : null
-  )
-  const chatVisible = useAgentHubOrbPanel((s) => s.chatVisible)
-  const mirror = useAgentHubChatDestination(tab.id)
-  const destination = orbDestination ?? mirror?.element ?? null
-  const visible = orbDestination ? chatVisible : mirror ? mirror.visible : isActive
-  const focused = orbDestination ? chatVisible : mirror ? mirror.focused : isFocusedGroup
-  // A hub mirror or the Orb shows the chat elsewhere, so it stays connected while the tab is hidden.
-  const effectsConnected = visible || preparingHandoff
-  const viewTab = useMemo(
-    () => ({ tabId: tab.id, worktreeId: tab.worktreeId, conversation: `${owner}:${tab.entityId}` }),
-    [tab.id, tab.worktreeId, owner, tab.entityId]
-  )
-  const backdropActive = useWindowBackdropActive()
-  if (!target) {
-    return null
-  }
-  return (
-    <RetainedPaneHost
-      groupId={groupId}
-      isVisible={isActive}
-      // Why not over a backdrop: dimming the translucent chat also dims its text.
-      dimmed={hasSplitGroups && !isFocusedGroup && !backdropActive}
-      data-structured-agent-session-overlay-tab-id={tab.id}
-      onFocusOwningGroup={onFocusOwningGroup}
-      retainContent
-      destination={destination}
-    >
-      <NativeChatViewTabContext value={viewTab}>
-        <NativeChatPaneLifetime key={`${owner}:${tab.entityId}`} isVisible={effectsConnected}>
-          <NativeChatHostOutageOwner target={target}>
-            <NativeChatComposerEditorOwner>
-              <ActivityPortalContainer visible={visible}>
-                <Activity mode={effectsConnected ? 'visible' : 'hidden'}>
-                  <AgentHubOrbComposerContext value={orbDestination ? tab.id : null}>
-                    <NativeChatPresentationContext value={orbDestination ? 'orb' : 'chat'}>
-                      <AgentHubOrbVoiceContext value={voice}>
-                        <AgentHubOrbSessionOperationGuard
-                          host={target.kind === 'environment' ? target.environmentId : 'local'}
-                          sessionId={tab.entityId}
-                        >
-                          <Suspense fallback={null}>
-                            <NativeChatView
-                              mode="structured"
-                              tabId={tab.id}
-                              groupId={destination ? undefined : groupId}
-                              sessionId={tab.entityId}
-                              agent={tab.agentSessionAgent}
-                              isVisible={visible}
-                              isFocusedGroup={focused}
-                              target={target}
-                            />
-                          </Suspense>
-                        </AgentHubOrbSessionOperationGuard>
-                      </AgentHubOrbVoiceContext>
-                    </NativeChatPresentationContext>
-                  </AgentHubOrbComposerContext>
-                </Activity>
-              </ActivityPortalContainer>
-            </NativeChatComposerEditorOwner>
-          </NativeChatHostOutageOwner>
-        </NativeChatPaneLifetime>
-      </NativeChatViewTabContext>
-    </RetainedPaneHost>
-  )
-})
+const EMPTY_STRUCTURED_TABS: readonly StructuredAgentSessionTab[] = []
 
 /** A bot group's room: retained like a chat so switching tabs never remounts it. */
 const RoomOverlaySlot = memo(function RoomOverlaySlot({
@@ -181,10 +62,13 @@ const RoomOverlaySlot = memo(function RoomOverlaySlot({
 const StructuredAgentSessionPaneOverlayLayer = memo(
   function StructuredAgentSessionPaneOverlayLayer({
     worktreeId,
-    isWorktreeActive
+    isWorktreeActive,
+    useWindowChatSurface = false
   }: {
     worktreeId: string
     isWorktreeActive: boolean
+    /** When true, window-level NativeChatSurfaceHost mounts structured chats; this layer only tracks closed tabs and rooms. */
+    useWindowChatSurface?: boolean
   }): React.JSX.Element {
     const { unifiedTabs, groups, activeGroupId, preparingHandoff } = useAppStore(
       useShallow((state) => ({
@@ -228,38 +112,31 @@ const StructuredAgentSessionPaneOverlayLayer = memo(
     }, [layerId, ownedTabIds, worktreeId])
     // A removed workspace unmounts its layer without a tab-set change.
     useLayoutEffect(() => () => forgetChatLayer(layerId, worktreeId), [layerId, worktreeId])
-    // As in v1.4.281: a chat stays mounted from its first show until its tab closes, and each group's active chat
-    // mounts hidden in a background workspace, so returning to either shows no rebuild.
-    const [shownTabIds, setShownTabIds] = useState(NO_SHOWN_TAB_IDS)
-    // The Orb shows its chat from any workspace, even one whose tab was never opened here.
-    const orbTabId = useAgentHubOrbPanel((s) => s.session?.tabId ?? null)
-    const orbShownTabId = useAgentHubOrbPanel((s) => s.shownTabId)
-    const mountedTabs = useMemo(
+    const externalTabIds = useAgentHubRetainedChatIds()
+    const visibleStructuredTabs = useMemo(
       () =>
-        structuredTabs.filter(
-          (tab) =>
-            shownTabIds.has(tab.id) ||
-            groupActiveTabById.get(tab.groupId) === tab.id ||
-            tab.id === orbTabId ||
-            tab.id === orbShownTabId
-        ),
-      [structuredTabs, shownTabIds, groupActiveTabById, orbTabId, orbShownTabId]
+        useWindowChatSurface
+          ? EMPTY_STRUCTURED_TABS
+          : structuredTabs.filter(
+              (tab) =>
+                externalTabIds.includes(tab.id) ||
+                ((isWorktreeActive || preparingHandoff) &&
+                  groupActiveTabById.get(tab.groupId) === tab.id)
+            ),
+      [
+        useWindowChatSurface,
+        structuredTabs,
+        externalTabIds,
+        isWorktreeActive,
+        preparingHandoff,
+        groupActiveTabById
+      ]
     )
-    let newlyShownCount = 0
-    for (const tab of mountedTabs) {
-      if (!shownTabIds.has(tab.id)) {
-        newlyShownCount++
-      }
-    }
-    // Recording exactly the mounted chats also drops closed ones, so a reopened tab waits to be shown.
-    if (newlyShownCount > 0 || mountedTabs.length - newlyShownCount < shownTabIds.size) {
-      setShownTabIds(new Set(mountedTabs.map((tab) => tab.id)))
-    }
 
     return (
       <>
-        {mountedTabs.map((tab) => (
-          <StructuredAgentSessionOverlaySlot
+        {visibleStructuredTabs.map((tab) => (
+          <NativeChatSurfaceMount
             key={tab.id}
             tab={tab}
             groupId={tab.groupId}

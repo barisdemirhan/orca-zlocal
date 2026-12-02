@@ -285,7 +285,6 @@ export function NativeChatComposerField({
                 </div>
               ) : null}
               <NativeChatPromptEditor
-                key={draftScopeKey}
                 scopeKey={draftScopeKey}
                 positionTarget={positionTarget}
                 imageRow={imageRow}

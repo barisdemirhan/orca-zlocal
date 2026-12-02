@@ -11,10 +11,16 @@ import { resolveNativeChatHttpLinkRouting } from './native-chat-link-target-acti
 import { handleNativeChatWebLink, nativeChatWebPeekSource } from './native-chat-web-link-actions'
 import { NativeChatPresentationContext } from '../../native-chat-presentation-context'
 import { nativeChatPlainLinkClickBehavior } from './native-chat-link-click-behavior'
-import { useNativeChatFileLinkClick } from './use-native-chat-file-link-click'
+import {
+  useNativeChatExplicitFileOpener,
+  useNativeChatFileLinkClick,
+  type NativeChatFileOpener
+} from './use-native-chat-file-link-click'
 
 export type NativeChatLinkActions = {
   onLinkClick: CommentMarkdownLinkClickHandler | undefined
+  /** Explicit open buttons' file actions, which bypass link-click settings. */
+  openFile: NativeChatFileOpener | undefined
   linkActionRequest: LinkActionRequest | null
   /** Shows the popover for a click this hook's own context did not handle. */
   requestLinkActions: (request: LinkActionRequest) => void
@@ -28,6 +34,7 @@ export function useNativeChatLinkActions(
   scope: { sessionId: string | null; isVisible: boolean }
 ): NativeChatLinkActions {
   const [linkActionRequest, setLinkActionRequest] = useState<LinkActionRequest | null>(null)
+  const openFile = useNativeChatExplicitFileOpener(context)
   const scopeKey = JSON.stringify([
     context?.worktreeId,
     context?.runtimeEnvironmentId,
@@ -45,6 +52,7 @@ export function useNativeChatLinkActions(
   const onLinkClick = useNativeChatLinkClick(context, setLinkActionRequest, rootRef)
   return {
     onLinkClick,
+    openFile,
     linkActionRequest,
     requestLinkActions: setLinkActionRequest,
     closeLinkActions

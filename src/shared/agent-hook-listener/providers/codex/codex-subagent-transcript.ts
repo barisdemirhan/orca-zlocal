@@ -9,6 +9,7 @@ import {
 import {
   childTurnState,
   readChildModel,
+  readCodexSubagentActivity,
   readTurnEnd,
   reconcileCodexTranscriptTurn,
   type CodexTranscriptTurn
@@ -20,7 +21,6 @@ import { isCodexStatusTranscriptLine } from './codex-status-transcript-line'
 import { resolveCodexApprovalsReviewer } from './codex-subagent-reviewer'
 import type { CodexApprovalsReviewer } from './codex-subagent-reviewer'
 
-import { readCodexSubagentActivity } from './codex-subagent-activity-record'
 import {
   keepCodexSubagentHidden,
   rememberInterruptedCodexSubagent,
@@ -31,7 +31,7 @@ import {
   finishCodexSubagent,
   queueCodexSubagentIdentity,
   setCodexSubagentModel,
-  upsertCodexSubagent,
+  upsertCodexSubagentFromParentActivity,
   type CodexSubagentRoster
 } from './codex-subagent-roster'
 
@@ -52,6 +52,8 @@ export type TrackedTranscriptSubagent = JsonlCursor & {
 }
 
 export type CodexSubagentTranscriptState = {
+  pendingApprovalPathsByAgentId: Map<string | undefined, string>
+  parentReviewerOffset?: number
   parent: JsonlCursor
   rootTurn: CodexTranscriptTurn
   turnEnds: Map<string, 'completed' | 'failed'>
@@ -62,12 +64,8 @@ export type CodexSubagentTranscriptState = {
   reviewerCursorsByPath: Map<string, JsonlCursor>
   /** Reviewer ownership discovered from child rollouts, keyed by their bounded cursor paths. */
   reviewersByPath: Map<string, CodexApprovalsReviewer>
-  /** Active approval rollout per owner; undefined identifies the root agent. */
-  pendingApprovalPathsByAgentId: Map<string | undefined, string>
   /** Who resolves this turn's approvals in the parent rollout. */
   approvalsReviewer?: CodexApprovalsReviewer
-  /** Parent cursor offset after the last applied read; reviewer lookback measures skipped bytes from it. */
-  parentReviewerOffset?: number
 }
 
 export function createCodexSubagentTranscriptState(): CodexSubagentTranscriptState {
@@ -192,10 +190,10 @@ export function applyCodexParentTranscript(
       tracked ?? { offset: 0, carry: '', startedAt: activity.startedAt }
     next.description = activity.description ?? next.description
     state.subagents.set(activity.id, next)
-    upsertCodexSubagent(
+    upsertCodexSubagentFromParentActivity(
       roster,
       activity.id,
-      { description: next.description, state: 'working' },
+      { description: next.description, occurredAt: activity.occurredAt },
       next.startedAt
     )
   }

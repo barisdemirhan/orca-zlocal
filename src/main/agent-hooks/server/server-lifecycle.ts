@@ -13,6 +13,7 @@ import {
 } from '../../../shared/agent-usage/rate-limits/claude-statusline-rate-limits'
 import { readClaudeStatusLineModel } from '../../../shared/agent-hook-listener/providers/claude/lifecycle/claude-statusline-model'
 import { mergeAgentHookRequestHeaders } from '../../../shared/agent-hook-listener/hook-envelope'
+import { readWindowsHookAgentProcess } from './windows-hook-agent-process'
 import { readRequestBody } from '../../../shared/agent-hook-listener/request-body'
 import { resolveHookSource } from '../../../shared/agent-hook-listener/source-routing'
 import { HOOK_REQUEST_SLOWLORIS_MS } from '../../../shared/agent-hook-listener/listener-limits'
@@ -149,7 +150,9 @@ export abstract class AgentHookServerLifecycle extends AgentHookServerRuntimeSta
           res.end()
           return
         }
-        const hookBody = mergeAgentHookRequestHeaders(body, req.headers)
+        const hookBody = readWindowsHookAgentProcess(
+          mergeAgentHookRequestHeaders(body, req.headers)
+        )
         trackEmptyPaneKeyHook(hookBody, this.attributionDiagnostics)
         const aliasedBody = await this.claudeAttachHookRouter.route(
           source,
@@ -241,6 +244,7 @@ export abstract class AgentHookServerLifecycle extends AgentHookServerRuntimeSta
 
   /** Quit retains status until chat teardown reads resumable child and background work. */
   stop(options?: { keepStatus?: boolean }): void {
+    this.claudeContinuations.requests.clear()
     this.startup.stop()
     this.claudeAgentViews.close()
     this.claudePermissionHooks.drain()

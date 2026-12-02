@@ -134,7 +134,8 @@ export function normalizeCodexSubagentLifecycleEvent(
       {
         agentType: readString(hookPayload, 'agent_type'),
         model: readString(hookPayload, 'model'),
-        state: 'working'
+        state: 'working',
+        fromHook: true
       },
       Date.now()
     )
@@ -224,7 +225,6 @@ export function normalizeCodexEvent(
       transcript.rootTurn.interrupted = false
     }
   }
-  // Classify with reviewer evidence just read from this turn's rollout, never a prior event.
   const ownedState = resolveCodexApprovalOwnedState(
     state,
     eventName,
@@ -240,7 +240,8 @@ export function normalizeCodexEvent(
       {
         agentType: readString(hookPayload, 'agent_type'),
         model: readString(hookPayload, 'model'),
-        state: ownedState === 'waiting' ? 'waiting' : 'working'
+        state: ownedState === 'waiting' ? 'waiting' : 'working',
+        fromHook: true
       },
       Date.now()
     )
