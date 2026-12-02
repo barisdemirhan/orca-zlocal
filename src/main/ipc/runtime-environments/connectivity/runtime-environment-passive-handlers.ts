@@ -132,7 +132,12 @@ function registerPassiveCallHandler(
           accounts.params,
           args.timeoutMs,
           args.expectedEnvironmentPairingRevision,
-          args.envelope ?? rendererOrchestrationEnvelope(args.method, accounts.params, args.orchestrationRequestId),
+          args.envelope ??
+            rendererOrchestrationEnvelope(
+              args.method,
+              accounts.params,
+              args.orchestrationRequestId
+            ),
           {
             expectedEnvironmentRuntimeId: args.expectedEnvironmentRuntimeId,
             background: args.background === true,

@@ -88,7 +88,10 @@ export function usePreviewAppearance(
     if (!terminal) {
       return
     }
-    Object.assign(terminal.options, buildPreviewAppearanceOptions(settings, macOptionIsMeta, forcedColors))
+    Object.assign(
+      terminal.options,
+      buildPreviewAppearanceOptions(settings, macOptionIsMeta, forcedColors)
+    )
     syncPreviewTerminalLigatures(terminal, settings)
   }, [terminalRef, settings, macOptionIsMeta, fontLoadKey, forcedColors])
 }
