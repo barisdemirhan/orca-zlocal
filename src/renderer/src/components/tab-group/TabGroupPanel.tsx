@@ -260,7 +260,7 @@ export default function TabGroupPanel({
         className="relative flex-1 min-h-0 overflow-hidden"
         style={bodyAnchorStyle}
       >
-        <AgentHubShownInMirror worktreeId={worktreeId} tabId={activeTab?.id} />
+        <AgentHubShownInMirror worktreeId={worktreeId} tabId={activeTabId ?? undefined} />
         {/* Why: the empty anchor places the agent-sessions tip in terminal-area content. */}
         {isFocused ? (
           <div
