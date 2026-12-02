@@ -80,14 +80,15 @@ export function usePreviewAppearance(
   terminalRef: React.RefObject<Terminal | null>,
   settings: GlobalSettings | null,
   macOptionIsMeta: boolean,
-  fontLoadKey?: string
+  fontLoadKey?: string,
+  forcedColors = false
 ): void {
   useEffect(() => {
     const terminal = terminalRef.current
     if (!terminal) {
       return
     }
-    Object.assign(terminal.options, buildPreviewAppearanceOptions(settings, macOptionIsMeta))
+    Object.assign(terminal.options, buildPreviewAppearanceOptions(settings, macOptionIsMeta, forcedColors))
     syncPreviewTerminalLigatures(terminal, settings)
-  }, [terminalRef, settings, macOptionIsMeta, fontLoadKey])
+  }, [terminalRef, settings, macOptionIsMeta, fontLoadKey, forcedColors])
 }

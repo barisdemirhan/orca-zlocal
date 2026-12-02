@@ -1,7 +1,7 @@
 import { Moon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
-import { formatShortTimeAgo } from '@/lib/time-format/short-time-ago'
+import { formatShortTimeAgo } from '../../../../shared/time-format/short-time-ago'
 import type { AgentSleptPrompt } from '../../../../shared/agent-status/contracts/agent-status-types'
 import { activityThreadRowCopy } from '../activity/threads/activity-thread-presentation'
 import type { AgentPaneThread } from '../activity/threads/activity-thread-types'

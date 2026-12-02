@@ -108,8 +108,8 @@ function createCodexTranslation(
     restoreTimeline: history.restoreTimeline,
     seedTurnOrdinals: (threadId, turnId, ids) =>
       ids.forEach((id) => items.ordinals.ordinalFor(threadId, turnId, id)),
-    seedRunningItems: (threadId, turnId, running) =>
-      running.map((item) => items.seedRunning(threadId, turnId, item)),
+    seedRunningItems: (threadId, turnId, running, identities) =>
+      running.map((item, i) => items.seedRunning(threadId, turnId, item, identities?.[i])),
     seedRunningOutput: (threadId, itemId, output) =>
       items.streams.seedText(threadId, itemId, output),
     seedKeptTurns: (threadId, turns) => turnBoundaries.seedKept(threadId, turns),
@@ -144,6 +144,7 @@ function createCodexTranslation(
         return realtime
       }
       const primaryThreadId = deps.primaryThreadId?.() ?? null
+      genericFrames.receive(event.type === 'notification' ? event.observedAt : undefined)
       if (event.type === 'notification' && primaryThreadId !== null) {
         // Register execution first so rows from this frame carry the child's run.
         observeCodexExecutionFrame(
@@ -226,7 +227,7 @@ function createCodexTranslation(
         }
         const turnId = readCodexTurnId(event.params) ?? activeTurns.current(event.threadId)
         const failure = genericFrames.appendCompletionFailure(event.params, event.threadId, (id) =>
-          commands.errorShown({ turnId: id })
+          commands.errorShown(event.threadId, { turnId: id })
         )
         if (!failure.accepted) {
           return failure
@@ -283,7 +284,7 @@ function createCodexTranslation(
         event.threadId
       )
       if (unhandled.accepted && event.method === 'error') {
-        commands.errorShown(event.params)
+        commands.errorShown(event.threadId, event.params, activeTurns.current(event.threadId))
       }
       return publishActivity(event, unhandled)
     },

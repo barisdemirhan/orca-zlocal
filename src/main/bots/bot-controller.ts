@@ -1,4 +1,5 @@
 import {
+  type BotEdit,
   type BotStore,
   persistBotStore,
   requireBotStore,
@@ -16,15 +17,13 @@ import { type BotRosterEntry, botRosterFields, soulSpecialty } from '../../share
 import {
   applyBotUpdates,
   type BotCreateParams,
-  type BotDeleteParams,
-  type BotHostUpdates
+  type BotDeleteParams
 } from '../../shared/rpc-contract/bots-params'
-import type { RuntimeStore } from '../runtime/construction/runtime-store-contract'
 import { proposalSoul } from '../../shared/bots/bot-proposal'
 import { botTemplate } from '../../shared/bots/bot-templates'
 import { templateBotFolderName } from '../../shared/bots/bot-template-view'
 import { botOfferCreation } from './bot-offer-creation'
-import { assertBotOwnsHome, type BotHomeFilesystem, botHomeFolder, writeBotHome } from './bot-home'
+import { assertBotOwnsHome, botHomeFolder, writeBotHome } from './bot-home'
 import { type BotSlackIcons, botSlackIconsOf } from './bot-slack-icon-store'
 import { type BotMemoryRecord, hostBotMemoryRecord } from './bot-memory-record'
 import { stampBotLinkOwners } from '../../shared/bot-link-owners'
@@ -36,40 +35,11 @@ import {
 } from './bot-avatar-revision'
 import { makeBotsHome } from './bot-home-workspace'
 import { newBotRecord } from './bot-new-record'
-import type { FolderWorkspace } from '../../shared/folder-workspaces/folder-workspace-types'
+import type { BotControllerDependencies } from './bot-controller-dependencies'
+export type { BotControllerDependencies } from './bot-controller-dependencies'
 
 /** Where a new bot came from, kept on its record. */
 export type BotOrigin = Partial<Pick<Bot, 'sharedFrom' | 'templateId'>>
-
-export type BotControllerDependencies = {
-  getStore: () => RuntimeStore | null
-  /** A bot record was saved or removed; `catalogChanged` when its home workspace was added, renamed
-   *  or removed with it, which the project catalog also announces. */
-  notifyBotsWritten: (catalogChanged: boolean) => void
-  /** The project-group controller's own create, so path checks match any folder workspace's. */
-  createFolderWorkspace: (input: {
-    projectGroupId: string
-    name: string
-    folderPath: string
-    createdWithAgent: Bot['agent']
-  }) => Promise<FolderWorkspace>
-  /** Ends the work held in the workspace (terminals, agent status) before it is forgotten. */
-  deleteFolderWorkspace: (folderWorkspaceId: string) => Promise<unknown>
-  /** Removes the automations that run as the bot, as their own delete does. */
-  deleteBotAutomations: (botId: string) => Promise<void>
-  /** Saved on another agent: its automations that follow it record that agent. */
-  botAgentChanged?: (bot: Bot) => void
-  /** Takes the bot out of every group room, as removing it from each would. */
-  leaveBotGroups?: (botId: string) => Promise<void>
-  botsRoot: () => string
-  /** App-owned folder for the bots' drawn Slack icons, outside their homes. */
-  slackIconsRoot: () => string
-  filesystem: BotHomeFilesystem
-  /** The Orca account signed in now, recorded on the links a bot gets. */
-  accountUserId?: () => string | null
-  /** Drops what this host keeps for a bot outside its record (its Look around), once it is deleted. */
-  forgetBot?: (botId: string) => void
-}
 
 export class BotController {
   // One change at a time: two creates must never write the same home folder.
@@ -222,11 +192,14 @@ export class BotController {
   }
 
   /** A function reads the bot as saved, inside the queue, so a concurrent edit is not lost. */
-  update(botId: string, edit: BotHostUpdates | ((bot: Bot) => BotHostUpdates)): Promise<Bot> {
+  update(botId: string, edit: BotEdit): Promise<Bot> {
     return this.serialize(async () => {
       const store = requireBotStore(this.deps.getStore())
       const home = await readBotHomePicture(this.deps, requireStoredBot(store, botId))
       const updates = typeof edit === 'function' ? edit(home.bot) : edit
+      if (updates === null) {
+        return home.bot
+      }
       const pictureChoice = [updates.avatar, updates.avatarColor, updates.avatarOutfit].some(
         (value) => value !== undefined
       )

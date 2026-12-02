@@ -9,8 +9,8 @@ import { FloatingTerminalEmptyState } from './FloatingTerminalEmptyState'
 import { renderFloatingTerminalOrchestrationCard } from './orchestration/FloatingTerminalOrchestrationCard'
 import { FloatingTerminalOrchestrationDialog } from './orchestration/FloatingTerminalOrchestrationDialog'
 import { FloatingTerminalResizeHandles } from './geometry/FloatingTerminalResizeHandles'
-import { FloatingTerminalWindowControls } from './FloatingTerminalWindowControls'
 import { AgentHubFloatingPopoutProvider } from '../agent-hub/AgentHubTabPopout'
+import { FloatingTerminalWindowControls } from './FloatingTerminalWindowControls'
 import type { useFloatingTerminalPanelController } from './use-floating-terminal-panel-controller'
 import type { Translate } from '@/i18n/use-translate'
 
@@ -104,24 +104,20 @@ export function renderFloatingTerminalPanelSurface(
       }}
       onFocusCapture={(event) => reportFloatingFocusFromTarget(event.target)}
       onBlurCapture={(event) => {
-        // Why: keep terminal-first shortcut ownership latched during the
-        // synchronous macOS IME refresh blur; refocus or its skip callback settles it.
+        // Preserve shortcut ownership across macOS IME’s synchronous blur until refocus/skip settles it.
         if (!isTerminalImeInputContextRefreshing(event.target)) {
           reportFloatingFocusFromTarget(event.relatedTarget)
         }
       }}
       onKeyDownCapture={handleShortcutSurfaceKeyDown}
     >
-      {/* Why one drag layer around titlebar AND body: the titlebar strip's sortables and the
-          body tree's split/pane-body drop targets must live in the same dnd-kit scope, so a
-          floating tab drag can reorder in the strip or split against the tree — exactly one
-          DndContext owns floating tab drag. */}
+      {/* Share one drag context between the strip and body so tabs can reorder or split. */}
       <AgentHubFloatingPopoutProvider onOpenChange={onOpenChange}>
         <WorkspaceTabDragLayer worktreeId={FLOATING_TERMINAL_WORKTREE_ID} enabled={open}>
           {({ isTabDragActive, hoveredTabInsertion, setDragRootNode }) => (
             <div
               ref={setDragRootNode}
-              className="relative flex h-full w-full min-h-0 flex-col overflow-hidden rounded-lg border border-black/14 bg-card dark:border-white/14"
+              className="relative flex h-full w-full min-h-0 flex-col overflow-hidden rounded-lg border border-floating-border bg-card"
             >
               <div
                 className="flex h-9 shrink-0 cursor-grab items-center border-b border-border bg-[var(--bg-titlebar,var(--tab-bar,var(--card)))] active:cursor-grabbing"
@@ -211,13 +207,9 @@ export function renderFloatingTerminalPanelSurface(
                   hasVisibleFloatingTabs ? 'floating-workspace-surface' : undefined
                 }
               >
-                {/* Why also gated on resolvable items: stale unified tabs whose entities are gone
-                  must show the empty state (with its CTAs), not a blank group body. */}
+                {/* Unresolvable stale tabs need the empty-state actions instead of a blank body. */}
                 {surface.kind === 'workspace' && hasVisibleFloatingTabs ? (
-                  // Why the flex frame: the tree's nodes size themselves as flex items (flex-1), so
-                  // the host must own their rect with a flex container — same contract as
-                  // WorktreeSplitSurface. In a block parent every pane collapses to 0px.
-                  // Reserve a 4px east resize lane when unmaximized so xterm's scrollbar stays uncovered.
+                  // The tree needs a flex host owning its rect; reserve a 4px east resize lane when unmaximized so xterm's scrollbar stays uncovered.
                   <div
                     className={`absolute inset-y-0 left-0 flex ${maximized ? 'right-0' : 'right-1'}`}
                     data-floating-workspace-surface-frame
@@ -231,16 +223,10 @@ export function renderFloatingTerminalPanelSurface(
                       hoveredTabInsertion={hoveredTabInsertion}
                       // Why external: the titlebar strip above is the panel's one tab row.
                       tabStrip="external"
-                      // Why: floating workspace markdown is scratch/local context,
-                      // not a repo review surface that should expose agent notes.
+                      // Floating scratch Markdown is local context rather than a repository review surface.
                       markdownAnnotationsEnabled={false}
-                      rootTouchesBottomEdge={true}
                     />
-                    {/* Why also gated on a settled viewport: a restored-maximized panel derives its
-                      rect from the live viewport, so mounting terminals before the window finishes
-                      maximizing fits them to a grid it is about to leave, and the correcting fit
-                      reflows the buffer under a live TUI. An empty worktreePath mounts no
-                      terminal panes; browser/editor/chat panes are not viewport-fitted. */}
+                    {/* Wait for viewport settling before fitting terminals; a post-maximize fit can damage live TUI scrollback. */}
                     <WorkspacePaneOverlayLayers
                       worktreeId={FLOATING_TERMINAL_WORKTREE_ID}
                       worktreePath={cwd && panelViewportSettled ? cwd : ''}

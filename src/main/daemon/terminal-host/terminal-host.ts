@@ -3,7 +3,7 @@ import { terminalSessionExitCode } from './terminal-host-returned-process'
 import { runTerminalCreation, type PendingTerminalCreation } from './terminal-creation-work'
 import { beginTerminalHostFencedTermination } from './terminal-host-fenced-termination'
 import type { PtyFencedTerminationRequest } from '../../../shared/terminal/pty/lifecycle/pty-fenced-termination'
-import type { TerminalSuspensionOptions } from '../../../shared/terminal-suspension'
+import type { RetiredIncarnation } from './terminal-host-process-inspection'
 import { changeTerminalHostSuspension } from '../terminal-host-suspension'
 import type { Session } from '../sessions/session'
 import type { PtyProcessInspectionOptions } from '../../providers/pty/process-inspection'
@@ -48,6 +48,12 @@ import {
 } from './terminal-host-session-inspection-operations'
 
 import type { ForegroundExitWatches } from '../../pty/process-retirement/foreground-exit-watches'
+import type { StreamStallHandler } from '../sessions/session-producer-pause'
+import {
+  pauseSessionProducer,
+  resumeSessionProducer,
+  sessionIncarnation
+} from './terminal-host-producer-flow'
 
 const DEFAULT_MAX_TOMBSTONES = 1000
 
@@ -68,10 +74,7 @@ export class TerminalHost {
   private readonly authorityGeneration = randomUUID()
   private observationEpoch = 0
   private readonly foregroundExitWatches: ForegroundExitWatches
-  private readonly retiredIncarnations = new Map<
-    string,
-    { incarnationId: string; code: number; expiresAt: number }
-  >()
+  private readonly retiredIncarnations = new Map<string, RetiredIncarnation>()
 
   constructor(opts: TerminalHostOptions) {
     this.spawnOptions = opts
@@ -161,17 +164,16 @@ export class TerminalHost {
     getAliveTerminalHostSession(this.sessions, sessionId).resize(cols, rows)
   }
 
-  // Producer flow-control hints tolerate sessions that have already exited.
-  pauseProducer(sessionId: string, source?: 'stream', onStreamStall?: () => void): void {
-    const session = this.sessions.get(sessionId)
-    if (!session || !session.isAlive) {
-      return
-    }
-    session.pauseProducer(source, onStreamStall)
+  pauseProducer(sessionId: string, source?: 'stream', onStreamStall?: StreamStallHandler) {
+    return pauseSessionProducer(this.sessions, sessionId, source, onStreamStall)
+  }
+
+  sessionIncarnation(sessionId: string): string | undefined {
+    return sessionIncarnation(this.sessions, sessionId)
   }
 
   resumeProducer(sessionId: string, source?: 'stream'): void {
-    this.sessions.get(sessionId)?.resumeProducer(source)
+    resumeSessionProducer(this.sessions, sessionId, source)
   }
 
   kill(sessionId: string, opts: { immediate?: boolean } = {}): Promise<void> {
@@ -205,8 +207,7 @@ export class TerminalHost {
     getAliveTerminalHostSession(this.sessions, sessionId).signal(sig)
   }
 
-  terminalSuspension = (sessionId: string, options: TerminalSuspensionOptions) =>
-    changeTerminalHostSuspension(this.sessions, sessionId, options)
+  terminalSuspension = changeTerminalHostSuspension.bind(null, this.sessions)
 
   detach(sessionId: string, token: symbol): void {
     this.detachClients([{ sessionId, token }])

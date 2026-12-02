@@ -12,10 +12,9 @@ import {
   NativeChatQuestionCard,
   type NativeChatQuestionCardControl
 } from './NativeChatQuestionCard'
+import { NativeChatTerminalQuestionCard } from './NativeChatTerminalQuestionCard'
 import { NativeChatApprovalCard } from './NativeChatApprovalCard'
 import type { NativeChatInteractiveSend } from '../session/terminal/send/use-native-chat-interactive-send'
-import { Button } from '@/components/ui/button'
-import { useTranslate } from '@/i18n/use-translate'
 
 export type NativeChatInteractiveCardControl = NativeChatQuestionCardControl
 
@@ -65,7 +64,6 @@ export function NativeChatInteractiveCard({
   /** The sender owns delivery after this short-lived card leaves. */
   finishAnswerAfterUnmount?: boolean
 }): React.JSX.Element {
-  const t = useTranslate()
   const { sendAnswer, sendRawVerified, cancelPending, cancelAsk } = send
   // A question answer is a paced multi-step write (body→Enter per question); keep
   // the card up until it settles instead of dismissing on the click, so it doesn't
@@ -136,26 +134,10 @@ export function NativeChatInteractiveCard({
   if (card.kind === 'question') {
     if (requiresTerminal) {
       return (
-        <div className="shrink-0 bg-chat-pane">
-          <div className="mx-auto w-full max-w-(--chat-content-max-width) px-3 pt-2 pb-4 sm:px-4">
-            <div className="rounded-lg border border-input bg-card p-3 shadow-xs">
-              <p className="text-sm text-foreground">
-                {t(
-                  'components.native-chat.question.terminalRequired',
-                  'Answer this OMP question in the terminal.'
-                )}
-              </p>
-              <Button
-                className="mt-3"
-                size="sm"
-                disabled={!onAnswerInTerminal}
-                onClick={onAnswerInTerminal}
-              >
-                {t('components.native-chat.question.openTerminal', 'Answer in terminal')}
-              </Button>
-            </div>
-          </div>
-        </div>
+        <NativeChatTerminalQuestionCard
+          prompt={card.prompt}
+          onAnswerInTerminal={onAnswerInTerminal}
+        />
       )
     }
     return (

@@ -1,4 +1,13 @@
-import { Activity, memo, Suspense, useCallback, useMemo, useState } from 'react'
+import {
+  Activity,
+  memo,
+  Suspense,
+  useCallback,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useState
+} from 'react'
 import { AgentHubOrbSessionOperationGuard } from '../../../agent-hub/AgentHubOrbOperationOverlay'
 import { useShallow } from 'zustand/react/shallow'
 import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
@@ -24,6 +33,8 @@ import {
   useRegisteredAgentHubOrbVoice
 } from '../../../agent-hub/agent-hub-orb-voice-context'
 import { structuredAgentSessionHostKey } from '@/runtime/native-chat/host-capabilities/structured-agent-session-host-capability'
+import { NativeChatViewTabContext } from '../ownership/native-chat-view-memory'
+import { forgetChatLayer, reportChatLayerTabs } from './native-chat-closed-tab-release'
 
 const NativeChatView = lazy(() => import('../../NativeChatView'))
 const BotGroupChat = lazy(() =>
@@ -74,6 +85,10 @@ const StructuredAgentSessionOverlaySlot = memo(function StructuredAgentSessionOv
   const focused = orbDestination ? chatVisible : mirror ? mirror.focused : isFocusedGroup
   // A hub mirror or the Orb shows the chat elsewhere, so it stays connected while the tab is hidden.
   const effectsConnected = visible || preparingHandoff
+  const viewTab = useMemo(
+    () => ({ tabId: tab.id, worktreeId: tab.worktreeId, conversation: `${owner}:${tab.entityId}` }),
+    [tab.id, tab.worktreeId, owner, tab.entityId]
+  )
   const backdropActive = useWindowBackdropActive()
   if (!target) {
     return null
@@ -89,39 +104,41 @@ const StructuredAgentSessionOverlaySlot = memo(function StructuredAgentSessionOv
       retainContent
       destination={destination}
     >
-      <NativeChatPaneLifetime key={`${owner}:${tab.entityId}`} isVisible={effectsConnected}>
-        <NativeChatHostOutageOwner target={target}>
-          <NativeChatComposerEditorOwner>
-            <ActivityPortalContainer visible={visible}>
-              <Activity mode={effectsConnected ? 'visible' : 'hidden'}>
-                <AgentHubOrbComposerContext value={orbDestination ? tab.id : null}>
-                  <NativeChatPresentationContext value={orbDestination ? 'orb' : 'chat'}>
-                    <AgentHubOrbVoiceContext value={voice}>
-                      <AgentHubOrbSessionOperationGuard
-                        host={target.kind === 'environment' ? target.environmentId : 'local'}
-                        sessionId={tab.entityId}
-                      >
-                        <Suspense fallback={null}>
-                          <NativeChatView
-                            mode="structured"
-                            tabId={tab.id}
-                            groupId={destination ? undefined : groupId}
-                            sessionId={tab.entityId}
-                            agent={tab.agentSessionAgent}
-                            isVisible={visible}
-                            isFocusedGroup={focused}
-                            target={target}
-                          />
-                        </Suspense>
-                      </AgentHubOrbSessionOperationGuard>
-                    </AgentHubOrbVoiceContext>
-                  </NativeChatPresentationContext>
-                </AgentHubOrbComposerContext>
-              </Activity>
-            </ActivityPortalContainer>
-          </NativeChatComposerEditorOwner>
-        </NativeChatHostOutageOwner>
-      </NativeChatPaneLifetime>
+      <NativeChatViewTabContext value={viewTab}>
+        <NativeChatPaneLifetime key={`${owner}:${tab.entityId}`} isVisible={effectsConnected}>
+          <NativeChatHostOutageOwner target={target}>
+            <NativeChatComposerEditorOwner>
+              <ActivityPortalContainer visible={visible}>
+                <Activity mode={effectsConnected ? 'visible' : 'hidden'}>
+                  <AgentHubOrbComposerContext value={orbDestination ? tab.id : null}>
+                    <NativeChatPresentationContext value={orbDestination ? 'orb' : 'chat'}>
+                      <AgentHubOrbVoiceContext value={voice}>
+                        <AgentHubOrbSessionOperationGuard
+                          host={target.kind === 'environment' ? target.environmentId : 'local'}
+                          sessionId={tab.entityId}
+                        >
+                          <Suspense fallback={null}>
+                            <NativeChatView
+                              mode="structured"
+                              tabId={tab.id}
+                              groupId={destination ? undefined : groupId}
+                              sessionId={tab.entityId}
+                              agent={tab.agentSessionAgent}
+                              isVisible={visible}
+                              isFocusedGroup={focused}
+                              target={target}
+                            />
+                          </Suspense>
+                        </AgentHubOrbSessionOperationGuard>
+                      </AgentHubOrbVoiceContext>
+                    </NativeChatPresentationContext>
+                  </AgentHubOrbComposerContext>
+                </Activity>
+              </ActivityPortalContainer>
+            </NativeChatComposerEditorOwner>
+          </NativeChatHostOutageOwner>
+        </NativeChatPaneLifetime>
+      </NativeChatViewTabContext>
     </RetainedPaneHost>
   )
 })
@@ -202,7 +219,17 @@ const StructuredAgentSessionPaneOverlayLayer = memo(
     )
     const isActive = (tab: Tab) =>
       Boolean(isWorktreeActive && groupActiveTabById.get(tab.groupId) === tab.id)
-    // Why: a chat holds no view state until it is first shown, and mounting every restored chat runs the renderer out of memory at thousands of tabs.
+    const layerId = useId()
+    // Keyed by the ids, so a tab's title or status change doesn't resubscribe every owned tab.
+    const ownedKey = structuredTabs.map((tab) => tab.id).join('\n')
+    const ownedTabIds = useMemo(() => new Set(ownedKey ? ownedKey.split('\n') : []), [ownedKey])
+    useLayoutEffect(() => {
+      reportChatLayerTabs(layerId, worktreeId, ownedTabIds)
+    }, [layerId, ownedTabIds, worktreeId])
+    // A removed workspace unmounts its layer without a tab-set change.
+    useLayoutEffect(() => () => forgetChatLayer(layerId, worktreeId), [layerId, worktreeId])
+    // As in v1.4.281: a chat stays mounted from its first show until its tab closes, and each group's active chat
+    // mounts hidden in a background workspace, so returning to either shows no rebuild.
     const [shownTabIds, setShownTabIds] = useState(NO_SHOWN_TAB_IDS)
     // The Orb shows its chat from any workspace, even one whose tab was never opened here.
     const orbTabId = useAgentHubOrbPanel((s) => s.session?.tabId ?? null)

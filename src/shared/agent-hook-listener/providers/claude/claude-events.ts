@@ -30,8 +30,7 @@ import {
 } from './lifecycle/claude-pane-hold-evidence'
 import {
   holdClaudeLeadBeneathChildHumanWait,
-  readClaudeChildHumanWait,
-  resolveClaudeStateBeforeWait
+  readClaudeChildHumanWait
 } from './lifecycle/claude-child-human-wait'
 import {
   normalizeClaudeElicitationResult,
@@ -40,7 +39,12 @@ import {
 import { trackClaudeSessionCronInventory } from './lifecycle/claude-session-cron-tracking'
 import { reapRestoredClaudeSubagentsOnManualCompact } from './lifecycle/claude-pane-gate-reset'
 import { buildClaudeStatusPayload } from './lifecycle/claude-status-build'
-import { claudeWaitRequest, settleClaudeToolBatch } from './lifecycle/claude-tool-request-wait'
+import {
+  claudeStateBeforeWait,
+  claudeWaitRequest,
+  settlesSiblingOfClaudeQuestion,
+  settleClaudeToolBatch
+} from './lifecycle/claude-tool-request-wait'
 import { trackClaudeTaskNotificationDelivery } from './background-tasks/claude-task-notification-delivery'
 import { normalizeClaudeHumanNotification } from './claude-human-notifications'
 import { recordClaudeTeammateSpawn } from './lifecycle/claude-teammate-spawn'
@@ -48,7 +52,12 @@ import { settleLateClaudePromptSubmit } from './lifecycle/claude-late-prompt-sub
 import { CLAUDE_LATE_PROMPT_SUBMIT_EVENT } from './lifecycle/claude-prompt-turn-order'
 import { claudeHeldTurnEnd } from './lifecycle/claude-held-turn-end'
 import { normalizeClaudeSessionStart } from './lifecycle/claude-session-start-event'
-import { isClaudeToolEvent, restatePluginToolCall } from './lifecycle/claude-tool-events'
+import {
+  isClaudePluginToolCall,
+  isClaudeToolEvent,
+  reportedClaudeStateName,
+  restatePluginToolCall
+} from './lifecycle/claude-tool-events'
 
 const CLAUDE_HOOK_AGENT_ID_PREFIX = 'hook-agent-'
 
@@ -133,9 +142,16 @@ export function normalizeClaudeEvent(
     isAskUserQuestionTool(eventToolName)
   const isAskUserQuestion = eventName === 'PreToolUse' && isAskUserQuestionWait
   // Why: plugins can call tools after Stop (#43998); the event stays accepted for tool hooks but does not change status.
-  const restated = restatePluginToolCall(state, eventName, paneKey, hookPayload, isAskUserQuestion)
+  const restated = restatePluginToolCall(
+    state,
+    eventName,
+    promptText,
+    paneKey,
+    hookPayload,
+    isAskUserQuestion
+  )
   if (restated) {
-    return restated
+    return restated.payload
   }
   // Manual PostCompact ends at idle without Stop; auto compaction stays in-turn, and PreCompact alone can be aborted (STA-2915).
   const isManualCompactCompletion = eventName === 'PostCompact' && hookPayload.trigger === 'manual'
@@ -153,17 +169,12 @@ export function normalizeClaudeEvent(
   if (eventName === 'PostToolBatch') {
     return settleClaudeToolBatch(state, eventName, promptText, paneKey, hookPayload, eventAgentId)
   }
-  const reportedStateName =
-    eventName === 'UserPromptSubmit' ||
-    eventName === 'PostToolUse' ||
-    eventName === 'PostToolUseFailure' ||
-    (eventName === 'PreToolUse' && !isAskUserQuestion)
-      ? 'working'
-      : eventName === 'PermissionRequest' || eventName === 'Elicitation' || isAskUserQuestion
-        ? 'waiting'
-        : isTurnBoundary || isManualCompactCompletion
-          ? 'done'
-          : null
+  const reportedStateName = reportedClaudeStateName(
+    eventName,
+    isAskUserQuestion,
+    isTurnBoundary,
+    isManualCompactCompletion
+  )
 
   if (!reportedStateName) {
     return null
@@ -181,16 +192,7 @@ export function normalizeClaudeEvent(
   }
 
   const eventToolUseId = readFirstString(hookPayload, ['tool_use_id', 'toolUseId'])
-  const previousTool = state.lastToolByPaneKey.get(paneKey)
-  const isParallelSiblingCompletionDuringQuestion =
-    eventAgentId === undefined &&
-    previousLead?.state === 'waiting' &&
-    isAskUserQuestionTool(previousTool?.toolName) &&
-    (eventName === 'PostToolUse' || eventName === 'PostToolUseFailure') &&
-    previousLead.waitingToolUseId !== undefined &&
-    eventToolUseId !== undefined &&
-    eventToolUseId !== previousLead.waitingToolUseId
-  if (isParallelSiblingCompletionDuringQuestion) {
+  if (settlesSiblingOfClaudeQuestion(state, paneKey, eventName, eventAgentId, eventToolUseId)) {
     return buildClaudeCachedLeadStatusPayload(state, eventName, paneKey, hookPayload)
   }
 
@@ -240,11 +242,11 @@ export function normalizeClaudeEvent(
       )
     }
   }
-  // Preserve the original lead stash through multiple child waits.
-  const stateBeforeWait = resolveClaudeStateBeforeWait(
+  const stateBeforeWait = claudeStateBeforeWait(
     eventName,
-    eventAgentId,
     isWaitingInducing,
+    eventAgentId,
+    isClaudePluginToolCall(hookPayload),
     previousLead
   )
 

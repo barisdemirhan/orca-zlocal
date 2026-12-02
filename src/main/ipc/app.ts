@@ -20,43 +20,27 @@ import {
 import { setWindowMaterialSuppressed } from '../window/presentation/window-material-suppression'
 import { isTrustedUIRenderer } from './ui'
 import { handleAppQuitRequest } from './renderer-requests/app-quit-request'
-import { prepareWindowsAdministratorRestart } from '../windows/windows-administrator-restart'
 import { quitProcess } from '../startup/quit/process-quit-request'
 import type { Store } from '../persistence/loading-store/store'
 import { getDevInstanceIdentity } from '../startup/profile-startup/dev-instance-identity'
-import { isPwshAvailableAsync } from '../pty/shell-startup/pwsh'
-import { isWslAvailableAsync } from '../wsl/discovery/wsl-availability'
-import { listWslDistrosAsync } from '../wsl/discovery/distro-catalog'
-import { isGitBashAvailable } from '../pty/shell-startup/git-bash'
-import { destroySystemTray, rebuildSystemTrayMenu } from '../tray/system-tray'
+import { setUnreadDockBadgeCount } from '../dock/unread-badge'
 import {
-  ensureDefaultFloatingWorkspacePath,
-  trustFloatingWorkspaceDirectory,
-  resolveFloatingTerminalCwd
-} from './worktrees/floating-workspace-directory'
+  destroySystemTray,
+  inspectSystemTrayForQA,
+  rebuildSystemTrayMenu
+} from '../tray/system-tray'
 import {
   agentHubOrbIdentityOptions,
   ensureAgentHubOrbDirectory
 } from '../agent-hub/orb/agent-hub-orb-directory'
 import type { BotController } from '../bots/bot-controller'
 import { registerAgentHubOrbIdentityHandlers } from './agent-hub-orb-identity'
-import {
-  isMarkdownDocumentName,
-  markdownDocumentFromFilePath
-} from '../../shared/file-listing/markdown-document-paths'
 import { registerMacSymbolicHotkeysProbeHandler } from './keyboard/macos-symbolic-hotkeys-probe'
 import { registerRendererShutdownCheckpointHandler } from './renderer-shutdown-checkpoint'
 import type { RendererShutdownCheckpointService } from '../core-desktop/renderer-shutdown-checkpoint-service'
-import { readMacKeyboardLayoutSnapshot } from './keyboard/macos-keyboard-layout-snapshot'
 import { registerMacKeyboardLayoutChangeNotifications } from './keyboard/macos-keyboard-layout-change-notifications'
 import { isProfileStateSaveDelayed } from '../startup/profile-startup/profile-state-save-delay'
-import {
-  readCommandStdout,
-  readKeyboardInputSourceId
-} from './keyboard/macos-keyboard-input-source'
-import { getWindowsAdministratorStatus } from '../windows/windows-administrator-status'
-import { getMacosUpgradeSupport } from '../macos-update-requirement/macos-upgrade-support'
-import { resolveWslMappedDrivePath } from '../wsl/filesystem/wsl-mapped-drive-share'
+import { readCommandStdout } from './keyboard/macos-keyboard-input-source'
 
 type RegisterAppHandlersOptions = {
   bots: Pick<BotController, 'memory'>
@@ -71,6 +55,13 @@ type RegisterAppHandlersOptions = {
 async function pickFloatingMarkdownDocument(
   event: IpcMainInvokeEvent
 ): Promise<MarkdownDocument | null> {
+  const [
+    { ensureDefaultFloatingWorkspacePath },
+    { isMarkdownDocumentName, markdownDocumentFromFilePath }
+  ] = await Promise.all([
+    import('./worktrees/floating-workspace-directory'),
+    import('../../shared/file-listing/markdown-document-paths')
+  ])
   const cwd = await ensureDefaultFloatingWorkspacePath()
   const options = {
     defaultPath: cwd,
@@ -108,6 +99,8 @@ async function pickFloatingWorkspaceDirectory(
   }
   const selectedDir = result.filePaths[0]
   // Only picker-approved paths may become the floating terminal cwd.
+  const { trustFloatingWorkspaceDirectory } =
+    await import('./worktrees/floating-workspace-directory')
   await trustFloatingWorkspaceDirectory(store, selectedDir)
   return selectedDir
 }
@@ -140,6 +133,33 @@ function resolveDevFeatureWallAssetDir(): string {
 }
 
 export function registerAppHandlers(store: Store, options: RegisterAppHandlersOptions): void {
+  if (process.env.ORCA_E2E_MENU_BAR === '1' && process.env.ORCA_E2E_USER_DATA_DIR) {
+    ipcMain.handle('e2e:menuBar', (event, command: unknown) => {
+      if (
+        !isTrustedUIRenderer(event.sender) ||
+        !command ||
+        typeof command !== 'object' ||
+        !('operation' in command)
+      ) {
+        throw new Error('Menu bar QA request unavailable')
+      }
+      if (command.operation === 'inspect' || command.operation === 'tracking') {
+        return inspectSystemTrayForQA({ operation: command.operation })
+      }
+      if (
+        command.operation === 'invoke' &&
+        'action' in command &&
+        (command.action === 'open' ||
+          command.action === 'settings' ||
+          command.action === 'updates' ||
+          command.action === 'quit-completely' ||
+          command.action === 'quit')
+      ) {
+        return inspectSystemTrayForQA({ operation: 'invoke', action: command.action })
+      }
+      throw new Error('Invalid menu bar QA request')
+    })
+  }
   registerRendererShutdownCheckpointHandler(options.rendererCheckpoint)
   registerMacKeyboardLayoutChangeNotifications()
   ipcMain.handle('app:isProfileStateSaveDelayed', isProfileStateSaveDelayed)
@@ -160,10 +180,16 @@ export function registerAppHandlers(store: Store, options: RegisterAppHandlersOp
     }
     return detection
   })
-  ipcMain.handle('app:getWindowsAdministratorStatus', getWindowsAdministratorStatus)
-  ipcMain.handle('app:getMacosUpgradeSupport', (_event, minimumMacosVersion: unknown) =>
-    getMacosUpgradeSupport(minimumMacosVersion)
-  )
+  ipcMain.handle('app:getWindowsAdministratorStatus', async () => {
+    const { getWindowsAdministratorStatus } =
+      await import('../windows/windows-administrator-status')
+    return getWindowsAdministratorStatus()
+  })
+  ipcMain.handle('app:getMacosUpgradeSupport', async (_event, minimumMacosVersion: unknown) => {
+    const { getMacosUpgradeSupport } =
+      await import('../macos-update-requirement/macos-upgrade-support')
+    return getMacosUpgradeSupport(minimumMacosVersion)
+  })
 
   ipcMain.handle('app:getFeatureWallAssetBaseUrl', (): string => getFeatureWallAssetBaseUrl())
 
@@ -181,13 +207,29 @@ export function registerAppHandlers(store: Store, options: RegisterAppHandlersOp
   })
 
   // Async probes avoid blocking PTY traffic and IPC for up to 5s per capability read.
-  ipcMain.handle('wsl:isAvailable', (): Promise<boolean> => isWslAvailableAsync())
-  ipcMain.handle('wsl:listDistros', (): Promise<string[]> => listWslDistrosAsync())
-  ipcMain.handle('wsl:resolveMappedDrivePath', (_event, path: unknown): Promise<string | null> =>
-    resolveWslMappedDrivePath(path)
+  ipcMain.handle('wsl:isAvailable', async (): Promise<boolean> => {
+    const { isWslAvailableAsync } = await import('../wsl/discovery/wsl-availability')
+    return isWslAvailableAsync()
+  })
+  ipcMain.handle('wsl:listDistros', async (): Promise<string[]> => {
+    const { listWslDistrosAsync } = await import('../wsl/discovery/distro-catalog')
+    return listWslDistrosAsync()
+  })
+  ipcMain.handle(
+    'wsl:resolveMappedDrivePath',
+    async (_event, mappedPath: unknown): Promise<string | null> => {
+      const { resolveWslMappedDrivePath } = await import('../wsl/filesystem/wsl-mapped-drive-share')
+      return resolveWslMappedDrivePath(mappedPath)
+    }
   )
-  ipcMain.handle('pwsh:isAvailable', (): Promise<boolean> => isPwshAvailableAsync())
-  ipcMain.handle('gitBash:isAvailable', (): boolean => isGitBashAvailable())
+  ipcMain.handle('pwsh:isAvailable', async (): Promise<boolean> => {
+    const { isPwshAvailableAsync } = await import('../pty/shell-startup/pwsh')
+    return isPwshAvailableAsync()
+  })
+  ipcMain.handle('gitBash:isAvailable', async (): Promise<boolean> => {
+    const { isGitBashAvailable } = await import('../pty/shell-startup/git-bash')
+    return isGitBashAvailable()
+  })
 
   // The selected IME identity must win over its US-shaped backing keyboard layout.
   ipcMain.handle('app:getKeyboardInputSourceId', async (): Promise<string | null> => {
@@ -196,6 +238,7 @@ export function registerAppHandlers(store: Store, options: RegisterAppHandlersOp
     }
     try {
       // Focus-in probes must not block the main loop.
+      const { readKeyboardInputSourceId } = await import('./keyboard/macos-keyboard-input-source')
       const stdout = await readKeyboardInputSourceId()
       const trimmed = stdout?.trim() ?? ''
       return trimmed.length > 0 ? trimmed : null
@@ -205,7 +248,11 @@ export function registerAppHandlers(store: Store, options: RegisterAppHandlersOp
     }
   })
 
-  ipcMain.handle('app:getKeyboardLayoutSnapshot', () => readMacKeyboardLayoutSnapshot())
+  ipcMain.handle('app:getKeyboardLayoutSnapshot', async () => {
+    const { readMacKeyboardLayoutSnapshot } =
+      await import('./keyboard/macos-keyboard-layout-snapshot')
+    return readMacKeyboardLayoutSnapshot()
+  })
 
   ipcMain.handle('app:setWindowMaterialSuppressed', (event, suppressed: unknown) => {
     const window = isTrustedUIRenderer(event.sender)
@@ -242,6 +289,8 @@ export function registerAppHandlers(store: Store, options: RegisterAppHandlersOp
   })
 
   ipcMain.handle('app:restartAsAdministrator', async () => {
+    const { prepareWindowsAdministratorRestart } =
+      await import('../windows/windows-administrator-restart')
     const relaunchOptions = prepareWindowsAdministratorRestart()
     await runBeforeRelaunchCleanup(options.onBeforeRelaunch)
     await announceRuntimeRelaunch()
@@ -253,11 +302,24 @@ export function registerAppHandlers(store: Store, options: RegisterAppHandlersOp
 
   registerMacSymbolicHotkeysProbeHandler(readCommandStdout)
 
-  ipcMain.handle('app:getFloatingTerminalCwd', (_event, args?: FloatingTerminalCwdRequest) =>
-    resolveFloatingTerminalCwd(store, args)
+  ipcMain.handle('app:setUnreadDockBadgeCount', (_event, count: number) => {
+    setUnreadDockBadgeCount(Number.isFinite(count) ? count : 0)
+  })
+
+  ipcMain.handle(
+    'app:getFloatingTerminalCwd',
+    async (_event, args?: FloatingTerminalCwdRequest) => {
+      const { resolveFloatingTerminalCwd } =
+        await import('./worktrees/floating-workspace-directory')
+      return resolveFloatingTerminalCwd(store, args)
+    }
   )
 
-  ipcMain.handle('app:getFloatingMarkdownDirectory', () => ensureDefaultFloatingWorkspacePath())
+  ipcMain.handle('app:getFloatingMarkdownDirectory', async () => {
+    const { ensureDefaultFloatingWorkspacePath } =
+      await import('./worktrees/floating-workspace-directory')
+    return ensureDefaultFloatingWorkspacePath()
+  })
 
   ipcMain.handle('app:getAgentHubOrbDirectory', () =>
     findAgentHubOrbBot(store.getBots())

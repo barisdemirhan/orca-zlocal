@@ -18,7 +18,11 @@ import {
   previewAdvertisesKittyKeyboard
 } from '../../standalone-terminal/rendering/preview-terminal-options'
 import { terminalPreviewUnavailableMessage } from './terminal-preview-unavailable-message'
-import { resolveEffectiveTerminalAppearance } from '@/lib/terminal/appearance/terminal-theme'
+import {
+  resolveEffectiveTerminalAppearance,
+  terminalSettingsUnderForcedColors
+} from '@/lib/terminal/appearance/terminal-theme'
+import { useForcedColorsPalette } from '@/hooks/theme/use-forced-colors-palette'
 import { cn } from '@/lib/class-names'
 import { useAppStore } from '@/store/index'
 import { usePluginFontLoadKey } from '@/store/plugins/appearance/plugin-fonts'
@@ -78,14 +82,26 @@ export function AgentTerminalPreview({
   const macOptionAsAltRef = useRef(macOptionAsAlt)
   const terminalInputRef = useRef(terminalInput)
   const onRequestCloseRef = useRef(onRequestClose)
-  const { terminalTheme: composedTheme, terminalMode } = useMemo(() => {
+  const forcedColors = useForcedColorsPalette()
+  const {
+    terminalTheme: composedTheme,
+    terminalMode,
+    terminalForcedColors
+  } = useMemo(() => {
     if (!settings) {
-      return { terminalTheme: null, terminalMode: 'dark' as const }
+      return { terminalTheme: null, terminalMode: 'dark' as const, terminalForcedColors: false }
     }
-    const appearance = resolveEffectiveTerminalAppearance(settings, systemPrefersDark)
-    const theme = composeActiveTerminalTheme(appearance.theme, settings)
-    return { terminalTheme: theme, terminalMode: appearance.mode }
-  }, [settings, systemPrefersDark])
+    const appearance = resolveEffectiveTerminalAppearance(settings, systemPrefersDark, forcedColors)
+    const theme = composeActiveTerminalTheme(
+      appearance.theme,
+      terminalSettingsUnderForcedColors(settings, appearance)
+    )
+    return {
+      terminalTheme: theme,
+      terminalMode: appearance.mode,
+      terminalForcedColors: appearance.forcedColors
+    }
+  }, [settings, systemPrefersDark, forcedColors])
   // Settings arrive as cloned snapshots; compare theme values before reconnecting.
   const retainTheme = useShallow((theme: ITheme | null) => theme)
   const terminalTheme = retainTheme(composedTheme)
@@ -200,7 +216,7 @@ export function AgentTerminalPreview({
             terminalInput: mountTerminalInput,
             macOptionIsMeta: macOptionAsAltRef.current === 'true',
             theme: terminalTheme,
-            themeMode: terminalMode,
+            appearance: { mode: terminalMode, forcedColors: terminalForcedColors },
             cols: clamp(snap.cols ?? FALLBACK_COLS, 2, 500),
             rows: clamp(snap.rows ?? FALLBACK_ROWS, 2, 200),
             scrollback: PREVIEW_SCROLLBACK_BUFFER_ROWS
@@ -342,6 +358,7 @@ export function AgentTerminalPreview({
     presentationRef,
     terminalTheme,
     terminalMode,
+    terminalForcedColors,
     terminalMinimumContrastRatio,
     settings?.terminalFontSize,
     settings?.terminalFontFamily,
@@ -351,7 +368,13 @@ export function AgentTerminalPreview({
     settings?.terminalLigatures
   ])
 
-  usePreviewAppearance(terminalRef, settings, macOptionAsAlt === 'true', terminalFontLoadKey)
+  usePreviewAppearance(
+    terminalRef,
+    settings,
+    macOptionAsAlt === 'true',
+    terminalFontLoadKey,
+    terminalForcedColors
+  )
 
   return (
     // Fix the box to the viewport so snapshot geometry cannot resize the dialog; fit/clip the true PTY frame at its cursor end.

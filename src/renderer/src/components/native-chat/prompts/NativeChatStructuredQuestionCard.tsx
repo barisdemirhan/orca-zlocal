@@ -15,9 +15,13 @@ export function NativeChatStructuredQuestionCard({
   isSubmitting,
   shouldFocus,
   answerInputRef,
-  multiline = false
+  multiline = false,
+  memoryKey,
+  joinedAbove
 }: {
   questions: readonly AgentJournalQuestion[]
+  /** This prompt's occurrence in its chat, so a half-made answer survives a released view. */
+  memoryKey?: string
   onAnswer: (response: AgentSessionPromptResponse) => void
   onCancel: () => void
   onCollapse?: () => void
@@ -25,12 +29,14 @@ export function NativeChatStructuredQuestionCard({
   shouldFocus?: boolean
   answerInputRef?: RefObject<HTMLTextAreaElement | null>
   multiline?: boolean
+  joinedAbove?: React.ReactNode
 }): React.JSX.Element {
   const card = structuredQuestionCard(questions)
   return (
     <NativeChatQuestionCard
       layout={multiline ? 'embedded' : 'composer'}
       prompt={card.prompt}
+      memoryKey={memoryKey}
       allowOther={card.allowOther}
       freeTextInputs={card.freeTextInputs.map((input) => ({
         ...input,
@@ -47,6 +53,7 @@ export function NativeChatStructuredQuestionCard({
       isSubmitting={isSubmitting}
       shouldFocus={shouldFocus}
       answerInputRef={answerInputRef}
+      joinedAbove={joinedAbove}
     />
   )
 }

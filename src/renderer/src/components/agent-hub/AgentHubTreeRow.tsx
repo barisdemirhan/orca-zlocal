@@ -1,4 +1,4 @@
-import { formatShortTimeAgo } from '@/lib/time-format/short-time-ago'
+import { formatShortTimeAgo } from '../../../../shared/time-format/short-time-ago'
 import { translate } from '@/i18n/i18n'
 import { HubChip } from './AgentHubInlineLabels'
 import { AgentHubChildGroup, SubagentRow } from './AgentHubChildGroup'

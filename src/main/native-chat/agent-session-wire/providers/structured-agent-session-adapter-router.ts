@@ -1,5 +1,4 @@
 import type { StructuredAgentSessionAtRestCommands } from '../options/structured-agent-session-at-rest-commands'
-import type { AgentChatPermissionChoice } from '../../../../shared/agent-launch/permissions/agent-chat-permission-mode'
 import type { AgentSessionJournalIdentity } from '../../../../shared/agent-session/journal/agent-session-journal-identity'
 import type { AgentSessionExecutionLocation } from '../../../../shared/agent-session/lifecycle/agent-session-record'
 import type { StructuredAgentSessionAdapter as Adapter } from './structured-agent-session-adapter'
@@ -52,11 +51,13 @@ export class StructuredAgentSessionAdapterRouter implements Adapter {
 
   dispatch: Adapter['dispatch'] = (input) => this.owner(input.sessionId).dispatch(input)
 
-  permissionModeRequiresAcquisition = (
-    sessionId: string,
-    mode: AgentChatPermissionChoice
-  ): boolean | undefined =>
-    this.liveOwnerOrNull(sessionId)?.permissionModeRequiresAcquisition?.(sessionId, mode)
+  permissionModeRequiresAcquisition: NonNullable<Adapter['permissionModeRequiresAcquisition']> = (
+    sessionId,
+    mode
+  ) => this.liveOwnerOrNull(sessionId)?.permissionModeRequiresAcquisition?.(sessionId, mode)
+
+  launchAccountKey = (sessionId: string): string | null =>
+    this.liveOwnerOrNull(sessionId)?.launchAccountKey?.(sessionId) ?? null
 
   applyPermissionMode: NonNullable<Adapter['applyPermissionMode']> = async (input) => {
     await this.liveOwnerOrNull(input.sessionId)?.applyPermissionMode?.(input)

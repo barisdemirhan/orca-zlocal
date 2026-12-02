@@ -31,6 +31,11 @@ export function openBotItemOnSurface(bot: BotRef, uid: string, surface: string):
   announce()
 }
 
+/** Whether `bot`'s panel is about to open straight into one item instead of showing its Items list. */
+export function hasPendingBotItemOpenRequest(bot: BotRef): boolean {
+  return request !== null && request.bot === botRefKey(bot) && !request.surface
+}
+
 function subscribe(listener: () => void): () => void {
   listeners.add(listener)
   return () => listeners.delete(listener)
