@@ -22,6 +22,7 @@ import { agentHubBotAlertsMuted, useAgentHubBotAlertsMutedUntil } from './agent-
 import { agentHubBotMuteKey, agentHubSenderMuted } from './agent-hub-sender-mute'
 import { useAgentHubPreferences } from './use-agent-hub-settings'
 import type { BotActivity } from '../../../../shared/bots/bot-activity-model'
+import { observeBotRunDecisions } from './bot-alert-observation'
 
 /** Module-level so a remount of the hub does not announce what it already announced. */
 const raisedBotAlertIds = new Set<string>()
@@ -160,7 +161,11 @@ export function useAgentHubBotAlerts(
       return
     }
     // Why: the first read only learns which runs are running; a run seen finished is old news.
-    const next = detectOrbBotRunEvents(seenRunning.current ?? new Map(), facts)
+    const next = detectOrbBotRunEvents(
+      seenRunning.current ?? new Map(),
+      facts,
+      observeBotRunDecisions(needs.bot, 'bot-card')
+    )
     const first = seenRunning.current === null
     seenRunning.current = next.running
     if (first || settings.automation === 'off' || next.events.length === 0) {

@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { agentHubAlertPaneKey, agentHubAlertRequest, type AgentHubAlert } from './agent-hub-alerts'
 import { answerAgentHubRequest } from './agent-hub-request-answer'
 import type { AgentHubRequestsState } from './agent-hub-requests-store'
+import { observeQueuedBotAlerts } from './bot-alert-observation'
 
 // A burst (several agents finishing together) shows the newest few, not a backlog.
 const MAX_QUEUED_ALERTS = 5
@@ -34,6 +35,7 @@ export function pushAgentHubAlerts(alerts: readonly AgentHubAlert[]): void {
     ...merged.filter((alert) => !alert.bot).slice(-MAX_QUEUED_ALERTS)
   ])
   emit(merged.filter((alert) => kept.has(alert)))
+  observeQueuedBotAlerts(fresh, kept)
 }
 
 /** A notice that closes on every desktop once its bubble goes; needs-you ones wait in the Inbox. */

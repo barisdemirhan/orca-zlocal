@@ -72,6 +72,7 @@ const runRowSchema = lazyZodSchema(() =>
     kind: z.literal('run'),
     key: z.string(),
     automationName: z.string(),
+    quiet: salvagedOptional('quiet', z.boolean()),
     status: openEnum(AUTOMATION_RUN_STATUSES, undefined),
     dot: dot.nullable(),
     at: z.number()

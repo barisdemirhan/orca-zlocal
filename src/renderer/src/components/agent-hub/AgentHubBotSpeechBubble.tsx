@@ -5,6 +5,8 @@ import { cn } from '@/lib/class-names'
 import { BotAvatar } from '../bots/BotAvatar'
 import { formatWorkspaceCleanupRelativeTime } from '../workspace-cleanup/candidate-list/workspace-cleanup-relative-time'
 import type { Bot } from '../../../../shared/bot-types'
+import type { AgentHubBotAlert } from './agent-hub-alerts'
+import { useBotAlertVisibility } from './use-bot-alert-visibility'
 
 export type AgentHubBotBubbleTone = 'ask' | 'result' | 'failure'
 
@@ -61,6 +63,7 @@ export function AgentHubBotSpeechBubble({
   offline = false,
   reduceMotion = false,
   alertKey,
+  observation,
   onDismiss,
   children
 }: {
@@ -76,11 +79,14 @@ export function AgentHubBotSpeechBubble({
   offline?: boolean
   reduceMotion?: boolean
   alertKey: string
+  observation?: AgentHubBotAlert
   onDismiss: () => void
   children: React.ReactNode
 }): React.JSX.Element {
+  const observationRef = useBotAlertVisibility(observation)
   return (
     <div
+      ref={observationRef}
       role="status"
       data-agent-hub-alert={tone === 'ask' ? 'ask' : 'done'}
       data-agent-hub-bot-alert={alertKey}

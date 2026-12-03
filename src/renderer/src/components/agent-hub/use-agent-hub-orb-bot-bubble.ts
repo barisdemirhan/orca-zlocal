@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useAppStore } from '@/store'
 import { botRefKey } from '@/lib/bot-hosts'
+import { observeBotRunDecisions } from './bot-alert-observation'
 import { useNow } from '@/lib/window-activity/use-now'
 import { useBotActivityRead } from '../bots/use-bot-activity'
 import { botAutomationCardRows, botNextRun } from '../bots/bot-automation-card'
@@ -105,14 +106,18 @@ export function useAgentHubOrbBotBubble({
     if (!activity) {
       return
     }
-    const next = detectOrbBotRunEvents(seenRunning.current, facts)
+    const next = detectOrbBotRunEvents(
+      seenRunning.current,
+      facts,
+      observeBotRunDecisions(orbBot, 'orb-caption')
+    )
     seenRunning.current = next.running
     if (next.events.length > 0) {
       setEvents((current) => [...current, ...next.events].slice(-20))
       const failed = next.events.some((event) => event.kind === 'failure')
       setRing((current) => ({ id: (current?.id ?? 0) + 1, tone: failed ? 'error' : 'success' }))
     }
-  }, [activity, facts])
+  }, [activity, facts, orbBot])
 
   const today = localDayKey(clock)
   const [brief, setBrief] = useState<{ key: string; text: string } | null>(null)

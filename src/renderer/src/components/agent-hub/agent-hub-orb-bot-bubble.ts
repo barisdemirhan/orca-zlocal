@@ -11,6 +11,7 @@ export type OrbBotRunFacts = {
   name: string
   status: AutomationRunStatus
   sessionId: string | null
+  quiet?: boolean
   running: boolean
   at: number
 }
@@ -24,6 +25,8 @@ export type OrbBotRunEvent = {
   at: number
 }
 
+export type OrbBotRunObservation = 'received' | 'quiet' | 'result' | 'failure'
+
 export function orbBotRunFacts(
   activity: Pick<BotActivity, 'inProgress' | 'completed'>
 ): OrbBotRunFacts[] {
@@ -36,6 +39,7 @@ export function orbBotRunFacts(
             name: row.automationName,
             status: row.status,
             sessionId: row.sessionId,
+            quiet: row.quiet,
             running: getToneForAutomationRunStatus(row.status) === 'running',
             at: row.at
           }
@@ -50,11 +54,13 @@ export function orbBotRunFacts(
  */
 export function detectOrbBotRunEvents(
   seenRunning: ReadonlyMap<string, string>,
-  runs: readonly OrbBotRunFacts[]
+  runs: readonly OrbBotRunFacts[],
+  observe?: (run: OrbBotRunFacts, phase: OrbBotRunObservation) => void
 ): { running: Map<string, string>; events: OrbBotRunEvent[] } {
   const running = new Map<string, string>()
   const events: OrbBotRunEvent[] = []
   for (const run of runs) {
+    observe?.(run, 'received')
     if (run.running) {
       running.set(run.runId, run.name)
       continue
@@ -63,7 +69,13 @@ export function detectOrbBotRunEvents(
       continue
     }
     const tone = getToneForAutomationRunStatus(run.status)
+    // The host's recorded quiet result carries no news, independent of chat event ordering.
+    if (tone === 'succeeded' && run.quiet === true) {
+      observe?.(run, 'quiet')
+      continue
+    }
     if (tone === 'failed' || tone === 'succeeded') {
+      observe?.(run, tone === 'failed' ? 'failure' : 'result')
       events.push({
         kind: tone === 'failed' ? 'failure' : 'result',
         runId: run.runId,
