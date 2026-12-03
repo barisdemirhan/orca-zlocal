@@ -3,7 +3,7 @@ import { structuredAgentSessionHostKey } from '../../../runtime/native-chat/host
 import type { NativeChatStructuredViewProps } from '../native-chat-view-types'
 import type { useStructuredAgentSession } from '../session/structured/use-structured-agent-session'
 import { nativeChatAskDismissKey } from '../../../../../shared/native-chat/input/questions/native-chat-ask-dismiss-key'
-import { useEffect, useMemo } from 'react'
+import { useLayoutEffect, useMemo } from 'react'
 import {
   KEPT_PROMPT_VIEWS,
   useNativeChatViewState
@@ -11,9 +11,7 @@ import {
 import type { QueuedMessageCard } from '../../../../../shared/agent-session/view/structured-agent-session-queued-cards'
 import type { AgentJournalSubmission } from '../../../../../shared/agent-session/journal/agent-session-journal-types'
 import {
-  nativeChatAnswerOperationEvidence,
-  nativeChatAnswerOperationPending,
-  type NativeChatAnswerOperation,
+  nativeChatAnswerDispatchState,
   formatAskAnswer
 } from '../../../../../shared/native-chat/input/questions/native-chat-ask-answer'
 import { nativeChatAnswerSendIntent } from '../../../../../shared/native-chat/input/composer/native-chat-follow-up-behavior'
@@ -31,7 +29,11 @@ import { chatPaneKey } from '../../../../../shared/agent-session/view/structured
 
 const NO_SUBMISSIONS: readonly AgentJournalSubmission[] = []
 
-type PromptAnswerOperation = NativeChatAnswerOperation & { promptKey: string }
+type PromptAnswerOperation = {
+  clientMessageId?: string
+  promptKey: string
+  occurrenceIds: readonly string[]
+}
 
 /** Async questions leave the composer usable; the next ordinary send answers them, and Skip hides
  *  them on every device where the host saves it, else on this screen only. */
@@ -67,7 +69,7 @@ export function NativeChatStructuredAsyncQuestion({
     KEPT_PROMPT_VIEWS
   )
   const queuedTexts = useMemo(() => queuedCards?.map((card) => card.text), [queuedCards])
-  const { prompt, dismiss, ownerKey, answerPending } = useNativeChatAsyncQuestions({
+  const { prompt, dismiss, hideAnswered, ownerKey, answerPending } = useNativeChatAsyncQuestions({
     paneKey,
     sourceKey,
     sourceScope,
@@ -79,45 +81,51 @@ export function NativeChatStructuredAsyncQuestion({
   })
   // A send's evidence is its own row or submission, never a streamed reply's text.
   const structure = projectionBesideStreamedText(session.messages)
-  const operationPending = useMemo(
-    () => nativeChatAnswerOperationPending(operation, structure, submissions),
-    [operation, structure, submissions]
+  const clientMessageId = operation?.clientMessageId
+  const dispatch = useMemo(
+    () => nativeChatAnswerDispatchState(clientMessageId, structure, submissions),
+    [clientMessageId, structure, submissions]
   )
-  // Dropped only on proof the answer landed (a queue handoff can still bring a pending submission), or when the
-  // send never created a message to wait on.
-  const settled =
-    operation !== null &&
-    !operation.inFlight &&
-    (operation.clientMessageId === undefined ||
-      nativeChatAnswerOperationEvidence(operation.clientMessageId, structure, submissions) ===
-        false)
-  useEffect(() => {
-    if (settled) {
-      setOperation(null)
+  useLayoutEffect(() => {
+    if (!operation || !dispatch || dispatch === 'pending') {
+      return
     }
-  }, [settled, setOperation])
+    if (dispatch === 'accepted') {
+      hideAnswered(operation.occurrenceIds)
+    }
+    setOperation(null)
+  }, [dispatch, hideAnswered, operation, setOperation])
   if (!prompt) {
     return null
   }
   const promptKey = JSON.stringify([ownerKey, nativeChatAskDismissKey(prompt)])
+  const holdingAnswer =
+    operation !== null &&
+    (operation.promptKey === promptKey ||
+      operation.occurrenceIds.some((id) => prompt.occurrenceIds?.includes(id)))
   return (
     <NativeChatQuestionCard
       key={promptKey}
       prompt={prompt}
       memoryKey={`async-question:${promptKey}`}
-      isSubmitting={answerPending || (operation?.promptKey === promptKey && operationPending)}
+      isSubmitting={answerPending || holdingAnswer}
       onAnswer={(selections) => {
-        const current: PromptAnswerOperation = { promptKey, inFlight: true }
+        const current: PromptAnswerOperation = {
+          promptKey,
+          occurrenceIds: prompt.occurrenceIds ?? []
+        }
         const sent = send(formatAskAnswer(prompt, selections), [], {
           ...nativeChatAnswerSendIntent(sendFollowUp),
           callerKeepsText: true,
           onCreated: (id) => {
             current.clientMessageId = id
           },
-          onSettled: () =>
-            setOperation((active) =>
-              active === current ? { ...current, inFlight: false } : active
-            )
+          onSettled: (outcome) => {
+            // Recording may precede both the submission snapshot and the transcript row.
+            if (outcome !== 'recorded' || !current.clientMessageId) {
+              setOperation((active) => (active === current ? null : active))
+            }
+          }
         })
         if (sent) {
           setOperation(current)

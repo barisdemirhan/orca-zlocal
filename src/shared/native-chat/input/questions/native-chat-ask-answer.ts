@@ -226,11 +226,11 @@ export function hasAskAnswer(prompt: AskPrompt, selections: AskAnswerSelection[]
 export type NativeChatAnswerOperation = { clientMessageId?: string; inFlight: boolean }
 
 /** Canonical evidence supersedes the form's local operation, even before its RPC returns. */
-export function nativeChatAnswerOperationEvidence(
+export function nativeChatAnswerDispatchState(
   clientMessageId: string | undefined,
   messages: readonly NativeChatMessage[],
   submissions: readonly AgentJournalSubmission[] = []
-): boolean | undefined {
+): AgentJournalSubmission['dispatchState'] | undefined {
   if (!clientMessageId) {
     return undefined
   }
@@ -244,24 +244,21 @@ export function nativeChatAnswerOperationEvidence(
       row.reason !== STRUCTURED_AGENT_SESSION_SUBMISSION_MISSING
   )
   if (submission) {
-    return submission.dispatchState === 'pending'
+    return submission.dispatchState
   }
   if (message && isDeliveredNativeChatUserMessage(message)) {
-    return false
+    return 'accepted'
   }
-  return message?.deliveryState === 'pending' ? true : undefined
+  return message?.deliveryState === 'pending' ? 'pending' : undefined
 }
 
-export function nativeChatAnswerOperationPending(
-  operation: NativeChatAnswerOperation | null,
+export function nativeChatAnswerOperationEvidence(
+  clientMessageId: string | undefined,
   messages: readonly NativeChatMessage[],
   submissions: readonly AgentJournalSubmission[] = []
-): boolean {
-  return (
-    operation !== null &&
-    (nativeChatAnswerOperationEvidence(operation.clientMessageId, messages, submissions) ??
-      operation.inFlight)
-  )
+): boolean | undefined {
+  const state = nativeChatAnswerDispatchState(clientMessageId, messages, submissions)
+  return state === undefined ? undefined : state === 'pending'
 }
 
 export type NativeChatAnswerSource = {
