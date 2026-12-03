@@ -67,8 +67,10 @@ import { useAgentHubOrbSurfaces } from './AgentHubOrbSurfaces'
 import { closeAgentHubOrbPanel } from './agent-hub-orb-panel-store'
 import { useAnchorTarget } from './use-anchor-binding'
 import { useAgentHubOrbPanelExclusion } from './agent-hub-orb-panel-exclusion'
+import { useBotAlertCaptureBridge } from './bot-alert-capture-bridge'
 
 export function AgentHubRoot(): React.JSX.Element {
+  useBotAlertCaptureBridge()
   const preferences = useAgentHubPreferences()
   const [anchorRef, attachAnchor] = useAnchorTarget<HTMLElement>()
   const inSettings = useAppStore((s) => s.activeView === 'settings')

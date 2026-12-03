@@ -1,20 +1,14 @@
 import type { Bot } from '../../../../shared/bot-types'
 import type { AgentHubAlert, AgentHubBotAlert } from './agent-hub-alerts'
 import type { OrbBotRunFacts, OrbBotRunObservation } from './agent-hub-orb-bot-bubble'
+import type { BotAlertRendererEvent } from '../../../../shared/diagnostics/bot-alert-capture'
+import {
+  botAlertCaptureTarget,
+  botAlertCaptureIdentity,
+  sendBotAlertCaptureEvent
+} from './bot-alert-capture-bridge'
 
-type Observation = {
-  sequence: number
-  at: number
-  eventId: string
-  type: string
-  phase: string
-  target: string
-  surface: string
-  cardCount: number
-  runIds?: readonly string[]
-  status?: string
-  quiet?: boolean
-}
+type Observation = BotAlertRendererEvent
 
 type Snapshot = {
   startedAt: number
@@ -33,9 +27,14 @@ const events: Observation[] = []
 let startedAt = 0
 let sequence = 0
 let dropped = 0
+let captureTarget: string | null = null
 
 /** Candidate-window opt-in only; no result, prompt, title or tool input enters the ledger. */
 export function botAlertObservationEnabled(target?: string): boolean {
+  const selectedCapture = botAlertCaptureTarget()
+  if (selectedCapture) {
+    return target === undefined || selectedCapture === target
+  }
   try {
     if (
       typeof window === 'undefined' ||
@@ -53,6 +52,13 @@ export function botAlertObservationEnabled(target?: string): boolean {
 function record(event: Omit<Observation, 'sequence' | 'at'>): void {
   if (!botAlertObservationEnabled(event.target)) {
     return
+  }
+  const captureId = botAlertCaptureIdentity()
+  if (captureTarget !== captureId) {
+    captureTarget = captureId
+    events.length = 0
+    sequence = 0
+    dropped = 0
   }
   if (!startedAt) {
     try {
@@ -86,7 +92,9 @@ function record(event: Omit<Observation, 'sequence' | 'at'>): void {
   ) {
     return
   }
-  events.push({ ...event, at: Date.now(), sequence: ++sequence })
+  const observation = { ...event, at: Date.now(), sequence: ++sequence }
+  events.push(observation)
+  sendBotAlertCaptureEvent(observation)
   if (events.length > 256) {
     events.shift()
     dropped += 1

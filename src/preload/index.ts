@@ -78,6 +78,7 @@ import { gitApi } from './api/source-control/git-bridge'
 import { uiApi } from './api/window-ui/ui-bridge'
 import { statsApi } from './api/diagnostics/stats-bridge'
 import { memoryApi } from './api/diagnostics/memory-bridge'
+import { botAlertCaptureApi } from './api/diagnostics/bot-alert-capture-bridge'
 import { claudeUsageApi } from './api/agent-usage/claude-usage-bridge'
 import { codexUsageApi } from './api/agent-usage/codex-usage-bridge'
 import { openCodeUsageApi } from './api/agent-usage/open-code-usage-bridge'
@@ -196,6 +197,7 @@ const api = {
   ui: uiApi,
   stats: statsApi,
   memory: memoryApi,
+  ...(process.platform === 'darwin' ? { botAlertCapture: botAlertCaptureApi } : {}),
   claudeUsage: claudeUsageApi,
   codexUsage: codexUsageApi,
   openCodeUsage: openCodeUsageApi,

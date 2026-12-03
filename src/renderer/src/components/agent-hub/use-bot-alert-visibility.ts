@@ -1,11 +1,14 @@
 import { useEffect, useRef } from 'react'
 import type { AgentHubBotAlert } from './agent-hub-alerts'
 import { botAlertObservationEnabled, observeBotAlert } from './bot-alert-observation'
+import { useBotAlertCaptureId } from './bot-alert-capture-bridge'
 
 /** Queue admission is not display: count only a laid-out card in a visible renderer viewport. */
 export function useBotAlertVisibility(alert: AgentHubBotAlert | undefined) {
   const ref = useRef<HTMLDivElement>(null)
   const shownId = useRef<string | null>(null)
+  const captureId = useBotAlertCaptureId()
+  const previousCapture = useRef<string | null>(null)
   useEffect(() => {
     const element = ref.current
     if (
@@ -16,6 +19,10 @@ export function useBotAlertVisibility(alert: AgentHubBotAlert | undefined) {
       return
     }
     observeBotAlert(alert, 'mounted')
+    if (previousCapture.current !== captureId) {
+      shownId.current = null
+      previousCapture.current = captureId
+    }
     let visible = false
     let intersecting = false
     const check = (): void => {
@@ -63,6 +70,6 @@ export function useBotAlertVisibility(alert: AgentHubBotAlert | undefined) {
       }
       observeBotAlert(alert, element.isConnected ? 'detached' : 'unmounted')
     }
-  }, [alert])
+  }, [alert, captureId])
   return ref
 }

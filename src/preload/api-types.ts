@@ -95,11 +95,13 @@ import type {
   WorktreeApi
 } from './api/workspaces/worktree-api'
 import type { HostNamesApi } from './api/host-names-api'
+import type { BotAlertCaptureApi } from '../shared/diagnostics/bot-alert-capture'
 
 // Flattens contracts that share one PreloadApi key: an intersection is not type-identical to the flat shape.
 type Merged<T> = { [K in keyof T]: T[K] }
 
 export type PreloadApi = {
+  botAlertCapture?: BotAlertCaptureApi
   app: AppApi
   orcaProfiles: OrcaProfileApi
   platform: PlatformApi
