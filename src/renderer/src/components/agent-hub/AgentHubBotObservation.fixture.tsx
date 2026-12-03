@@ -153,7 +153,7 @@ function Journey(): React.JSX.Element {
               title: 'Synthetic approval',
               targetTitle: 'Fixture',
               target: null,
-              location: { group: null, project: null, workspace: null }
+              location: { group: null, project: 'Fixture', workspace: null }
             })}
           />
         ))}
