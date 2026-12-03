@@ -9,7 +9,7 @@ import {
   type BotItemStatus
 } from './bot-items'
 import { botItemLinkNames } from './bot-item-link-names'
-import { z } from 'zod'
+import * as z from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
 import { BotItemAskSchema, botItemAskOf, type BotItemAsk } from './bot-item-ask'
 import type { BotItemOwner } from './bot-item-owner'
