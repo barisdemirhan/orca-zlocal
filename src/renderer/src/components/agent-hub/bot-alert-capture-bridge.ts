@@ -98,8 +98,14 @@ export function sendBotAlertCaptureEvent(event: BotAlertRendererEvent): void {
 
 export function useBotAlertCaptureBridge(): void {
   useEffect(() => {
-    const api = window.api.botAlertCapture
-    if (!api) {
+    const api = window.api?.botAlertCapture
+    if (
+      !api ||
+      typeof api.getControl !== 'function' ||
+      typeof api.onControl !== 'function' ||
+      typeof api.sendEvent !== 'function' ||
+      typeof api.acknowledge !== 'function'
+    ) {
       return
     }
     let alive = true

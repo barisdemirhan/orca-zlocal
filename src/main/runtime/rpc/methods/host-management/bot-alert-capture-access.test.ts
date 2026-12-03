@@ -4,6 +4,16 @@ import { DIAGNOSTICS_METHODS } from './diagnostics'
 import { registerBotAlertCaptureHost } from '../../../../diagnostics/bot-alert-capture-host'
 import { BotAlertCaptureSession } from '../../../../diagnostics/bot-alert-capture-session'
 
+type CallerContext = Omit<RpcContext, 'runtime'>
+function callerContext(caller: CallerContext): RpcContext {
+  return {
+    ...caller,
+    get runtime(): RpcContext['runtime'] {
+      throw new Error('Bot capture must not access runtime data')
+    }
+  }
+}
+
 test('only the authenticated local owner CLI can control or read the Mac capture', async () => {
   const capture = new BotAlertCaptureSession({
     sourceVersion: 'fixture',
@@ -18,7 +28,7 @@ test('only the authenticated local owner CLI can control or read the Mac capture
         : capture.stop(request.captureId)
   )
   const method = DIAGNOSTICS_METHODS[0]
-  const owner = { caller: { kind: 'local-cli' }, callerScope: { kind: 'owner' } } as RpcContext
+  const owner: CallerContext = { caller: { kind: 'local-cli' }, callerScope: { kind: 'owner' } }
   const params = method.params!.parse({
     action: 'start',
     hostId: 'runtime:fixture-host',
@@ -26,20 +36,21 @@ test('only the authenticated local owner CLI can control or read the Mac capture
     seconds: 1
   })
   try {
-    for (const denied of [
+    const deniedCallers: CallerContext[] = [
       {},
       { caller: { kind: 'local-cli' } },
       { ...owner, callerScope: { kind: 'runtime-paired', grants: [] } },
       { caller: { kind: 'desktop' } },
       { caller: { kind: 'paired-device', deviceId: 'fixture' } },
-      { ...owner, plugin: {} },
+      { ...owner, plugin: { key: 'fixture-plugin', name: 'Fixture plugin' } },
       { ...owner, pairedDeviceId: 'fixture' },
       { ...owner, clientKind: 'runtime' }
-    ]) {
-      await expect(method.handler(params, denied as RpcContext)).rejects.toThrow('local owner CLI')
+    ]
+    for (const denied of deniedCallers) {
+      await expect(method.handler(params, callerContext(denied))).rejects.toThrow('local owner CLI')
     }
     expect(capture.control()).toBeNull()
-    const started = await method.handler(params, owner)
+    const started = await method.handler(params, callerContext(owner))
     expect(started).toMatchObject({
       botId: 'fixture-bot',
       hostId: 'runtime:fixture-host',
@@ -49,9 +60,12 @@ test('only the authenticated local owner CLI can control or read the Mac capture
     for (const action of ['read', 'stop']) {
       const request = method.params!.parse({ action, captureId: id })
       await expect(
-        method.handler(request, {
-          caller: { kind: 'paired-device', deviceId: 'fixture' }
-        } as RpcContext)
+        method.handler(
+          request,
+          callerContext({
+            caller: { kind: 'paired-device', deviceId: 'fixture' }
+          })
+        )
       ).rejects.toThrow('local owner CLI')
     }
     expect(capture.control()?.captureId).toBe(id)
