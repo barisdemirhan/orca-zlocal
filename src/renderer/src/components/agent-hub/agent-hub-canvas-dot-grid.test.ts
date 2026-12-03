@@ -1,10 +1,23 @@
 import { describe, expect, it } from 'vitest'
 import { planCanvasDotDrop } from './agent-hub-canvas-dot-resolve'
-import { arrangeWindowsInCanvasDots, snapRectToCanvasDots } from './agent-hub-canvas-dot-grid'
+import {
+  arrangeWindowsInCanvasDots,
+  focusRectInCanvasDots,
+  snapRectToCanvasDots
+} from './agent-hub-canvas-dot-grid'
 
 const AREA = { left: 0, top: 0, width: 1100, height: 700 }
 
 describe('canvas dot grid', () => {
+  it('keeps snapped, arranged and focused mirrors inside a column narrower than the minimum', () => {
+    const narrow = { left: 360, top: 36, width: 370, height: 800 }
+    const snapped = snapRectToCanvasDots({ left: 0, top: 0, width: 900, height: 500 }, narrow)
+    const [arranged] = arrangeWindowsInCanvasDots(1, narrow, 'grid')
+    expect(snapped).toMatchObject({ left: 374, width: 330 })
+    expect(arranged).toMatchObject({ left: 374, width: 330 })
+    expect(focusRectInCanvasDots(narrow, 44, 1100, 760)).toMatchObject({ left: 418, width: 264 })
+  })
+
   it('snaps a free box to whole dots', () => {
     expect(snapRectToCanvasDots({ left: 103, top: 50, width: 450, height: 250 }, AREA)).toEqual({
       left: 110,

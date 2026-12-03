@@ -28,6 +28,25 @@ export function dotBounds(area: AgentHubRect, margin = AREA_MARGIN): DotBounds {
   }
 }
 
+/** The available column takes precedence over a mirror's preferred minimum. Below one cell, use its pixels. */
+function rectFromCanvasCells(
+  area: AgentHubRect,
+  bounds: DotBounds,
+  col: number,
+  row: number,
+  cols: number,
+  rows: number
+): AgentHubRect {
+  const width = Math.min(cols, bounds.col1 - bounds.col0)
+  const height = Math.min(rows, bounds.row1 - bounds.row0)
+  return {
+    left: width > 0 ? clamp(col, bounds.col0, bounds.col1 - width) * P : area.left,
+    top: height > 0 ? clamp(row, bounds.row0, bounds.row1 - height) * P : area.top,
+    width: width > 0 ? width * P : Math.max(0, area.width),
+    height: height > 0 ? height * P : Math.max(0, area.height)
+  }
+}
+
 /**
  * A window's box with every edge on a dot: the size rounded to whole dots (at least the minimum,
  * at most the area), then the corner. A resize keeps the top-left and limits the size instead.
@@ -56,7 +75,7 @@ export function snapRectToCanvasDots(
   }
   const [col, cols] = axis(rect.left, rect.width, bounds.col0, bounds.col1, minCols)
   const [row, rows] = axis(rect.top, rect.height, bounds.row0, bounds.row1, minRows)
-  return { left: col * P, top: row * P, width: cols * P, height: rows * P }
+  return rectFromCanvasCells(area, bounds, col, row, cols, rows)
 }
 
 /** The focus box on dots: centred by whole cells, `margin` clear of the area's edges. */
@@ -73,7 +92,7 @@ export function focusRectInCanvasDots(
   }
   const [col, cols] = axis(bounds.col0, bounds.col1, MIN_COLS, maxWidth)
   const [row, rows] = axis(bounds.row0, bounds.row1, MIN_ROWS, maxHeight)
-  return { left: col * P, top: row * P, width: cols * P, height: rows * P }
+  return rectFromCanvasCells(area, bounds, col, row, cols, rows)
 }
 
 function shapeInCells(
@@ -145,11 +164,13 @@ export function arrangeWindowsInCanvasDots(
     const row = Math.floor(index / cols)
     const inRow = row === rows - 1 ? count - row * cols : cols
     const shift = Math.floor(((cols - inRow) * stepX) / 2)
-    return {
-      left: (left + shift + (index % cols) * stepX) * P,
-      top: (top + row * stepY) * P,
-      width: cellWidth * P,
-      height: cellHeight * P
-    }
+    return rectFromCanvasCells(
+      area,
+      bounds,
+      left + shift + (index % cols) * stepX,
+      top + row * stepY,
+      cellWidth,
+      cellHeight
+    )
   })
 }

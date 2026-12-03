@@ -1,4 +1,5 @@
 import { isAgentHubCanvasOpen } from './agent-hub-canvas-store'
+import { useAgentHubCanvasBounds } from './agent-hub-canvas-bounds'
 import { useSyncExternalStore } from 'react'
 import { useAppStore } from '@/store'
 import { normalizeAgentHubFloatingLayout } from '../../../../shared/agent-hub-settings'
@@ -64,16 +65,18 @@ export function requestAgentHubMirrorPlacements(
 /** The room between the sidebars, under the title bar and above the status bar and the hub's dock. */
 export function agentHubWorkArea(): AgentHubRect {
   const state = useAppStore.getState()
-  const left = state.sidebarOpen ? state.sidebarWidth : 0
-  // Mirrors on the canvas never share the window with the right sidebar: the canvas covers it.
-  const onCanvas = isAgentHubCanvasOpen()
-  const right = state.rightSidebarOpen && !onCanvas ? state.rightSidebarWidth : 0
-  const bottom = state.statusBarVisible ? STATUS_BAR_RESERVE_HEIGHT : 0
+  const canvas = isAgentHubCanvasOpen() ? useAgentHubCanvasBounds.getState() : null
+  const left = canvas?.left ?? (state.sidebarOpen ? state.sidebarWidth : 0)
+  const right =
+    canvas?.right ?? window.innerWidth - (state.rightSidebarOpen ? state.rightSidebarWidth : 0)
+  const top = (canvas?.top ?? 0) + WORKSPACE_TOP_CHROME_HEIGHT
+  const bottom =
+    canvas?.bottom ?? window.innerHeight - (state.statusBarVisible ? STATUS_BAR_RESERVE_HEIGHT : 0)
   const area = {
     left,
-    top: WORKSPACE_TOP_CHROME_HEIGHT,
-    width: window.innerWidth - left - right,
-    height: window.innerHeight - WORKSPACE_TOP_CHROME_HEIGHT - bottom
+    top,
+    width: right - left,
+    height: Math.max(0, bottom - top)
   }
   // Why: a window laid over the dock would cover the button that sends it back to the hub.
   const dock = document.querySelector<HTMLElement>('[data-agent-hub-dock]')

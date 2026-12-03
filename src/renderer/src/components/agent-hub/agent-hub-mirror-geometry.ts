@@ -144,7 +144,8 @@ export function agentHubMirrorFocusGeometry(
     )
     return clampAgentHubMirrorGeometry(
       { x: box.left, y: box.top, width: box.width, height: box.height },
-      viewport
+      viewport,
+      box
     )
   }
   const width = Math.max(MIN_WIDTH, Math.min(FOCUS_MAX_WIDTH, area.width - FOCUS_MARGIN * 2))

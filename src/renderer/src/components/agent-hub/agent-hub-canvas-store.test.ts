@@ -78,21 +78,22 @@ afterEach(() => {
   })
 })
 
-describe('the right sidebar under the canvas', () => {
-  it.each([true, false])('keeps its own state (open: %s) whoever asks', (rightSidebarOpen) => {
-    useAppStore.setState({ rightSidebarOpen })
+describe('the right sidebar beside the canvas', () => {
+  it.each([true, false])(
+    'retains changes made while the canvas is open (initially %s)',
+    (rightSidebarOpen) => {
+      useAppStore.setState({ rightSidebarOpen })
 
-    // Never written while the canvas is up: the saved layout and the bots' panel memory read it.
-    openAgentHubCanvas()
-    expect(useAppStore.getState().rightSidebarOpen).toBe(rightSidebarOpen)
-    useAppStore.getState().setRightSidebarOpen(!rightSidebarOpen)
-    expect(useAppStore.getState().rightSidebarOpen).toBe(rightSidebarOpen)
+      openAgentHubCanvas()
+      expect(useAppStore.getState().rightSidebarOpen).toBe(rightSidebarOpen)
+      useAppStore.getState().setRightSidebarOpen(!rightSidebarOpen)
+      expect(isAgentHubCanvasOpen()).toBe(true)
+      expect(useAppStore.getState().rightSidebarOpen).toBe(!rightSidebarOpen)
 
-    closeAgentHubCanvas()
-    expect(useAppStore.getState().rightSidebarOpen).toBe(rightSidebarOpen)
-    useAppStore.getState().setRightSidebarOpen(!rightSidebarOpen)
-    expect(useAppStore.getState().rightSidebarOpen).toBe(!rightSidebarOpen)
-  })
+      closeAgentHubCanvas()
+      expect(useAppStore.getState().rightSidebarOpen).toBe(!rightSidebarOpen)
+    }
+  )
 })
 
 describe('leaving the canvas', () => {

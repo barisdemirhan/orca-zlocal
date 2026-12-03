@@ -1,9 +1,8 @@
 import { useEffect, useRef } from 'react'
-import { useAppStore } from '@/store'
 import { useAgentHubCanvasOpen } from './agent-hub-canvas-store'
 import { settleCanvasMirrors } from './agent-hub-canvas-dot-snap'
 import { requestAgentHubMirrorPlacements } from './agent-hub-floating-arrangement'
-import { useViewportSize } from './use-viewport-size'
+import { useAgentHubWorkAreaKey } from './use-agent-hub-work-area-key'
 import { useAgentHubMirrors } from './agent-hub-mirror-store'
 
 /**
@@ -13,8 +12,7 @@ import { useAgentHubMirrors } from './agent-hub-mirror-store'
  */
 export function useAgentHubCanvasSettle(): void {
   const canvasOpen = useAgentHubCanvasOpen()
-  const shellKey = useAppStore((s) => `${s.sidebarOpen}:${s.sidebarWidth}:${s.statusBarVisible}`)
-  const { width, height } = useViewportSize()
+  const areaKey = useAgentHubWorkAreaKey()
   const openKeys = useAgentHubMirrors()
     .windows.map((open) => open.id)
     .join('\n')
@@ -42,5 +40,5 @@ export function useAgentHubCanvasSettle(): void {
     const watch = new MutationObserver(settle)
     watch.observe(dock, { attributes: true, attributeFilter: ['data-edge'] })
     return () => watch.disconnect()
-  }, [canvasOpen, shellKey, width, height, openKeys])
+  }, [canvasOpen, areaKey, openKeys])
 }

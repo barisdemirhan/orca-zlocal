@@ -6,20 +6,15 @@ import { AgentHubActionTooltip, AgentHubShortcut } from './AgentHubShortcut'
 import { translate } from '@/i18n/i18n'
 import { useAppStore } from '@/store'
 import { MAC_TRAFFIC_LIGHTS_WIDTH } from '@/app-shell/chrome/app-window-chrome'
-import {
-  STATUS_BAR_RESERVE_HEIGHT,
-  WORKSPACE_TOP_CHROME_HEIGHT
-} from '../../app-shell/chrome/workspace-chrome-metrics'
+import { WORKSPACE_TOP_CHROME_HEIGHT } from '../../app-shell/chrome/workspace-chrome-metrics'
 import { CANVAS_DOT_PITCH } from './agent-hub-canvas-dot-grid'
+import { observeAgentHubCanvasBounds } from './agent-hub-canvas-bounds'
 import { AgentHubCanvasLayoutSwitch } from './AgentHubCanvasLayoutSwitch'
 import { AgentHubCanvasFocusShade } from './AgentHubMirrorFocusShade'
 import { STATUS_BAR_CONTEXT_MENU_EXEMPT_PROPS } from '../status-bar/composition/status-bar-context-menu-policy'
 
 /**
- * The page mirrors live on while the canvas setting is on: a dotted surface over the main
- * area, from the left sidebar to the window's right edge and from the window's top (the tab
- * strip included) down to the status bar. It hides the workspace behind it, so nothing there is
- * hit by accident; its own top strip still drags the window.
+ * The mirrors' dotted surface spans the workspace column, including its draggable top strip.
  */
 export function AgentHubCanvas({
   empty,
@@ -30,28 +25,28 @@ export function AgentHubCanvas({
   onLeave: () => void
 }): React.JSX.Element {
   const sidebarOpen = useAppStore((s) => s.sidebarOpen)
-  const sidebarWidth = useAppStore((s) => s.sidebarWidth)
   const setSidebarOpen = useAppStore((s) => s.setSidebarOpen)
-  const statusBarHeight = useAppStore((s) => (s.statusBarVisible ? STATUS_BAR_RESERVE_HEIGHT : 0))
-  const left = sidebarOpen ? `var(--workspace-sidebar-live-width, ${sidebarWidth}px)` : '0px'
   return createPortal(
     <div
+      ref={observeAgentHubCanvasBounds}
       data-agent-hub-canvas
       // Why: the hub portals out of the status bar, whose menu would take this right-click.
       {...STATUS_BAR_CONTEXT_MENU_EXEMPT_PROPS}
       style={{
-        // Why the live width: the sidebar's own width is committed only when a resize ends.
-        left,
-        bottom: statusBarHeight,
+        left: 'anchor(--workspace-content left)',
+        right: 'anchor(--workspace-content right)',
+        top: 'anchor(--workspace-content top)',
+        bottom: 'anchor(--workspace-content bottom)',
         // Why: dot centres sit at multiples of the pitch in window coordinates, so the sidebar's
         // width moves the canvas but not the dots, and windows snap to the same grid.
         backgroundSize: `${CANVAS_DOT_PITCH}px ${CANVAS_DOT_PITCH}px`,
-        backgroundPosition: `calc(${left} * -1 - ${CANVAS_DOT_PITCH / 2}px) ${-CANVAS_DOT_PITCH / 2}px`
+        backgroundAttachment: 'fixed',
+        backgroundPosition: `${-CANVAS_DOT_PITCH / 2}px ${-CANVAS_DOT_PITCH / 2}px`
       }}
       // Why preventDefault: a click on the canvas must not pull focus off the mirror typed in.
       onMouseDown={(event) => event.preventDefault()}
       // Why z-[43]: the dim's layer (unused here), below the mirrors (44) and the dock (47).
-      className="fixed top-0 right-0 z-[43] animate-in bg-background bg-[radial-gradient(circle,color-mix(in_srgb,var(--foreground)_18%,transparent)_1.4px,transparent_1.6px)] duration-150 fade-in-0"
+      className="fixed z-[43] animate-in bg-background bg-[radial-gradient(circle,color-mix(in_srgb,var(--foreground)_18%,transparent)_1.4px,transparent_1.6px)] fade-in-0"
     >
       {/* First, so the canvas's own controls stay lit and usable over it. */}
       <AgentHubCanvasFocusShade />

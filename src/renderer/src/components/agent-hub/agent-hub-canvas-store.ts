@@ -37,17 +37,12 @@ export function useAgentHubCanvasOpen(): boolean {
   return useSyncExternalStore(subscribeAgentHubCanvas, isAgentHubCanvasOpen)
 }
 
-/**
- * While the canvas is up: going to another page or workspace leaves it, and the right sidebar it
- * covers stays as it was whoever asks (its toggle, a shortcut, a flow that reveals a panel).
- */
+/** Navigating to another page or workspace leaves the canvas. */
 function guardShell(): () => void {
-  const { activeView, activeWorktreeId, rightSidebarOpen } = useAppStore.getState()
+  const { activeView, activeWorktreeId } = useAppStore.getState()
   return useAppStore.subscribe((state) => {
     if (state.activeView !== activeView || state.activeWorktreeId !== activeWorktreeId) {
       closeAgentHubCanvas()
-    } else if (state.rightSidebarOpen !== rightSidebarOpen) {
-      state.setRightSidebarOpen(rightSidebarOpen)
     }
   })
 }

@@ -1516,6 +1516,12 @@ body[data-modal-overlay-open]
   overflow: hidden;
 }
 
+/* The portaled canvas covers the outer resize handle. Keep its hit area inside the list. */
+body:has(> [data-agent-hub-canvas]) [data-sidebar-resize-handle],
+body:has(> [data-agent-hub-canvas]) [data-sidebar-resize-handle] + div {
+  right: 0;
+}
+
 /* An app theme's image (lib/theme-background.ts): one static layer, veiled toward --background by its opacity. */
 :root[data-theme-background] body {
   --orca-theme-background-veil: color-mix(

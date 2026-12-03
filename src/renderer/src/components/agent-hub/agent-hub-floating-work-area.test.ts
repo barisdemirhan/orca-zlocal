@@ -15,12 +15,19 @@ vi.mock('@/store', () => ({
   }
 }))
 import { agentHubWorkArea } from './agent-hub-floating-arrangement'
+import { useAgentHubCanvasBounds } from './agent-hub-canvas-bounds'
 
 describe('floating mirrors with the canvas enabled', () => {
-  it('reserves the right sidebar while floating over the current view', () => {
+  it('places mirrors between the rendered canvas edges while a sidebar resize is uncommitted', () => {
     control.canvas = false
     expect(agentHubWorkArea().width).toBe(window.innerWidth - 450)
     control.canvas = true
-    expect(agentHubWorkArea().width).toBe(window.innerWidth - 200)
+    useAgentHubCanvasBounds.setState({ left: 328, right: 914, top: 0, bottom: 800 }, true)
+    try {
+      expect(agentHubWorkArea()).toMatchObject({ left: 328, width: 586 })
+    } finally {
+      useAgentHubCanvasBounds.setState(null, true)
+      control.canvas = false
+    }
   })
 })
