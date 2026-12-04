@@ -1,4 +1,7 @@
 import { STATUS_METHODS } from './host-management/status'
+import { AGENT_HUB_METHODS } from './agent-hub'
+import { AGENT_HUB_ORB_METHODS } from './agent-hub-orb'
+import { AGENT_HUB_ORB_MEMORY_METHODS } from './agent-hub-orb-memory'
 import { SIDEBAR_INPUT_METHODS } from './sidebar-inputs/sidebar-inputs'
 import { CLIENT_EVENT_METHODS } from './client-events/client-events'
 import {
@@ -12,7 +15,12 @@ import { DEFAULT_LAZY_RPC_METHOD_GROUPS } from './lazy-rpc-method-groups'
 
 export { DEFAULT_LAZY_RPC_METHOD_GROUPS }
 
-export const EAGER_CORE_RPC_METHODS = [...STATUS_METHODS] as const
+export const EAGER_CORE_RPC_METHODS = [
+  ...AGENT_HUB_METHODS,
+  ...AGENT_HUB_ORB_METHODS,
+  ...AGENT_HUB_ORB_MEMORY_METHODS,
+  ...STATUS_METHODS
+] as const
 
 export const EAGER_SERVICE_RPC_METHODS = [
   ...WORKSPACE_LAYOUT_METHODS,

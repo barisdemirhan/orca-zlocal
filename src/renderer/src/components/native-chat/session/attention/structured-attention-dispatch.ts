@@ -52,6 +52,7 @@ import {
 import { readRuntimeStatuses } from '@/store/slices/runtime-status/views/runtime-status-owner'
 import { toRuntimeExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import { getNotificationWorkspaceLabels } from '@/attention/notification-workspace-labels'
+import { botNameForDesktopNotification } from '@/components/agent-hub/agent-hub-bot-notification-name'
 import { createStructuredAttentionSurface } from './structured-attention-surface'
 import type { StructuredTab } from '../status/structured-agent-session-tabs'
 import { chatPaneKey } from '../../../../../../shared/agent-session/view/structured-agent-session-projection'
@@ -189,6 +190,7 @@ function dispatchStructuredAttention(
           terminalTitle: tab.label,
           isActiveWorktree: request.workspaceIsActive,
           ...(row?.agentType ? { agentType: row.agentType } : {}),
+          ...botNameForDesktopNotification(state, tab.worktreeId),
           agentState: news.agentState,
           ...(news.outcome ? { agentTurnOutcome: news.outcome } : {}),
           ...(edge.type === 'completion' && edge.completion.failure

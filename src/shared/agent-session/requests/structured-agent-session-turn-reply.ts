@@ -1,5 +1,6 @@
 import type { AgentJournalRenderItem } from '../journal/agent-session-journal-types'
 import { isRootAgentJournalItem } from '../journal/agent-session-journal-producer'
+import { assistantProse } from './structured-agent-session-assistant-prose'
 import { rootAssistantProse } from './structured-agent-session-latest-request'
 import { journalItemHasSideEffects } from './tool-call-side-effects'
 import { extendTaskTeardown, type TaskTeardownSuffix } from './turn-reply-task-teardown'
@@ -10,12 +11,14 @@ import { isQuietBotResult, stripQuietBotMarker } from '../../bot-quiet-result'
  *  tool call (text before a call was commentary; a child's calls run beside the answer; completed
  *  trailing background-task teardown calls are transparent) less quiet-only messages; the newest of
  *  those when nothing else was said, so the turn stays quiet.
+ *  preserveProse keeps markers, directives and whitespace for literal snapshot policies.
  *  toolsRan: work inside the turn, a child's included, may have changed something
  *  (journalItemHasSideEffects); readers use it only for a turn with no answer, so once both answers
  *  are found it may stay false. */
 export function structuredAgentSessionTurnReply(
   items: readonly AgentJournalRenderItem[],
-  turnItemId: string
+  turnItemId: string,
+  { preserveProse = false }: { preserveProse?: boolean } = {}
 ): { prose: string; botProse: string; toolsRan: boolean } {
   let prose = ''
   const answer: string[] = []
@@ -51,10 +54,18 @@ export function structuredAgentSessionTurnReply(
         }
       }
     } else if (!prose || !answered) {
-      const said = rootAssistantProse(item)
-      if (said.trim()) {
+      const said =
+        preserveProse &&
+        isRootAgentJournalItem(item) &&
+        item.body.kind === 'message' &&
+        item.body.role === 'assistant'
+          ? assistantProse(item.body.blocks)
+          : rootAssistantProse(item)
+      if (said.trim() || (preserveProse && said.length > 0)) {
         prose ||= said
-        if (!answered && isQuietBotResult(said)) {
+        if (!answered && preserveProse) {
+          answer.push(said)
+        } else if (!answered && isQuietBotResult(said)) {
           quiet ||= said
         } else if (!answered) {
           if (teardown?.kind === 'lookup') {

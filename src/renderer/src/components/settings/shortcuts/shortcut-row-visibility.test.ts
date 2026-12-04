@@ -26,6 +26,8 @@ function dashboardRow(agentDashboardEnabled: boolean, keybindings: KeybindingOve
     managedBrowserCreationEnabled: true,
     mobileEmulatorCreationEnabled: true,
     agentDashboardEnabled,
+    agentHubEnabled: false,
+    agentHubCanvasEnabled: false,
     settingsSearchQuery: '',
     shortcutQuery: '',
     shortcutFilter: 'all'

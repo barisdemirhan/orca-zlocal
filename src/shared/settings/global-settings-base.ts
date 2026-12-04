@@ -11,6 +11,7 @@ import type { BrowserMemorySaverGlobalSettings } from '../browser/guest-lifecycl
 import type { BrowserUseGlobalSettings } from '../browser/browser-use-settings'
 import type { PerfNoticeGlobalSettings } from '../perf-notices/perf-notice-settings'
 import type { ClaudeAccountSwitchSettings } from '../agent-accounts/claude/claude-account-switch-settings'
+import type { AgentHubSettings } from '../agent-hub-settings'
 import type { AntigravityAccountSwitchSettings } from '../agent-accounts/antigravity/antigravity-account-switch-settings'
 import type { NativeChatGlobalSettings } from '../native-chat/settings/native-chat-appearance-settings'
 import type { NativeChatIdleStopSettings } from '../native-chat/settings/native-chat-idle-stop'
@@ -75,6 +76,7 @@ export type GlobalSettingsBase = AntigravityChatAuthSettings &
   PluginFileTypeSuggestionSettings &
   PluginUpdatePolicySettings &
   PluginSystemSettings &
+  AgentHubSettings &
   TerminalScrollSettings &
   TerminalBoldBrightSettings &
   TerminalColorOverrideGlobalSettings &

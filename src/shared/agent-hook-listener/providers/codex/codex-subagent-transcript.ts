@@ -18,7 +18,7 @@ import { normalizedTranscriptPath, resolveChildTranscript } from './codex-rollou
 
 import { isCodexStatusTranscriptLine } from './codex-status-transcript-line'
 
-import { readApprovalsReviewer } from './codex-subagent-reviewer'
+import { resolveCodexApprovalsReviewer } from './codex-subagent-reviewer'
 import type { CodexApprovalsReviewer } from './codex-subagent-reviewer'
 
 import {
@@ -52,6 +52,8 @@ export type TrackedTranscriptSubagent = JsonlCursor & {
 }
 
 export type CodexSubagentTranscriptState = {
+  pendingApprovalPathsByAgentId: Map<string | undefined, string>
+  parentReviewerOffset?: number
   parent: JsonlCursor
   rootTurn: CodexTranscriptTurn
   turnEnds: Map<string, 'completed' | 'failed'>
@@ -74,7 +76,8 @@ export function createCodexSubagentTranscriptState(): CodexSubagentTranscriptSta
     subagents: new Map(),
     interruptedSubagents: new Map(),
     reviewerCursorsByPath: new Map(),
-    reviewersByPath: new Map()
+    reviewersByPath: new Map(),
+    pendingApprovalPathsByAgentId: new Map()
   }
 }
 
@@ -120,6 +123,8 @@ function beginCodexTranscriptReconcile(
   state.interruptedSubagents.clear()
   state.reviewerCursorsByPath.clear()
   state.reviewersByPath.clear()
+  state.pendingApprovalPathsByAgentId.clear()
+  state.parentReviewerOffset = undefined
   // Why: a different rollout is a different session, so its predecessor's reviewer is void.
   state.approvalsReviewer = undefined
   return { path: normalizedPath, changed: true }
@@ -130,15 +135,21 @@ export function applyCodexParentTranscript(
   roster: CodexSubagentRoster,
   parentRecords: JsonRecord[] | undefined
 ): boolean {
-  const changed =
+  let changed =
     Boolean(parentRecords?.length) ||
     (parentRecords === undefined && state.approvalsReviewer !== undefined)
   reconcileCodexTranscriptTurn(state.rootTurn, parentRecords ?? [])
   // A stale reviewer must never turn an unreadable rollout into a hidden prompt.
-  state.approvalsReviewer =
-    parentRecords === undefined
-      ? undefined
-      : (readApprovalsReviewer(parentRecords) ?? state.approvalsReviewer)
+  const previousReviewer = state.approvalsReviewer
+  const previousOffset = state.parentReviewerOffset ?? 0
+  state.parentReviewerOffset = state.parent.offset
+  state.approvalsReviewer = resolveCodexApprovalsReviewer(
+    state.parent,
+    previousOffset,
+    parentRecords,
+    state.approvalsReviewer
+  )
+  changed ||= state.approvalsReviewer !== previousReviewer
   // Hook-only and restored children may predate the bounded parent transcript read.
   for (const [id, child] of roster) {
     if (!state.subagents.has(id)) {

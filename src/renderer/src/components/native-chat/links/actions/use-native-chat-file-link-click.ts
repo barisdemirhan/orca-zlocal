@@ -1,4 +1,4 @@
-import { useCallback, useMemo, type RefObject } from 'react'
+import { useCallback, useContext, useMemo, type RefObject } from 'react'
 import type { CommentMarkdownLinkClickHandler } from '@/components/comment-markdown/comment-markdown-element-renderers'
 import type { LinkActionRequest } from '@/components/link-actions/link-action-request'
 import { openDetectedFilePath } from '@/components/terminal-pane/links/files/terminal-file-open-routing'
@@ -7,7 +7,10 @@ import { isHtmlFilePath } from '@/components/terminal-pane/links/files/local-htm
 import { canShowWorkspaceFileBrowserAction } from '@/lib/browser/documents/file-preview'
 import { editorChangedFileView } from '@/lib/files/open/changed-file-view'
 import type { AppState } from '@/store/types'
-import { isTerminalLinkActionActivation } from '@/components/terminal-pane/links/gestures/terminal-link-activation'
+import {
+  isTerminalLinkActionActivation,
+  isTerminalLinkDirectActivation
+} from '@/components/terminal-pane/links/gestures/terminal-link-activation'
 import { useAppStore } from '../../../../store/index'
 import { routeNativeChatHref } from '../../../../../../shared/native-chat/file-access/native-chat-href-routing'
 import { resolveNativeChatFileLink } from './native-chat-file-link'
@@ -19,8 +22,11 @@ import {
 } from './native-chat-file-link-toasts'
 import {
   nativeChatFileLinkActions,
-  nativeChatFileOpenDeps
+  nativeChatFileOpenDeps,
+  nativeChatFilePeekSource
 } from './native-chat-link-target-actions'
+import { NativeChatPresentationContext } from '../../native-chat-presentation-context'
+import { peekTerminalFileFromMirror } from '../../../agent-hub/agent-hub-peek-routing'
 
 /** An explicit open button's actions on chat file hrefs; undefined where the chat cannot open files. */
 export type NativeChatFileOpener = {
@@ -114,6 +120,7 @@ export function useNativeChatFileLinkClick(
   request?: (request: LinkActionRequest) => void,
   rootRef?: RefObject<HTMLElement | null>
 ): CommentMarkdownLinkClickHandler | undefined {
+  const orb = useContext(NativeChatPresentationContext) === 'orb'
   const openFileLink = useCallback<CommentMarkdownLinkClickHandler>(
     (event, href) => {
       if (!context) {
@@ -132,13 +139,20 @@ export function useNativeChatFileLinkClick(
       if (behavior === 'none') {
         return
       }
-      if (behavior === 'open' || !request) {
-        openNativeChatFileHref(href, context, { openWithSystemDefault: event.shiftKey })
-        return
-      }
       const target = resolveNativeChatFileLink(href, context)
       if (!target) {
         showFileLinkUnresolvedToast(route.pathText)
+        return
+      }
+      const peekSource = nativeChatFilePeekSource(target, context, event.nativeEvent, orb)
+      if (behavior === 'open' || !request) {
+        if (
+          isTerminalLinkDirectActivation(event) &&
+          !event.shiftKey &&
+          peekTerminalFileFromMirror(target.absolutePath, peekSource)
+        )
+          return
+        openNativeChatFileHref(href, context, { openWithSystemDefault: event.shiftKey })
         return
       }
       const anchor = event.currentTarget
@@ -149,10 +163,10 @@ export function useNativeChatFileLinkClick(
         anchorY: keyboardAnchor?.bottom ?? event.clientY,
         restoreFocus: () =>
           (anchor.isConnected ? anchor : rootRef?.current)?.focus({ preventScroll: true }),
-        ...nativeChatFileLinkActions(target, context)
+        ...nativeChatFileLinkActions(target, context, peekSource)
       })
     },
-    [context, request, rootRef]
+    [context, request, rootRef, orb]
   )
   return context ? openFileLink : undefined
 }

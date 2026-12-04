@@ -12,10 +12,7 @@ import { isMacUserAgent, isWindowsUserAgent } from '@/app-shell/platform/user-ag
 import { useLinearProviderConnected } from '@/lib/work-items/linear/useLinearProviderConnected'
 import { getClientCreationActionPolicy } from '@/lib/workspace/creation/surface-policy/client-creation-action-policy'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
-import {
-  isWindowsTerminalCapabilityHost,
-  useWindowsTerminalCapabilities
-} from '@/runtime/hosts/capabilities/windows-terminal-capabilities'
+import { useSettingsWindowsTerminalHosts } from './use-settings-windows-terminal-hosts'
 import { defaultScopeHost } from '@/runtime/hosts/selection/default-creation-host'
 import { useAppStore } from '@/store/index'
 import {
@@ -44,7 +41,6 @@ import {
   buildRemoteSettingsSections
 } from './settings-navigation-remote-sections'
 import { buildWorkflowSettingsSections } from './settings-navigation-workflow-sections'
-import { useWindowsTerminalCapabilityOwnerKey } from '../../../runtime/hosts/capabilities/useWindowsTerminalCapabilityOwnerKey'
 import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
 import { useMcpServersAvailable } from './use-mcp-servers-available'
 import {
@@ -70,6 +66,7 @@ export function buildSettingsNavigationMetadata(
     botsEnabled = true,
     hostQueuesMessages = false,
     typedChatPermissions = false,
+    agentHubEnabled = false,
     managedBrowserCreationEnabled = !isWebClient,
     mobileEmulatorCreationEnabled = !isWebClient,
     showWorkspaceCardLayout = true,
@@ -95,6 +92,7 @@ export function buildSettingsNavigationMetadata(
     botsEnabled?: boolean
     hostQueuesMessages?: boolean
     typedChatPermissions?: boolean
+    agentHubEnabled?: boolean
     managedBrowserCreationEnabled?: boolean
     mobileEmulatorCreationEnabled?: boolean
     showWorkspaceCardLayout?: boolean
@@ -136,6 +134,7 @@ export function buildSettingsNavigationMetadata(
     botsEnabled,
     hostQueuesMessages,
     typedChatPermissions,
+    agentHubEnabled,
     managedBrowserCreationEnabled,
     mobileEmulatorCreationEnabled,
     showWorkspaceCardLayout,
@@ -202,6 +201,7 @@ export function useSettingsNavigationMetadata(
   const floatingWorkspaceShortcutsActive = useAppStore(selectFloatingWorkspaceShortcutsActive)
   const typedChatPermissions = useChatSettingsOwnPermissions()
   const hostQueuesMessages = useStructuredAgentSessionHostQueuesMessages({ kind: 'local' })
+  const agentHubEnabled = settings?.experimentalAgentHub === true
   const isMac = isMacUserAgent()
   const isWindows = isWindowsUserAgent()
   const isWebClient = isWebClientLocation()
@@ -209,37 +209,18 @@ export function useSettingsNavigationMetadata(
   const accountSelfDeleteAvailable = useAppStore(
     (state) => !isWebClient && isOrcaAccountSelfDeleteAvailable(state.orcaProfileAuthStatus)
   )
-  const windowsTerminalCapabilityOwnerKey = useWindowsTerminalCapabilityOwnerKey(
-    settings?.activeRuntimeEnvironmentId
-  )
   // Why: navigation is shared with the palette, which has no host picker.
   const runtimeTarget = defaultScopeHost(settings)
   const mcpServersAvailable = useMcpServersAvailable(
     isWebClient ? { kind: 'local' } : runtimeTarget,
     isWebClient ? undefined : pickedHost
   )
-  const capabilityLoadTarget = isWebClient ? { kind: 'local' as const } : runtimeTarget
-  const windowsTerminalCapabilities = useWindowsTerminalCapabilities(
-    isWindows || isWebClient || runtimeTarget.kind === 'environment',
-    false,
-    windowsTerminalCapabilityOwnerKey,
-    capabilityLoadTarget
+  const [isLocalWindowsHost, isWindowsTerminalHost] = useSettingsWindowsTerminalHosts(
+    isWindows,
+    isWebClient,
+    runtimeTarget,
+    settings?.activeRuntimeEnvironmentId
   )
-  const isLocalWindowsHost = isWindowsTerminalCapabilityHost({
-    isWindowsRenderer: isWindows,
-    isWebClient,
-    target: { kind: 'local' },
-    hostPlatform:
-      isWebClient || runtimeTarget.kind === 'local'
-        ? windowsTerminalCapabilities.hostPlatform
-        : null
-  })
-  const isWindowsTerminalHost = isWindowsTerminalCapabilityHost({
-    isWindowsRenderer: isWindows,
-    isWebClient,
-    target: runtimeTarget,
-    hostPlatform: windowsTerminalCapabilities.hostPlatform
-  })
 
   return useMemo(
     () =>
@@ -254,6 +235,7 @@ export function useSettingsNavigationMetadata(
               botsEnabled,
               hostQueuesMessages,
               typedChatPermissions,
+              agentHubEnabled,
               managedBrowserCreationEnabled,
               mobileEmulatorCreationEnabled,
               showWorkspaceCardLayout,
@@ -287,6 +269,7 @@ export function useSettingsNavigationMetadata(
       botsEnabled,
       hostQueuesMessages,
       typedChatPermissions,
+      agentHubEnabled,
       managedBrowserCreationEnabled,
       mobileEmulatorCreationEnabled,
       showWorkspaceCardLayout,

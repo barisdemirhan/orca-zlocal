@@ -24,6 +24,7 @@ import { runWithActiveRpcCaller } from './callers/active-call'
 import { admitRpcRequest } from './dispatch/rpc-request-admission-prologue'
 import { resolveOrcadFeatureRequirement, rpcMethodFeatureWait } from './startup/orcad-readiness'
 import { LazyRpcMethodLoader, type LazyRpcMethodGroup } from './lazy-rpc-method-group'
+import { invokeWithOrbProtection } from './orb-operation-invocation'
 
 export type DispatcherOptions = {
   runtime: OrcaRuntimeService
@@ -275,7 +276,7 @@ export class RpcDispatcher {
           context.caller,
           () =>
             answer(() =>
-              method.handler(effectiveParams, {
+              invokeWithOrbProtection(request, effectiveParams, method.handler, {
                 ...context,
                 authenticatedCallerFingerprint:
                   mutation?.identity.callerFingerprint ?? callerFingerprint,

@@ -1,5 +1,6 @@
 import type { WebSocket } from 'ws'
 import { callerScopeOf, devicePrincipalOf } from './pairing/device-principal'
+import { socketClientCapabilityUpdate } from './runtime-rpc-client-capability-update'
 import { registerSocketDeviceKey } from './runtime-rpc-device-key-registration'
 import { exchangeSocketPairingTicket } from './runtime-rpc-pairing-ticket-exchange'
 import type { AuthenticatedMobileSocket } from '../mobile/mobile-socket-wiring'
@@ -254,13 +255,11 @@ export class RuntimeRpcWebSocketDispatch extends RuntimeRpcMobileDevices {
         callerScope,
         clientCapabilities: caps,
         capabilitySource: authenticatedSocket?.capabilitySource,
-        updateClientCapabilities:
-          authenticatedSocket && device.scope === 'mobile'
-            ? (next) => {
-                authenticatedSocket.clientCapabilities =
-                  effectiveStagedReplyCapabilities(next, relayed) ?? next
-              }
-            : undefined,
+        updateClientCapabilities: socketClientCapabilityUpdate(
+          authenticatedSocket,
+          device.scope,
+          relayed
+        ),
         pairing: socketPairingRpcContext(this.mobileRelayPairingProvider, authenticatedSocket),
         pairingDirectEndpoints:
           authenticatedSocket && device.scope === 'mobile'

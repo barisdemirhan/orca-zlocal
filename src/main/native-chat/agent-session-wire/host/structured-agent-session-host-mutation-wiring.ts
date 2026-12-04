@@ -11,6 +11,7 @@ import {
 } from '../operations/structured-agent-session-provider-switch'
 
 import type { StructuredAgentSessionMutationContext } from '../operations/structured-agent-session-mutation-context'
+import { StructuredAgentSessionVoice } from '../structured-agent-session-voice'
 import type { RemovedStatusSession } from '../observations/structured-agent-session-status-feed-deps'
 import type {
   StructuredAgentSessionCaller,
@@ -170,4 +171,10 @@ export function structuredAgentSessionMutationDelegates(
       settleStructuredAgentSessionLateDispatch(context(), input),
     removeStatus: (sessions: readonly RemovedStatusSession[]) => context().removeStatus(sessions)
   }
+}
+
+export function createHostVoice(
+  context: () => StructuredAgentSessionMutationContext
+): StructuredAgentSessionVoice {
+  return new StructuredAgentSessionVoice(context)
 }

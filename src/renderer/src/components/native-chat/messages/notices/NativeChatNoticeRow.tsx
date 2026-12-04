@@ -4,7 +4,6 @@ import { NativeChatInSubagentSheet } from '../../subagents/native-chat-subagent-
 import { BotTidyUpLine } from '@/components/bots/BotTidyUpLine'
 import { nativeChatBotCard } from '../../native-chat-bot-cards'
 import { nativeChatSwitchNoticeText } from './native-chat-switch-notice-text'
-import { agentSessionGoalControlWords } from '../../session/goals/agent-session-goal-control-words'
 import { AlertCircle, AlertTriangle, Globe, Info, Notebook } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { NativeChatForkedFromRow } from './NativeChatForkedFromRow'
@@ -38,7 +37,6 @@ import {
 import { NativeChatDividerRow } from '../../NativeChatDividerRow'
 import { NativeChatCompactionRow } from './NativeChatCompactionRow'
 import { NativeChatHostStatusLine } from './NativeChatHostStatusLine'
-import { agentSessionRestartNoteText } from './agent-session-restart-note-text'
 import * as Details from '../diagnostics/NativeChatProviderDetails'
 import { NativeChatSetupButton } from '../../host-access/NativeChatSetupButton'
 import {
@@ -55,6 +53,7 @@ import {
 } from '../../../../../../shared/agent-session/failures/agent-session-failure-copy'
 import { structuredAgentSessionHostPlace } from '../../pane/ownership/use-structured-agent-session-host-label'
 import { sayAgentSessionFailureTranslated } from './agent-session-failure-words-text'
+import { useNativeChatOrbNotice } from './native-chat-orb-notice'
 import { NativeChatTranscriptSignInNotice } from '../../host-access/NativeChatSignInRow'
 import { nativeChatSignInHostWords } from '../../host-access/native-chat-sign-in-notice'
 import { NativeChatNoticeAuthRecovery } from '../../antigravity-auth/NativeChatAntigravityAuthRecovery'
@@ -91,6 +90,7 @@ export function NativeChatNoticeRow({
 }): React.JSX.Element {
   const t = useTranslate()
   useTranslation()
+  const orb = useNativeChatOrbNotice(block)
   const inSubagentSheet = useContext(NativeChatInSubagentSheet)
   const orcaStopView = useNativeChatOrcaStopView()
 
@@ -134,7 +134,7 @@ export function NativeChatNoticeRow({
       </pre>
     )
   }
-  const botCard = nativeChatBotCard(block, messageId ?? '', timestamp)
+  const botCard = orb.row ?? nativeChatBotCard(block, messageId ?? '', timestamp)
   if (botCard) {
     return botCard
   }
@@ -304,7 +304,7 @@ export function NativeChatNoticeRow({
               { agentName, hostName: structuredAgentSessionHostPlace(remoteHost, hostLabel, t) },
               sayAgentSessionFailureTranslated
             )
-          : (agentSessionRestartNoteText(block.text, t) ?? agentSessionGoalControlWords(block.text))
+          : orb.noteText(block.text, t)
   const failureDetail = agentSessionFailureDetailText(failure)
   // The dock's card says the chat's current stop, and a past one leaves only Antigravity's sign-in
   // offer; a current notice the card is not saying (e.g. a /compact's) keeps its full row.

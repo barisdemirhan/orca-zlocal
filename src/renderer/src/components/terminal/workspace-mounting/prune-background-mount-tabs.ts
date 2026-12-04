@@ -1,16 +1,24 @@
+import { isStructuredTab } from '../../../../../shared/agent-session/view/structured-agent-session-tab'
 import { readRecordChanges } from '@/store/record-transitions/keyed-record-change-reads'
 import { carryActivationAdmissionDrained } from './activation-deferred-tab-admission'
 import { BackgroundMountTabOwners, EMPTY_WORKTREE_IDS } from './background-mount-tab-owners'
 
 export { BackgroundMountTabOwners } from './background-mount-tab-owners'
 
+type UnifiedMountTabs = Record<
+  string,
+  readonly { id: string; contentType?: string; agentSessionAgent?: unknown }[]
+>
+
 type PrunedWorktreeSnapshot = {
+  unifiedTabs: UnifiedMountTabs[string] | undefined
   tabs: readonly { id: string }[] | undefined
   allowed: ReadonlySet<string>
   deferred: ReadonlySet<string> | undefined
 }
 
 type PruneClosedTabsCache = {
+  lastUnifiedTabs?: UnifiedMountTabs
   lastTabRecord: Record<string, readonly { id: string }[]>
   lastDeferredMap: Map<string, ReadonlySet<string>> | undefined
   lastRestrictionsVersion: number
@@ -81,7 +89,8 @@ function pruneWorktreeBackgroundMountTabs(
   tabsByWorktree: Record<string, readonly { id: string }[]>,
   deferredMountTabIdsByWorktree: Map<string, ReadonlySet<string>> | undefined,
   byWorktree: Map<string, PrunedWorktreeSnapshot>,
-  sameTabsRecord: boolean
+  sameTabsRecord: boolean,
+  unifiedTabsByWorktree?: UnifiedMountTabs
 ): boolean {
   const deferred = deferredMountTabIdsByWorktree?.get(worktreeId)
   const cached = byWorktree.get(worktreeId)
@@ -90,15 +99,20 @@ function pruneWorktreeBackgroundMountTabs(
     return false
   }
   const worktreeTabs = tabsByWorktree[worktreeId]
+  const unifiedTabs = unifiedTabsByWorktree?.[worktreeId]
   if (
     cached &&
     cached.tabs === worktreeTabs &&
+    cached.unifiedTabs === unifiedTabs &&
     cached.allowed === tabIds &&
     cached.deferred === deferred
   ) {
     return false
   }
   const liveTabIds = new Set((worktreeTabs ?? []).map((tab) => tab.id))
+  for (const tab of unifiedTabs ?? []) {
+    if (isStructuredTab(tab)) liveTabIds.add(tab.id)
+  }
   let allAllowedLive = true
   for (const tabId of tabIds) {
     if (!liveTabIds.has(tabId)) {
@@ -116,7 +130,7 @@ function pruneWorktreeBackgroundMountTabs(
     }
   }
   if (allAllowedLive && allDeferredLive) {
-    byWorktree.set(worktreeId, { tabs: worktreeTabs, allowed: tabIds, deferred })
+    byWorktree.set(worktreeId, { tabs: worktreeTabs, unifiedTabs, allowed: tabIds, deferred })
     return false
   }
   const retained = allAllowedLive
@@ -141,6 +155,7 @@ function pruneWorktreeBackgroundMountTabs(
   if (allAllowedLive) {
     byWorktree.set(worktreeId, {
       tabs: worktreeTabs,
+      unifiedTabs,
       allowed: tabIds,
       deferred: retainedDeferred ?? undefined
     })
@@ -153,6 +168,7 @@ function pruneWorktreeBackgroundMountTabs(
       carryActivationAdmissionDrained(tabIds, retained)
       byWorktree.set(worktreeId, {
         tabs: worktreeTabs,
+        unifiedTabs,
         allowed: retained,
         deferred: retainedDeferred
       })
@@ -166,6 +182,7 @@ function pruneWorktreeBackgroundMountTabs(
     carryActivationAdmissionDrained(tabIds, retained)
     byWorktree.set(worktreeId, {
       tabs: worktreeTabs,
+      unifiedTabs,
       allowed: retained,
       deferred: retainedDeferred ?? undefined
     })
@@ -178,7 +195,8 @@ export function pruneClosedBackgroundMountTabs(
   restrictions: Map<string, ReadonlySet<string>>,
   mountedWorktreeIds: Set<string>,
   tabsByWorktree: Record<string, readonly { id: string }[]>,
-  deferredMountTabIdsByWorktree?: Map<string, ReadonlySet<string>>
+  deferredMountTabIdsByWorktree?: Map<string, ReadonlySet<string>>,
+  unifiedTabsByWorktree?: UnifiedMountTabs
 ): boolean {
   let cache = pruneClosedTabsCacheByRestrictions.get(restrictions)
   const trackedRestrictions = restrictions instanceof BackgroundMountTabOwners ? restrictions : null
@@ -190,6 +208,7 @@ export function pruneClosedBackgroundMountTabs(
 
   if (restrictions.size === 0) {
     if (cache) {
+      cache.lastUnifiedTabs = unifiedTabsByWorktree
       cache.lastTabRecord = tabsByWorktree
       cache.lastDeferredMap = deferredMountTabIdsByWorktree
       cache.lastRestrictionsVersion = trackedRestrictions ? trackedRestrictions.version : -1
@@ -202,7 +221,9 @@ export function pruneClosedBackgroundMountTabs(
   const deferredTracked = deferredMountTabIdsByWorktree === undefined || trackedDeferred !== null
   const sameDeferredMap =
     cache !== undefined && cache.lastDeferredMap === deferredMountTabIdsByWorktree
-  const sameTabsRecord = cache !== undefined && cache.lastTabRecord === tabsByWorktree
+  const sameUnifiedTabs = cache?.lastUnifiedTabs === unifiedTabsByWorktree
+  const sameTabsRecord =
+    cache !== undefined && cache.lastTabRecord === tabsByWorktree && sameUnifiedTabs
 
   if (
     cache !== undefined &&
@@ -217,7 +238,13 @@ export function pruneClosedBackgroundMountTabs(
   }
 
   let dirtyWorktreeIds: Iterable<string> | null = null
-  if (cache !== undefined && trackedRestrictions !== null && deferredTracked && sameDeferredMap) {
+  if (
+    cache !== undefined &&
+    trackedRestrictions !== null &&
+    deferredTracked &&
+    sameDeferredMap &&
+    sameUnifiedTabs
+  ) {
     const restrictionsDelta = trackedRestrictions.readChangedWorktreeIdsSince(
       cache.lastRestrictionsVersion
     )
@@ -240,6 +267,7 @@ export function pruneClosedBackgroundMountTabs(
 
   if (!cache) {
     cache = {
+      lastUnifiedTabs: unifiedTabsByWorktree,
       lastTabRecord: tabsByWorktree,
       lastDeferredMap: deferredMountTabIdsByWorktree,
       lastRestrictionsVersion: -1,
@@ -267,7 +295,8 @@ export function pruneClosedBackgroundMountTabs(
           tabsByWorktree,
           deferredMountTabIdsByWorktree,
           byWorktree,
-          sameTabsRecord
+          sameTabsRecord,
+          unifiedTabsByWorktree
         )
       ) {
         changed = true
@@ -284,7 +313,8 @@ export function pruneClosedBackgroundMountTabs(
           tabsByWorktree,
           deferredMountTabIdsByWorktree,
           byWorktree,
-          sameTabsRecord
+          sameTabsRecord,
+          unifiedTabsByWorktree
         )
       ) {
         changed = true
@@ -299,6 +329,7 @@ export function pruneClosedBackgroundMountTabs(
     }
   }
 
+  cache.lastUnifiedTabs = unifiedTabsByWorktree
   cache.lastTabRecord = tabsByWorktree
   cache.lastDeferredMap = deferredMountTabIdsByWorktree
   cache.lastRestrictionsVersion = trackedRestrictions ? trackedRestrictions.version : -1

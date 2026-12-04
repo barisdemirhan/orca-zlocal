@@ -4,7 +4,6 @@ import {
   EMPTY_TAB_STRIP_OVERFLOW_STATE,
   computeTabStripOverflowState,
   sameTabStripOverflowState,
-  scrollStripSidewaysOnWheel,
   type TabStripOverflowState
 } from './tab-strip-scroll-metrics'
 import { isTabStripPointerGestureActive } from './tab-strip-pointer-gesture'
@@ -28,6 +27,7 @@ import {
   useTabStripCommitStartScroll,
   useTabStripListenerSubscribe
 } from './tab-strip-window'
+import { bindTabStripWheelScroll } from './tab-strip-wheel-scroll'
 import { isTabStripScrolledToEnd, scrollTabStripByStep } from './tab-strip-scroll-controls'
 import { useRevealFocusedTabStripSlot } from './use-reveal-focused-tab-strip-slot'
 
@@ -110,13 +110,7 @@ export function useTabStripOverflowNavigation({
     if (!el) {
       return
     }
-    const onWheel = (e: WheelEvent): void => {
-      if (scrollStripSidewaysOnWheel(el, e)) {
-        updateTabStripOverflowState()
-      }
-    }
-    el.addEventListener('wheel', onWheel, { passive: false })
-    return () => el.removeEventListener('wheel', onWheel)
+    return bindTabStripWheelScroll(el, updateTabStripOverflowState)
   }, [updateTabStripOverflowState])
 
   useEffect(() => {

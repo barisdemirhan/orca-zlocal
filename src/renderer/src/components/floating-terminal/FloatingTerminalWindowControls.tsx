@@ -15,12 +15,15 @@ import {
   isTuiAgentEnabled
 } from '../../../../shared/agent-launch/catalog/tui-agent-selection'
 import { useTranslate } from '@/i18n/use-translate'
+import { AgentHubDimToggle } from '../agent-hub/AgentHubDimToggle'
 import {
   useFloatingWorkspaceShortcutLabel,
   withShortcutHint
 } from '@/lib/keyboard/with-shortcut-hint'
 
 type FloatingTerminalWindowControlsProps = {
+  /** The panel stays mounted while closed; false then. */
+  open?: boolean
   maximized: boolean
   onToggleMaximized: () => void
   onMinimize: () => void
@@ -30,6 +33,7 @@ const controlButtonClassName =
   'border-border bg-secondary text-secondary-foreground shadow-xs hover:bg-accent hover:text-accent-foreground'
 
 export function FloatingTerminalWindowControls({
+  open = true,
   maximized,
   onToggleMaximized,
   onMinimize
@@ -84,6 +88,7 @@ export function FloatingTerminalWindowControls({
 
   return (
     <div className="flex items-center gap-1 px-2" data-floating-terminal-no-drag>
+      <AgentHubDimToggle appearance="panel" showing={open} />
       {defaultAgent ? (
         <Tooltip>
           <TooltipTrigger asChild>

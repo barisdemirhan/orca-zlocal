@@ -245,7 +245,7 @@ export function AppWorkspaceShell(props: {
               list={<WorktreeSidebar layout={layout} scrollRefs={sidebarScrollRefs} />}
             />
             <div
-              className="flex flex-col flex-1 min-w-0 min-h-0 overflow-hidden"
+              className="flex flex-col flex-1 min-w-0 min-h-0 overflow-hidden [anchor-name:--workspace-content]"
               data-workspace-shell-content=""
             >
               {/* Every page sits under the top bar; window controls and board sheets rely on it. */}

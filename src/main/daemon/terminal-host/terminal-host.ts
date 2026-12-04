@@ -1,3 +1,5 @@
+import type { RetiredIncarnation } from './terminal-host-process-inspection'
+import { changeTerminalHostSuspension } from '../terminal-host-suspension'
 import type { DaemonLaunchNoteChange } from '../protocol/daemon-launch-note-protocol'
 import { terminalSessionExitCode } from './terminal-host-returned-process'
 import { runTerminalCreation, type PendingTerminalCreation } from './terminal-creation-work'
@@ -88,10 +90,7 @@ export class TerminalHost {
   private readonly authorityGeneration = randomUUID()
   private observationEpoch = 0
   private readonly foregroundExitWatches: ForegroundExitWatches
-  private readonly retiredIncarnations = new Map<
-    string,
-    { incarnationId: string; code: number; expiresAt: number }
-  >()
+  private readonly retiredIncarnations = new Map<string, RetiredIncarnation>()
 
   constructor(opts: TerminalHostOptions) {
     this.spawnOptions = opts
@@ -212,6 +211,8 @@ export class TerminalHost {
   signal(sessionId: string, sig: string): void {
     getAliveTerminalHostSession(this.sessions, sessionId).signal(sig)
   }
+
+  terminalSuspension = changeTerminalHostSuspension.bind(null, this.sessions)
 
   detach(sessionId: string, token: symbol): void {
     this.detachClients([{ sessionId, token }])

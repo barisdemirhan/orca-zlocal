@@ -2,6 +2,12 @@ import { useContext } from 'react'
 import { cn } from '@/lib/class-names'
 import { NativeChatInSubagentSheet } from '../subagents/native-chat-subagent-sheet-context'
 
+type ApprovalCardFrame = { outer: string; gutter: string; column: string; card: string }
+
+export type ApprovalLayout = {
+  /** 'embedded' drops the composer-docking chrome for hosts that frame the card themselves. */
+  layout?: 'composer' | 'embedded'
+}
 /** Dark: lifted off the near-black pane, from host-owned tokens so plugin themes cannot hide consent. */
 export const APPROVAL_CARD_DARK_SURFACE =
   'dark:border-foreground/10 dark:bg-[color-mix(in_srgb,var(--foreground)_4.5%,var(--card))]'
@@ -12,9 +18,29 @@ export const APPROVAL_DOCK_DARK_FRAME =
   'dark:rounded-lg dark:bg-[color-mix(in_srgb,var(--orca-security-foreground)_4.5%,var(--orca-security-card))] dark:outline dark:-outline-offset-1 dark:outline-[color-mix(in_srgb,var(--orca-security-foreground)_10%,transparent)]'
 
 /** The approval card's wrapper classes for where it sits: the chat's own slot, a stacked card,
- *  joined inside the worker dock, which draws the frame and scrolls, or a subagent sheet's prompt
- *  slot, whose own gutter already matches its rows. */
+ *  joined inside the worker dock, which draws the frame and scrolls, a subagent sheet's prompt
+ *  slot, whose own gutter already matches its rows, or embedded in a host that frames the card itself. */
 export function approvalCardFrameClasses({
+  layout = 'composer',
+  ...place
+}: {
+  stacked: boolean
+  joined: boolean
+  quiet: boolean
+  inSheet?: boolean
+} & ApprovalLayout): ApprovalCardFrame {
+  const frame = composerFrameClasses(place)
+  return layout === 'embedded'
+    ? {
+        ...frame,
+        outer: cn(frame.outer, 'bg-transparent'),
+        gutter: cn(frame.gutter, 'max-w-none p-0 sm:p-0 [scrollbar-gutter:auto]'),
+        column: cn(frame.column, 'max-w-none px-0')
+      }
+    : frame
+}
+
+function composerFrameClasses({
   stacked,
   joined,
   quiet,
@@ -24,7 +50,7 @@ export function approvalCardFrameClasses({
   joined: boolean
   quiet: boolean
   inSheet?: boolean
-}): { outer: string; gutter: string; column: string; card: string } {
+}): ApprovalCardFrame {
   const fill = !stacked && 'h-full min-h-0 max-h-full'
   const surface = cn('rounded-lg border border-border bg-card', APPROVAL_CARD_DARK_SURFACE)
   return {

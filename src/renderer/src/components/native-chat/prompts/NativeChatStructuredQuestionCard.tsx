@@ -15,6 +15,7 @@ export function NativeChatStructuredQuestionCard({
   isSubmitting,
   shouldFocus,
   answerInputRef,
+  multiline = false,
   memoryKey,
   joinedAbove
 }: {
@@ -27,15 +28,20 @@ export function NativeChatStructuredQuestionCard({
   isSubmitting?: boolean
   shouldFocus?: boolean
   answerInputRef?: RefObject<HTMLTextAreaElement | null>
+  multiline?: boolean
   joinedAbove?: React.ReactNode
 }): React.JSX.Element {
   const card = structuredQuestionCard(questions)
   return (
     <NativeChatQuestionCard
+      layout={multiline ? 'embedded' : 'composer'}
       prompt={card.prompt}
       memoryKey={memoryKey}
       allowOther={card.allowOther}
-      freeTextInputs={card.freeTextInputs}
+      freeTextInputs={card.freeTextInputs.map((input) => ({
+        ...input,
+        multiline: input?.multiline ?? multiline
+      }))}
       onAnswer={(selections) => {
         const answers = structuredQuestionAnswers(questions, selections)
         if (answers) {
