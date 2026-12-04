@@ -1,3 +1,4 @@
+import { structuredAgentSessionTurnReply } from '../agent-session/requests/structured-agent-session-turn-reply'
 import * as z from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
 import { readAutomationRunMessage } from './automation-run-message'
@@ -35,7 +36,7 @@ export function automationTurnResultsEqual(
   )
 }
 
-/** Use the run observer's complete, bounded output rule, never the sidebar's shortened preview. */
+/** Only the exact root turn's final answer, after its last tool call; commentary is not a result. */
 export function settledAutomationTurnResult(
   turnItem: AgentJournalRenderItem | undefined,
   opener: AgentJournalRenderItem | null | undefined,
@@ -61,23 +62,12 @@ export function settledAutomationTurnResult(
   }
   const buffer = createAutomationOutputSnapshotBuffer()
   if (run.trigger === 'scheduled' && turn.outcome === 'success') {
-    for (const item of assistants) {
-      if (
-        item.agentId ||
-        item.turnScope?.kind !== 'turn' ||
-        item.turnScope.turnItemId !== turnItem.itemId ||
-        item.body.kind !== 'message' ||
-        item.body.role !== 'assistant'
-      ) {
-        continue
-      }
-      for (const block of item.body.blocks) {
-        if (block.type === 'text') {
-          buffer.append(`${block.text}\n`)
-        }
-      }
-    }
+    const { botProse } = structuredAgentSessionTurnReply([...assistants], turnItem.itemId, {
+      preserveProse: true
+    })
+    buffer.append(botProse)
   }
+
   return {
     runId: run.runId,
     turnId: turn.turnId,

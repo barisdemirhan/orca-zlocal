@@ -113,7 +113,7 @@ export function readJournalSqlStatusState(
       const opener = turn.userItemId ? state.displayed(turn.userItemId) : null
       const assistants = function* () {
         for (const { item: assistant } of selects({
-          kind: 'assistant-prose',
+          kind: 'turn-answer',
           turnItemId: item.itemId,
           floor
         })) {

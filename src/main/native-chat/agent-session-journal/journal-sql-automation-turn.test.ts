@@ -41,6 +41,35 @@ describe('host turn-bound automation result publication', () => {
     quiet: boolean | undefined
   }[] = [
     { name: 'literal scheduled marker', options: {}, quiet: true },
+    {
+      name: 'root tool separates progress from the final quiet answer',
+      options: { earlierText: 'Synthetic progress', rootToolBeforeAnswer: true },
+      quiet: true
+    },
+    {
+      name: 'meaningful final part followed by marker still delivers',
+      options: { rootToolBeforeAnswer: true, finalPrefix: 'Synthetic final result' },
+      quiet: false
+    },
+    {
+      name: 'decorated marker is not literal silence',
+      options: { rootToolBeforeAnswer: true, finalPrefix: '**NO_REPLY**' },
+      quiet: false
+    },
+    {
+      name: 'a child tool does not erase the root answer',
+      options: {
+        earlierText: 'Synthetic final result',
+        rootToolBeforeAnswer: true,
+        toolAgentId: 'fixture-child'
+      },
+      quiet: false
+    },
+    {
+      name: 'another root turn marker cannot replace this answer',
+      options: { text: 'Synthetic final result', otherTurnText: 'NO_REPLY' },
+      quiet: false
+    },
     { name: 'manual marker still delivers', options: { trigger: 'manual' }, quiet: false },
     { name: 'event marker still delivers', options: { trigger: 'event' }, quiet: false },
     {
@@ -83,7 +112,7 @@ describe('host turn-bound automation result publication', () => {
     if (quiet !== undefined) {
       expect(result).toEqual({
         runId: 'synthetic-run',
-        turnId: 'fixture-turn-1',
+        turnId: 'fixture-provider-turn-1',
         trigger: options.trigger ?? 'scheduled',
         quiet
       })

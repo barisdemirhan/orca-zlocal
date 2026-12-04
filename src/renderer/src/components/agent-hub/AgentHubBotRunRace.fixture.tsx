@@ -1,3 +1,4 @@
+import { structuredAgentSessionTurnAssistantMessage } from '../../../../shared/agent-session/requests/structured-agent-session-latest-request'
 import type { Worktree } from '../../../../shared/worktree/types'
 import { createAutomationOutputSnapshotBuffer } from '../../../../shared/automations/automation-output-snapshot-buffer'
 import { useMemo, useState } from 'react'
@@ -121,12 +122,9 @@ function RaceJourney({ options }: { options: Partial<AutomationTurnFixture> }): 
   useAgentHubAlerts(lists, preferences)
   const activity = useMemo(() => {
     const output = createAutomationOutputSnapshotBuffer()
-    if (!options.missingScope) {
-      if (options.earlierText) {
-        output.append(`${options.earlierText}\n`)
-      }
-      output.append(`${options.text ?? 'NO_REPLY'}\n`)
-    }
+    const resultItems = automationTurnJournal({ ...options, runId: `race-run-${id}` })
+    const resultText = structuredAgentSessionTurnAssistantMessage(resultItems, 'fixture-turn-1')
+    output.append(resultText)
     const row: BotRunRow = {
       kind: 'run',
       key: `run:${id}`,
@@ -270,3 +268,28 @@ export const result = raceFixture({ text: 'Synthetic important result' })
 export const failure = raceFixture({ failed: true })
 export const legacy = raceFixture({ missingRun: true })
 export const missing = raceFixture({ missingScope: true })
+
+export const progressThenQuiet = raceFixture({
+  earlierText: 'Synthetic progress',
+  rootToolBeforeAnswer: true
+})
+
+export const finalParts = raceFixture({
+  rootToolBeforeAnswer: true,
+  finalPrefix: 'Synthetic final result'
+})
+export const resultWithMarker = raceFixture({ text: 'Synthetic final result\nNO_REPLY' })
+export const decoratedThenMarker = raceFixture({
+  rootToolBeforeAnswer: true,
+  finalPrefix: '**NO_REPLY**'
+})
+
+export const legacyProgress = raceFixture({
+  earlierText: 'Synthetic progress',
+  rootToolBeforeAnswer: true,
+  missingRun: true
+})
+export const otherTurnMarker = raceFixture({
+  text: 'Synthetic final result',
+  otherTurnText: 'NO_REPLY'
+})
