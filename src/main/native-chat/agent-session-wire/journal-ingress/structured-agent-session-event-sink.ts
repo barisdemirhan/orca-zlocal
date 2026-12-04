@@ -1,3 +1,12 @@
+import type {
+  LiveTextReaders,
+  StructuredAgentSessionEventTarget
+} from './structured-agent-session-event-target'
+export type {
+  LiveTextRead,
+  LiveTextReaders,
+  StructuredAgentSessionEventTarget
+} from './structured-agent-session-event-target'
 import type { JournalItemEcho } from '../../agent-session-journal/projection/journal-item-echo'
 import { agentJournalItemKey } from '../../../../shared/agent-session/journal/agent-session-journal-item-key'
 import type {
@@ -7,14 +16,8 @@ import type {
 } from '../../../../shared/agent-session/journal/agent-session-journal-types'
 import type { AgentJournalItemIdentity } from '../../../../shared/agent-session/journal/agent-session-journal-identity'
 import type { AgentJournalTurnScope } from '../../../../shared/agent-session/journal/agent-session-journal-turn-scope'
-import type {
-  AgentSessionPromptSuggestion,
-  AgentSessionTurnActivity
-} from '../../../../shared/agent-session/agent-session-wire'
-import type { AgentSessionContextUsage } from '../../../../shared/agent-session/conversation-context/agent-session-context-usage'
 import type { StructuredAgentSessionPublishOptions } from './structured-agent-session-dispatch'
 export type { StructuredAgentSessionPublishOptions } from './structured-agent-session-dispatch'
-import type { SqlAgentSessionJournal } from '../../agent-session-journal/journal-sql-store'
 import type { JournalLifecycleIdentityMutationInput } from '../../agent-session-journal/writing/journal-lifecycle-mutation'
 import type { JournalTimelineItemResolution } from '../../agent-session-journal/writing/journal-timeline-resolution'
 import type { JournalStepOutcome } from '../../agent-session-journal/writing/journal-writer-step'
@@ -67,20 +70,6 @@ export type StructuredAgentSessionItemAppendOptions = StructuredAgentSessionAppe
 }
 
 export type StructuredAgentSessionRevisionOptions = StructuredAgentSessionItemAppendOptions
-
-/** Who a live read is for; a source whose rows only an append reader takes skips the read without one. */
-export type LiveTextReaders = {
-  appends: boolean
-  /** False when no reader is a shown viewer, so a reply's newest text (Claude, Codex) is not read. */
-  shown?: boolean
-  /** The readers as their fan-out reads them; admission needs a row for one of them. */
-  groups?: readonly LiveTextReaders[]
-  /** Whether every reader of a reply's row waits on its save for its append base; replies only. */
-  awaitsBase?: (itemId: string) => boolean
-  /** Whether any reader still takes this row's live text; absent, every one does. */
-  takes?: (itemId: string) => boolean
-}
-export type LiveTextRead = (readers?: LiveTextReaders) => readonly AgentJournalRenderItem[]
 
 /** The row as written, so live text can reuse its placement without saving. */
 export type StructuredAgentSessionItemCommitted = (
@@ -173,19 +162,6 @@ export type StructuredAgentSessionEventSink = StructuredAgentSessionTransitionSi
     /** Couples durable-queue pressure to the exact provider stream producing it. */
     bindReadingControl?(control: StructuredAgentSessionReadingControl): () => void
   }
-
-export type StructuredAgentSessionEventTarget = {
-  journal: SqlAgentSessionJournal
-  fence: number
-  publish: (activity?: AgentSessionTurnActivity | null) => void
-  publishPromptSuggestion?: (suggestion: AgentSessionPromptSuggestion | null) => void
-  publishContextUsage?: (contextUsage: AgentSessionContextUsage | null) => void
-  /** Who is subscribed; `read` runs only when one of them can take what it reads. Null for nobody. */
-  liveTextReaders?: () => LiveTextReaders | null
-  publishLiveText?: (read: LiveTextRead) => void
-  /** Turn rows any writer's commit left terminal on this journal. */
-  observeSettledTurns?: (listener: (turnItemIds: readonly string[]) => void) => () => void
-}
 
 export type DeferredStructuredAgentSessionEventSink = {
   sink: StructuredAgentSessionEventSink

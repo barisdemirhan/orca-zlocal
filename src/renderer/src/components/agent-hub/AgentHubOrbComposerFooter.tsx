@@ -1,4 +1,5 @@
 import type { ComponentProps } from 'react'
+import { NativeChatComposerFooter } from '../native-chat/composer/controls/NativeChatComposerFooter'
 import { NativeChatComposerDetails } from '../native-chat/composer/controls/NativeChatComposerDetails'
 import { useContext } from 'react'
 import { AudioLines, Server } from 'lucide-react'
@@ -127,12 +128,17 @@ function AgentHubOrbOrWorkspaceFooter({
 }
 
 export function agentHubComposerFooter(
-  workspace: ComponentProps<typeof NativeChatComposerDetails>,
+  workspace: Omit<ComponentProps<typeof NativeChatComposerFooter>, 'details'>,
   shown: boolean
 ): React.JSX.Element | undefined {
   return shown ? (
-    <AgentHubOrbOrWorkspaceFooter tabId={workspace.terminalTabId}>
-      <NativeChatComposerDetails {...workspace} />
-    </AgentHubOrbOrWorkspaceFooter>
+    <NativeChatComposerFooter
+      {...workspace}
+      details={
+        <AgentHubOrbOrWorkspaceFooter tabId={workspace.terminalTabId}>
+          <NativeChatComposerDetails {...workspace} />
+        </AgentHubOrbOrWorkspaceFooter>
+      }
+    />
   ) : undefined
 }

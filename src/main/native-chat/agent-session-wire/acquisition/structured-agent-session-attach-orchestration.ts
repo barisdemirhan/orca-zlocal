@@ -239,7 +239,7 @@ async function runAttachUnderAbort(
       },
       onAcquisitionReleased: (cause, verdict) =>
         endStructuredAgentSessionReleasedChild(context, sessionId, cause, verdict),
-      onAttached: async (attached, acquisitionGeneration, owner, launched) => {
+      onAttached: async ({ journal }, acquisitionGeneration, owner, launched) => {
         const fence = structuredAgentSessionConversationFence(context.deps.store, sessionId)
         const current = context.sessions.get(sessionId)?.child ?? null
         // Reattach preserves the live child’s existing sink.
@@ -251,7 +251,7 @@ async function runAttachUnderAbort(
         if (owner === 'acquired' && !providerRelayReattached(sessionId)) {
           // Sweep old work before draining the new child’s buffered events.
           await settleStaleStructuredAgentSessionState({
-            journal: attached.journal,
+            journal,
             sessionId,
             fence,
             acquisitionGeneration,
@@ -261,23 +261,23 @@ async function runAttachUnderAbort(
           })
         }
         eventSink.bind({
-          journal: attached.journal,
+          journal,
           fence,
-          publish: (activity) => context.subscribers.publish(sessionId, attached.journal, activity),
+          publish: (activity) => context.subscribers.publish(sessionId, journal, activity),
           publishPromptSuggestion: (suggestion) =>
             context.subscribers.promptSuggestions.publish(sessionId, suggestion),
+          ...context.subscribers.pluginSurfaces.sinkPublisher(sessionId, owner === 'acquired'),
           publishContextUsage: (usage) =>
             context.subscribers.contextUsage.publish(sessionId, usage),
           liveTextReaders: () => context.subscribers.liveTextReaders(sessionId),
           publishLiveText: (read) => {
-            if (context.sessions.get(sessionId)?.journal === attached.journal) {
-              context.subscribers.publishLiveText(sessionId, attached.journal, fence, read)
+            if (context.sessions.get(sessionId)?.journal === journal) {
+              context.subscribers.publishLiveText(sessionId, journal, fence, read)
             }
           },
           observeSettledTurns: (listener) =>
-            context.sessions.observeSettledTurns(sessionId, attached.journal, listener)
+            context.sessions.observeSettledTurns(sessionId, journal, listener)
         })
-        const { journal } = attached
         const bound = { acquisitionGeneration, owner, fence, journal, current, eventSink }
         attempt.bound = { ...bound, ...launched }
       },

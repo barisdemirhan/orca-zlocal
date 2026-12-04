@@ -8,7 +8,10 @@ import type {
   AgentSessionSubscribersHooks
 } from './agent-session-subscribe-input'
 
-import type { AgentSessionTurnActivity } from '../../../../../shared/agent-session/agent-session-wire'
+import type {
+  AgentSessionSubscribeEvent,
+  AgentSessionTurnActivity
+} from '../../../../../shared/agent-session/agent-session-wire'
 import {
   publishSubscriberSnapshot,
   type SubscriberDeliveryPort
@@ -20,6 +23,7 @@ import { resumeSubscriber } from './agent-session-stop-note-refresh'
 import type { SubscriberDeliveryRetention } from './agent-session-subscriber-delivery-lane'
 import { SubscriberLanes } from './agent-session-subscriber-lane-runners'
 import { trackSubscriberRetention } from './agent-session-subscriber-retention'
+import { AgentSessionPluginSurfaceDelivery } from './agent-session-plugin-surface-delivery'
 import { AgentSessionPromptSuggestionDelivery } from './agent-session-prompt-suggestion-delivery'
 import { AgentSessionContextUsageDelivery } from './agent-session-context-usage-delivery'
 import { emptyAgentSessionBatch } from './agent-session-empty-batch'
@@ -65,11 +69,15 @@ export class AgentSessionSubscribers {
     sendTail: (subscriber, journal) => this.sendLiveTail(subscriber, journal, subscriber.fence),
     session: (sessionId) => this.bySession.get(sessionId)
   })
-  readonly promptSuggestions = new AgentSessionPromptSuggestionDelivery({
-    subscribers: (sessionId) => this.subscribers(sessionId),
-    send: (subscriber, event) =>
+  private readonly ephemeralPort = {
+    subscribers: (sessionId: string) => this.subscribers(sessionId),
+    send: (subscriber: Subscriber, event: () => AgentSessionSubscribeEvent) =>
       this.enqueue(subscriber, () => this.frames.emit(subscriber, event())),
-    now: () => this.now(),
+    now: () => this.now()
+  }
+  readonly pluginSurfaces = new AgentSessionPluginSurfaceDelivery(this.ephemeralPort)
+  readonly promptSuggestions = new AgentSessionPromptSuggestionDelivery({
+    ...this.ephemeralPort,
     onInterestChanged: (id, wanted) => this.hooks.onPromptSuggestionInterest?.(id, wanted)
   })
   readonly contextUsage = new AgentSessionContextUsageDelivery({
@@ -146,6 +154,7 @@ export class AgentSessionSubscribers {
     })
     this.promptSuggestions.opened(subscriber)
     this.contextUsage.opened(subscriber)
+    this.pluginSurfaces.opened(subscriber)
     const { sessionId, id } = subscriber
     return () => this.close(sessionId, id)
   }
