@@ -10,13 +10,14 @@ import {
   deleteProjectGroupHeader,
   renameProjectGroupHeader
 } from '@/store/project-groups/project-group-header-mutations'
-import type { DeleteProjectGroupWithContainedProjectsResult } from '@/store/repos/repo-state'
+import { reportProjectGroupHeaderDeleteFailures } from './project-group-delete-failures'
 import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
 import {
   getRepoExecutionHostId,
   type ExecutionHostId
 } from '../../../../../../shared/execution-host/execution-host'
+import { failProjectGroupCreate } from './project-group-create-failure'
 import { refreshFolderProjectGroup } from './project-group-folder-refresh'
 import {
   selectDetectedWorktreesByRepo,
@@ -42,72 +43,6 @@ export type ProjectGroupDeleteDialogState = {
 }
 
 export type ProjectGroupDialogs = ReturnType<typeof useProjectGroupDialogs>
-
-function reportProjectGroupDeleteFailures(result: {
-  status: string
-  failedProjectRemovals: readonly unknown[]
-  requestedProjectIds: readonly unknown[]
-}): void {
-  // Why: a missing group is already the desired end state, so only a real delete failure warrants a toast.
-  if (result.status === 'group-delete-failed') {
-    toast.error(
-      translate('auto.components.sidebar.WorktreeList.groupDeleteFailed', 'Failed to delete group'),
-      {
-        description: translate(
-          'auto.components.sidebar.WorktreeList.groupDeleteFailedDesc',
-          'Something went wrong while deleting the group. No projects were removed.'
-        )
-      }
-    )
-    return
-  }
-  if (result.status === 'deleted-group' && result.failedProjectRemovals.length > 0) {
-    const requestedCount = result.requestedProjectIds.length
-    toast.error(
-      translate(
-        'auto.components.sidebar.WorktreeList.b667b59632',
-        'Some projects could not be removed from Orca'
-      ),
-      {
-        description: translate(
-          'auto.components.sidebar.WorktreeList.groupProjectsRemained',
-          '{{remaining}} of {{count}} contained projects remained after deleting the group.',
-          {
-            remaining: result.failedProjectRemovals.length,
-            count: requestedCount,
-            defaultValue_one:
-              '{{remaining}} of {{count}} contained project remained after deleting the group.'
-          }
-        )
-      }
-    )
-  }
-}
-
-function reportProjectGroupHeaderDeleteFailures(
-  results: readonly DeleteProjectGroupWithContainedProjectsResult[]
-): void {
-  const failedCount = results.filter(({ status }) => status === 'group-delete-failed').length
-  if (failedCount > 0 && failedCount < results.length) {
-    toast.error(
-      translate(
-        'auto.components.sidebar.WorktreeList.groupDeletePartial',
-        'Could not delete the group on every computer'
-      ),
-      {
-        description: translate(
-          'auto.components.sidebar.WorktreeList.groupDeletePartialDesc',
-          'The group is still on a computer Orca could not reach. Delete it again after reconnecting.'
-        )
-      }
-    )
-    results
-      .filter(({ status }) => status !== 'group-delete-failed')
-      .forEach(reportProjectGroupDeleteFailures)
-    return
-  }
-  results.forEach(reportProjectGroupDeleteFailures)
-}
 
 export function useProjectGroupDialogs(args: {
   repos: readonly Repo[]
@@ -200,9 +135,10 @@ export function useProjectGroupDialogs(args: {
       }
       if (nameDialog.type === 'create-from-repo') {
         const group = await createProjectGroup(name, getRepoExecutionHostId(nameDialog.repo))
-        if (group) {
-          await moveProjectToGroup(nameDialog.repo, group.id)
+        if (!group) {
+          failProjectGroupCreate()
         }
+        await moveProjectToGroup(nameDialog.repo, group.id)
         return
       }
       const renamed = await renameProjectGroupHeader(useAppStore.getState(), {
