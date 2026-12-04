@@ -53,7 +53,7 @@ export function agentHubSection(thread: AgentPaneThread): AgentHubSection | null
   }
 }
 
-function threadStatusEntry(thread: AgentPaneThread): AgentStatusEntry | null {
+export function threadStatusEntry(thread: AgentPaneThread): AgentStatusEntry | null {
   return thread.currentAgentEntry ?? thread.paneEntry ?? thread.latestEvent?.entry ?? null
 }
 

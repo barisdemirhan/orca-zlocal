@@ -1,3 +1,5 @@
+import { settledAutomationTurnResult } from '../../automations/automation-turn-result'
+import { readAgentJournalTurn } from '../lifecycle/records/agent-session-turn-record'
 import {
   CHAT_PANE_ADDRESS_PREFIX,
   chatPaneAddressTabId,
@@ -155,7 +157,7 @@ export function projectStructuredAgentSessionStatus(
 /** Name sidebar activity fields like agent-status entries for direct row consumption. */
 export type StructuredAgentSessionStatusProjection = Pick<
   AgentSessionStatusSummary,
-  'awaitsApproval' | 'awaitsBlockingQuestion' | 'attentionAsksOnlyQuestions'
+  'awaitsApproval' | 'awaitsBlockingQuestion' | 'attentionAsksOnlyQuestions' | 'automationTurn'
 > & {
   status: StructuredAgentSessionProjectedStatus | null
   latestPrompt: string
@@ -230,6 +232,21 @@ export function projectStructuredAgentSessionStatusState(
   // Only idle sessions report a finished-request verdict.
   const request = status === 'idle' ? latestRequest : null
   const turnOutcome = nativeChatStatusTurnOutcome(request, items, submissions, bodyOf)
+  const turnItem =
+    request?.kind === 'turn'
+      ? items.findLast(
+          (item) => !item.agentId && readAgentJournalTurn(item.body)?.turnId === request.id
+        )
+      : undefined
+  const openerId = turnItem && readAgentJournalTurn(turnItem.body)?.userItemId
+  const opener = openerId
+    ? (itemOf?.(openerId) ?? items.find((item) => item.itemId === openerId))
+    : undefined
+  const automationTurn = settledAutomationTurnResult(
+    turnItem,
+    opener && opener.sequence > context.sequence ? opener : undefined,
+    items
+  )
   const statusStartedAt = structuredAgentSessionStatusStartedAt(
     status,
     items,
@@ -251,6 +268,7 @@ export function projectStructuredAgentSessionStatusState(
       ...(toolInput ? { toolInput } : {}),
       ...(lastAssistantMessage ? { lastAssistantMessage } : {}),
       ...(turnOutcome ? { turnOutcome } : {}),
+      ...(automationTurn ? { automationTurn } : {}),
       ...(statusStartedAt !== undefined ? { statusStartedAt } : {}),
       ...structuredAgentSessionAwaitedPrompt(pending)
     }

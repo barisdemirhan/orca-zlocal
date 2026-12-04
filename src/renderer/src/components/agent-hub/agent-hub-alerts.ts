@@ -54,6 +54,8 @@ export type AgentHubBotAlertSubject =
       origin: 'home' | 'side' | 'worker'
       /** The chat's session id: the same one a work record or an automation run carries. */
       session: string | null
+      /** Host-bound exact turn identity, never inferred from the shared chat session. */
+      runId?: string
     }
   /** A request one of the bot's chats raised through the hub. */
   | { type: 'request'; alert: AgentHubRequestAlert }

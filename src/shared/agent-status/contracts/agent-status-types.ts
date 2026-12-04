@@ -1,3 +1,4 @@
+import { readAutomationTurnResult } from '../../automations/automation-turn-result'
 // Normalize explicit hook/OSC status; a guarded interrupt fallback supplies done when the cancellation hook is missing.
 
 import type { ProgramStatusFacet } from '../../program-status/facet'
@@ -323,6 +324,7 @@ export function normalizeMainAgentStatusField(value: unknown): AgentMainAgentSta
   if (typeof obj.stateStartedAt !== 'number' || !Number.isFinite(obj.stateStartedAt)) {
     return undefined
   }
+  const automationTurn = state === 'done' ? readAutomationTurnResult(obj.automationTurn) : undefined
   const failure =
     state === 'done' && obj.outcome === 'failure'
       ? normalizeAgentTurnFailure(obj.failure)
@@ -332,6 +334,7 @@ export function normalizeMainAgentStatusField(value: unknown): AgentMainAgentSta
     // Why: a verdict belongs to a finished turn; anything riding on a live state is stale.
     ...(state === 'done' && isAgentTurnOutcome(obj.outcome) ? { outcome: obj.outcome } : {}),
     ...(failure ? { failure } : {}),
+    ...(automationTurn ? { automationTurn } : {}),
     ...(state === 'working' && obj.stopping === true ? { stopping: true as const } : {}),
     stateStartedAt: obj.stateStartedAt
   }

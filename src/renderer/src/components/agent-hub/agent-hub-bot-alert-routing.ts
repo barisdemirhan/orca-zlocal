@@ -19,6 +19,9 @@ import {
 import { readAgentHubBotIdentity } from './agent-hub-bot-identity-read'
 import { findAgentHubChatTab } from './agent-hub-chat-tabs'
 import { useAgentHubOrbPanel } from './agent-hub-orb-panel-store'
+import { readAutomationTurnResult } from '../../../../shared/automations/automation-turn-result'
+import { threadStatusEntry } from './agent-hub-lists'
+import { observeBotThreadDecision } from './bot-alert-observation'
 
 function threadStatus(alert: AgentHubThreadAlert): AgentHubBotThreadStatus {
   if (alert.kind !== 'done') {
@@ -58,6 +61,22 @@ export function routeThreadAlertsToBots(alerts: readonly AgentHubThreadAlert[]):
       identity.origin === 'worker' ? 'worker' : identity.origin === 'home' ? 'home' : 'side'
     const session = findAgentHubChatTab(state, alert.thread.tab.id)?.entityId ?? null
     const status = threadStatus(alert)
+    const entry = threadStatusEntry(alert.thread)
+    const run =
+      alert.kind === 'done' && entry?.mainAgent?.state === 'done'
+        ? readAutomationTurnResult(entry.mainAgent.automationTurn)
+        : undefined
+    const quiet =
+      status === 'done' &&
+      entry?.mainAgent?.outcome === 'success' &&
+      run?.trigger === 'scheduled' &&
+      run.quiet
+    if (run) {
+      observeBotThreadDecision(identity.bot, alert.id, run.runId, Boolean(quiet))
+    }
+    if (quiet) {
+      continue
+    }
     const decision = botThreadAlertDecision({
       bot: identity.bot,
       origin,
@@ -76,7 +95,7 @@ export function routeThreadAlertsToBots(alerts: readonly AgentHubThreadAlert[]):
         bot: identity.bot,
         botKey,
         at: Date.now(),
-        subject: { type: 'thread', alert, origin, session }
+        subject: { type: 'thread', alert, origin, session, ...(run ? { runId: run.runId } : {}) }
       }
     })
   }

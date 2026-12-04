@@ -137,12 +137,34 @@ export function observeBotAlert(
   const { subject, bot } = alert.bot
   record({
     eventId: alert.id,
-    ...(subject.type === 'runs' ? { runIds: subject.runs.map((run) => run.runId) } : {}),
+    ...(subject.type === 'runs'
+      ? { runIds: subject.runs.map((run) => run.runId) }
+      : subject.type === 'thread' && subject.runId
+        ? { runIds: [subject.runId] }
+        : {}),
     type: `${subject.type}:${alert.kind}`,
     phase,
     target: `${bot.hostId}:${bot.id}`,
     surface: 'bot-card',
     cardCount: phase === 'visible' ? 1 : 0
+  })
+}
+
+export function observeBotThreadDecision(
+  bot: Pick<Bot, 'id' | 'hostId'>,
+  eventId: string,
+  runId: string,
+  quiet: boolean
+): void {
+  record({
+    eventId,
+    runIds: [runId],
+    type: 'thread:done',
+    phase: quiet ? 'quiet' : 'received',
+    quiet,
+    target: `${bot.hostId}:${bot.id}`,
+    surface: 'bot-card',
+    cardCount: 0
   })
 }
 

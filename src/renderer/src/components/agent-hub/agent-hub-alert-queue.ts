@@ -1,5 +1,10 @@
 import { useSyncExternalStore } from 'react'
-import { agentHubAlertPaneKey, agentHubAlertRequest, type AgentHubAlert } from './agent-hub-alerts'
+import {
+  agentHubAlertPaneKey,
+  agentHubAlertRequest,
+  rememberRaisedAlertIds,
+  type AgentHubAlert
+} from './agent-hub-alerts'
 import { answerAgentHubRequest } from './agent-hub-request-answer'
 import type { AgentHubRequestsState } from './agent-hub-requests-store'
 import { observeQueuedBotAlerts } from './bot-alert-observation'
@@ -11,6 +16,37 @@ const MAX_QUEUED_BOT_ALERTS = 12
 
 let queue: readonly AgentHubAlert[] = []
 const listeners = new Set<() => void>()
+const announcedRuns = new Set<string>()
+
+/** Both status and activity publish a run's end; only exact host/bot/run identities coalesce. */
+function unannouncedRunAlert(alert: AgentHubAlert): AgentHubAlert | null {
+  if (!alert.bot || alert.kind === 'ask') {
+    return alert
+  }
+  const { subject, botKey } = alert.bot
+  const key = (runId: string, failed: boolean): string => JSON.stringify([botKey, runId, failed])
+  if (subject.type === 'thread' && subject.runId) {
+    if (announcedRuns.has(key(subject.runId, alert.kind === 'failure'))) {
+      return null
+    }
+    rememberRaisedAlertIds(announcedRuns, [key(subject.runId, alert.kind === 'failure')])
+  } else if (subject.type === 'runs') {
+    const runs = subject.runs.filter((run) => !announcedRuns.has(key(run.runId, run.failed)))
+    if (runs.length === 0) {
+      return null
+    }
+    rememberRaisedAlertIds(
+      announcedRuns,
+      runs.map((run) => key(run.runId, run.failed))
+    )
+    return {
+      ...alert,
+      kind: runs.some((run) => run.failed) ? 'failure' : 'done',
+      bot: { ...alert.bot, subject: { type: 'runs', runs } }
+    }
+  }
+  return alert
+}
 
 function emit(next: readonly AgentHubAlert[]): void {
   queue = next
@@ -22,7 +58,11 @@ function emit(next: readonly AgentHubAlert[]): void {
 /** Newer alerts for the same pane replace older ones; the oldest drop past the cap. */
 export function pushAgentHubAlerts(alerts: readonly AgentHubAlert[]): void {
   const newestByPane = new Map<string, AgentHubAlert>()
-  for (const alert of alerts) {
+  for (const candidate of alerts) {
+    const alert = unannouncedRunAlert(candidate)
+    if (!alert) {
+      continue
+    }
     const pane = agentHubAlertPaneKey(alert)
     newestByPane.delete(pane)
     newestByPane.set(pane, alert)
