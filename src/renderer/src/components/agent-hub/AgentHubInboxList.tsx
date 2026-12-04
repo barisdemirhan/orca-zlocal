@@ -18,8 +18,8 @@ export function AgentHubInboxList({
   const inNeedsYou = view.mode === 'needs-you'
   const inResults = view.mode === 'results'
   const hidden = inNeedsYou ? model.hiddenEntries.filter((entry) => entry.side === view.side) : []
-  const ghosts = inNeedsYou ? view.ghosts.filter((entry) => entry.side === view.side) : []
-  const empty = view.rows.length === 0 && ghosts.length === 0
+  const answeredRows = inNeedsYou ? view.ghosts.filter((entry) => entry.side === view.side) : []
+  const empty = view.rows.length === 0 && answeredRows.length === 0
   return (
     <>
       {view.rows.length > 0 ? (
@@ -32,13 +32,13 @@ export function AgentHubInboxList({
             : translate('agentHub.inbox.noSuggestions', 'No suggestions')}
         </div>
       )}
-      {ghosts.map((ghost) => (
+      {answeredRows.map((row) => (
         <div
-          key={ghost.id}
+          key={row.id}
           data-agent-hub-answered
           className="px-2 py-1.5 text-xs text-status-success"
         >
-          {translate('agentHub.inbox.answeredBy', 'Answered · {{name}}', { name: ghost.name })}
+          {translate('agentHub.inbox.answeredBy', 'Answered · {{name}}', { name: row.name })}
         </div>
       ))}
       {inResults ? (
