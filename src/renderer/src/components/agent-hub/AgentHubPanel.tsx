@@ -350,7 +350,7 @@ export function AgentHubPanel({
           />
         ) : null}
       </div>
-      <AgentHubPanelFooter />
+      <AgentHubPanelFooter inbox={tab === 'inbox'} />
     </div>
   )
 }

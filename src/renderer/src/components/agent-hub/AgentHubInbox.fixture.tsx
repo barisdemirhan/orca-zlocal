@@ -1,3 +1,4 @@
+import { useRef, useState } from 'react'
 import { defineFixture } from '../../component-fixtures/component-fixture'
 import { setBotHostListing } from '@/lib/bot-catalog-snapshot'
 import { AgentHubInboxList } from './AgentHubInboxList'
@@ -8,7 +9,8 @@ import type {
   AgentHubInboxItemGroup,
   AgentHubInboxModel
 } from './agent-hub-inbox-model'
-import type { AgentHubInboxView } from './use-agent-hub-inbox-view'
+import { useAgentHubInboxView, type AgentHubInboxView } from './use-agent-hub-inbox-view'
+import { finishedAgentHubPaneKeys } from './agent-hub-inbox-later'
 
 const no = (): void => {}
 const NOW = Date.now()
@@ -58,6 +60,7 @@ function botAsk(
 function thread(id: string, agent: string, text: string): never {
   return {
     paneKey: id,
+    latestTimestamp: NOW - 9 * MIN,
     paneTitle: text,
     responsePreview: '',
     agentType: agent,
@@ -314,4 +317,37 @@ export const empty = defineFixture({
   store,
   setup,
   render: () => render([[], []], null)
+})
+
+function InteractiveInbox(): React.JSX.Element {
+  const root = useRef<HTMLDivElement>(null)
+  const [read, setRead] = useState<string[]>([])
+  const model = modelOf(BUSY)
+  const view = useAgentHubInboxView(model, root, {
+    onLater: no,
+    onMarkRead: no,
+    onOpenEntry: no,
+    onSearch: no
+  })
+  return (
+    <div className="bg-popover p-2.5" ref={root} tabIndex={-1} onKeyDown={view.onPanelKey}>
+      <AgentHubInboxSubHeader
+        model={model}
+        view={view}
+        finishedKeys={finishedAgentHubPaneKeys(model, view.side)}
+        onMarkRead={setRead}
+      />
+      <AgentHubInboxList model={model} view={view} context={context} />
+      <output className="sr-only" data-read-panes>
+        {read.join(',')}
+      </output>
+    </div>
+  )
+}
+
+export const interactive = defineFixture({
+  width: 560,
+  store,
+  setup,
+  render: () => <InteractiveInbox />
 })
