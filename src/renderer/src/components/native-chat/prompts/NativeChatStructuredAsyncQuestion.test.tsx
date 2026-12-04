@@ -18,13 +18,18 @@ const askedIn = (row: string): AskPrompt => ({
   replyAsMessage: true,
   occurrenceIds: [row]
 })
-let shown = askedIn('question-1')
+let shown: AskPrompt | null = askedIn('question-1')
 
 vi.mock('./use-native-chat-async-questions', () => ({
   useNativeChatAsyncQuestions: () => ({
     prompt: shown,
     answerPending: false,
     dismiss: () => {},
+    hideAnswered: (ids: readonly string[]) => {
+      if (shown?.occurrenceIds?.some((id) => ids.includes(id))) {
+        shown = null
+      }
+    },
     ownerKey: 'owner'
   })
 }))
@@ -116,8 +121,7 @@ it('answers each question occurrence once until the host gives the answer back',
   await settle('recorded')
   expect(answerButton(view).disabled).toBe(true)
   act(() => answerButton(view).click())
-  // Accepted before the delivered row rendered.
-  view.rerender(chat(send, [submission('answer-1', 'accepted')]))
+  view.rerender(chat(send, [submission('answer-1', 'pending')]))
   expect(answerButton(view).disabled).toBe(true)
   expect(send).toHaveBeenCalledTimes(1)
   view.rerender(chat(send, [submission('answer-1', 'rejected')]))
@@ -135,6 +139,9 @@ it('answers each question occurrence once until the host gives the answer back',
   const again = render(chat(send))
   await settle('recorded')
   expect(answerButton(again).disabled).toBe(true)
+  // Host acceptance hides this occurrence before the delivered row renders.
+  again.rerender(chat(send, [submission('answer-3', 'accepted')]))
+  expect(again.queryByRole('button')).toBeNull()
   // A re-asked question is a new occurrence.
   shown = askedIn('question-2')
   again.rerender(chat(send))
