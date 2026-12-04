@@ -15,6 +15,7 @@ import {
   botAlertFrom
 } from './AgentHubBotBubbleBodies'
 import { AgentHubBotSpeechBubble, type AgentHubBotBubbleTone } from './AgentHubBotSpeechBubble'
+import { observeBotAlert } from './bot-alert-observation'
 import { parkAgentHubBot } from './agent-hub-bot-parked-store'
 import type { AgentHubRequestPresentation } from './agent-hub-request-presentation'
 import type {
@@ -151,11 +152,15 @@ export function AgentHubBotAlertCard({
   const shownHostLabel = hostIds.length >= 2 ? hostLabel : null
   const [settledId, setSettledId] = useState<string | null>(null)
   const settled = settledId === lead.id
-  const close = useCallback(() => ids.forEach(onDismiss), [ids, onDismiss])
+  const close = useCallback(() => {
+    observeBotAlert(lead, 'dismiss-requested', { dismissCause: 'action' })
+    ids.forEach(onDismiss)
+  }, [lead, ids, onDismiss])
   const park = useCallback(() => {
+    observeBotAlert(lead, 'dismiss-requested', { dismissCause: 'action' })
     parkAgentHubBot(botKey)
     ids.forEach(onDismiss)
-  }, [botKey, ids, onDismiss])
+  }, [lead, botKey, ids, onDismiss])
   const ms = settled
     ? BOT_ANSWERED_VISIBLE_MS
     : tone === 'ask'
@@ -163,7 +168,16 @@ export function AgentHubBotAlertCard({
       : tone === 'failure'
         ? BOT_FAILURE_VISIBLE_MS
         : BOT_RESULT_VISIBLE_MS
-  useAgentHubBotBubbleLifetime(`${lead.id}:${arrival}`, ms, held && !settled, close)
+  useAgentHubBotBubbleLifetime(
+    `${lead.id}:${arrival}`,
+    ms,
+    held && !settled,
+    () => {
+      observeBotAlert(lead, 'dismiss-requested', { dismissCause: 'timer' })
+      ids.forEach(onDismiss)
+    },
+    (lifetime) => observeBotAlert(lead, 'lifetime', { lifetime })
+  )
   const settle = useCallback(() => setSettledId(lead.id), [lead.id])
   return (
     <AgentHubBotSpeechBubble

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import {
   BotAlertCaptureAck,
   BotAlertCapturePacket,
+  botAlertVisibilityProven,
   type BotAlertCaptureControl,
   type BotAlertCaptureRecord,
   type BotAlertCaptureSnapshot,
@@ -11,6 +12,16 @@ import {
 
 type Scope = { hostId: string; botId: string; seconds: number }
 type ActiveCard = { event: BotAlertRendererEvent; visible: boolean; shown: boolean }
+
+function copyRecord(event: BotAlertCaptureRecord): BotAlertCaptureRecord {
+  return {
+    ...event,
+    window: { ...event.window },
+    ...(event.runIds ? { runIds: [...event.runIds] } : {}),
+    ...(event.visibility ? { visibility: { ...event.visibility } } : {}),
+    ...(event.lifetime ? { lifetime: { ...event.lifetime } } : {})
+  }
+}
 
 export class BotAlertCaptureSession {
   private state: BotAlertCaptureSnapshot | null = null
@@ -87,11 +98,7 @@ export class BotAlertCaptureSession {
     const state = this.identified(captureId)
     return {
       ...state,
-      events: this.events.map((event) => ({
-        ...event,
-        window: { ...event.window },
-        ...(event.runIds ? { runIds: [...event.runIds] } : {})
-      }))
+      events: this.events.map(copyRecord)
     }
   }
 
@@ -109,7 +116,7 @@ export class BotAlertCaptureSession {
     }
     return {
       ...state,
-      events: this.events.map((event) => ({ ...event, window: { ...event.window } }))
+      events: this.events.map(copyRecord)
     }
   }
 
@@ -160,18 +167,24 @@ export class BotAlertCaptureSession {
       status: event.status,
       quiet: event.quiet,
       surface: event.surface,
-      rendererAt: event.at
+      rendererAt: event.at,
+      visibility: event.visibility,
+      lifetime: event.lifetime,
+      dismissCause: event.dismissCause
     })
+    const proven = !event.visibility || botAlertVisibilityProven(event.visibility)
     if (event.phase === 'visible') {
       if (this.cards.size >= 256 && !this.cards.has(event.eventId)) {
         this.cards.delete(this.cards.keys().next().value!)
         state.lostEvents += 1
       }
-      this.cards.set(event.eventId, { event, visible: true, shown: false })
-    } else if (event.phase === 'visible-again') {
+      const shown = this.cards.get(event.eventId)?.shown ?? false
+      this.cards.set(event.eventId, { event, visible: proven, shown })
+    } else if (event.phase === 'visible-again' || (event.phase === 'sample' && event.visibility)) {
       const card = this.cards.get(event.eventId)
       if (card) {
-        card.visible = true
+        card.event = event
+        card.visible = proven
       }
     } else if (event.phase === 'hidden' || event.phase === 'detached') {
       const card = this.cards.get(event.eventId)
@@ -251,13 +264,7 @@ export class BotAlertCaptureSession {
   }
 
   private append(event: Omit<BotAlertCaptureRecord, 'sequence' | 'at'>): void {
-    this.events.push({
-      ...event,
-      window: { ...event.window },
-      ...(event.runIds ? { runIds: [...event.runIds] } : {}),
-      sequence: ++this.recordSequence,
-      at: Date.now()
-    })
+    this.events.push(copyRecord({ ...event, sequence: ++this.recordSequence, at: Date.now() }))
     if (this.events.length > 256) {
       this.events.shift()
       this.state!.lostEvents += 1
@@ -282,7 +289,8 @@ export class BotAlertCaptureSession {
         cardCount: 1,
         window,
         runIds: card.event.runIds,
-        surface: card.event.surface
+        surface: card.event.surface,
+        visibility: card.event.visibility
       })
     }
   }

@@ -19,6 +19,40 @@ export const BotAlertCaptureParams = lazyZodSchema(() =>
   ])
 )
 
+const visibility = lazyZodSchema(() =>
+  z.strictObject({
+    document: z.enum(['visible', 'hidden', 'unknown']),
+    cssVisible: z.boolean(),
+    hasArea: z.boolean(),
+    inViewport: z.boolean(),
+    intersecting: z.boolean(),
+    trackedVisible: z.boolean().nullable(),
+    animating: z.boolean(),
+    cause: z.enum(['mount', 'intersection', 'attributes', 'document', 'animation', 'frame'])
+  })
+)
+const lifetime = lazyZodSchema(() =>
+  z.strictObject({
+    state: z.enum(['armed', 'paused', 'disabled', 'cancelled', 'fired']),
+    dueAt: z.number().int().min(0).optional(),
+    delayMs: z.number().int().min(0).optional()
+  })
+)
+
+export type BotAlertVisibility = z.infer<typeof visibility>
+export type BotAlertLifetime = z.infer<typeof lifetime>
+
+export function botAlertVisibilityProven(sample: BotAlertVisibility): boolean {
+  return (
+    sample.document === 'visible' &&
+    sample.cssVisible &&
+    sample.hasArea &&
+    sample.inViewport &&
+    sample.intersecting &&
+    sample.trackedVisible === true
+  )
+}
+
 export const BotAlertCapturePacket = lazyZodSchema(() =>
   z.strictObject({
     captureId: z.string().uuid(),
@@ -44,7 +78,10 @@ export const BotAlertCapturePacket = lazyZodSchema(() =>
         'visible-again',
         'hidden',
         'detached',
-        'unmounted'
+        'unmounted',
+        'sample',
+        'lifetime',
+        'dismiss-requested'
       ]),
       target: identifier(),
       surface: z.enum(['bot-card', 'orb-caption']),
@@ -54,7 +91,10 @@ export const BotAlertCapturePacket = lazyZodSchema(() =>
         .string()
         .regex(/^[a-z_]{1,64}$/)
         .optional(),
-      quiet: z.boolean().optional()
+      quiet: z.boolean().optional(),
+      visibility: visibility.optional(),
+      lifetime: lifetime.optional(),
+      dismissCause: z.enum(['timer', 'action']).optional()
     })
   })
 )
@@ -93,6 +133,9 @@ export type BotAlertCaptureRecord = {
   quiet?: boolean
   rendererAt?: number
   surface?: 'bot-card' | 'orb-caption'
+  visibility?: BotAlertVisibility
+  lifetime?: BotAlertLifetime
+  dismissCause?: 'timer' | 'action'
 }
 export type BotAlertCaptureSnapshot = {
   captureId: string

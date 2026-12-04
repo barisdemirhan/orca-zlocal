@@ -22,9 +22,12 @@ declare global {
   }
 }
 
-function CaptureJourney(): React.JSX.Element {
+function CaptureJourney({
+  held = true,
+  opening = false
+}: { held?: boolean; opening?: boolean } = {}): React.JSX.Element {
   useBotAlertCaptureBridge()
-  return <Journey />
+  return <Journey held={held} opening={opening} />
 }
 
 function unsupportedChannel(kind: 'missing' | 'incomplete') {
@@ -52,26 +55,48 @@ function unsupportedChannel(kind: 'missing' | 'incomplete') {
 export const missingBridge = unsupportedChannel('missing')
 export const incompleteBridge = unsupportedChannel('incomplete')
 
-export const nativeChannel = defineFixture({
-  width: 500,
-  store: { settings: createGlobalSettingsFixture({ agentHubBotAlertSound: false }) },
-  setup: () => {
-    clearAgentHubAlerts()
-    const transport = window.__fixtureBotAlertTransport
-    if (!transport) {
-      throw new Error('Native capture fixture needs the content-free test transport')
-    }
-    window.api.botAlertCapture = {
-      getControl: () => transport.getControl(),
-      sendEvent: (packet: unknown) => transport.record(packet),
-      acknowledge: (ack: Parameters<BotAlertCaptureApi['acknowledge']>[0]) => transport.ack(ack),
-      onControl: (listener: (control: BotAlertCaptureControl) => void) => {
-        window.__fixtureBotAlertControl = listener
-        return () => {
-          delete window.__fixtureBotAlertControl
-        }
+function nativeFixture(render: () => React.JSX.Element) {
+  return defineFixture({
+    width: 500,
+    store: { settings: createGlobalSettingsFixture({ agentHubBotAlertSound: false }) },
+    setup: () => {
+      clearAgentHubAlerts()
+      const transport = window.__fixtureBotAlertTransport
+      if (!transport) {
+        throw new Error('Native capture fixture needs the content-free test transport')
       }
-    } satisfies BotAlertCaptureApi
-  },
-  render: () => <CaptureJourney />
-})
+      window.api.botAlertCapture = {
+        getControl: () => transport.getControl(),
+        sendEvent: (packet: unknown) => transport.record(packet),
+        acknowledge: (ack: Parameters<BotAlertCaptureApi['acknowledge']>[0]) => transport.ack(ack),
+        onControl: (listener: (control: BotAlertCaptureControl) => void) => {
+          window.__fixtureBotAlertControl = listener
+          return () => {
+            delete window.__fixtureBotAlertControl
+          }
+        }
+      } satisfies BotAlertCaptureApi
+    },
+    render
+  })
+}
+export const nativeChannel = nativeFixture(() => <CaptureJourney />)
+export const visibilityVisible = nativeFixture(() => <CaptureJourney />)
+export const visibilityCovered = nativeFixture(() => (
+  <div className="relative">
+    <CaptureJourney />
+    <div className="absolute inset-0 z-10 bg-background" />
+  </div>
+))
+export const visibilityHidden = nativeFixture(() => (
+  <div className="invisible">
+    <CaptureJourney />
+  </div>
+))
+export const visibilityOutside = nativeFixture(() => (
+  <div className="fixed top-[110vh]">
+    <CaptureJourney />
+  </div>
+))
+export const visibilityOpening = nativeFixture(() => <CaptureJourney opening />)
+export const visibilityTimer = nativeFixture(() => <CaptureJourney held={false} />)

@@ -198,3 +198,102 @@ test('requires an explicit bounded paired scope, refuses overlap and fails close
   expect(h.read()).toMatchObject({ stopReason: 'window-closed', shownCards: 0 })
   expect(() => h.capture.start(scope)).toThrow('unavailable')
 })
+
+test('requires positive renderer evidence and counts repeat visibility once until unmounted', () => {
+  const h = harness({ ...visibleWindow, isVisible: false })
+  const visibility = {
+    document: 'visible',
+    cssVisible: true,
+    hasArea: true,
+    inViewport: true,
+    intersecting: true,
+    trackedVisible: true,
+    animating: false,
+    cause: 'intersection'
+  }
+  for (const negative of [
+    { document: 'hidden' },
+    { cssVisible: false },
+    { hasArea: false },
+    { inViewport: false },
+    { intersecting: false },
+    { trackedVisible: false },
+    { trackedVisible: null }
+  ]) {
+    h.event('visible', 'event-1', 'runs:done', { visibility: { ...visibility, ...negative } })
+    h.setWindow(visibleWindow)
+    expect(h.read().shownCards).toBe(0)
+  }
+  h.event('sample')
+  expect(h.read().shownCards).toBe(0)
+  h.event('visible', 'event-1', 'runs:done', { visibility })
+  h.event('visible', 'event-1', 'runs:done', { visibility })
+  h.event('sample', 'event-1', 'runs:done', {
+    visibility: { ...visibility, document: 'hidden', cause: 'document' }
+  })
+  h.setWindow(visibleWindow)
+  h.event('visible-again', 'event-1', 'runs:done', { visibility })
+  expect(h.read().shownCards).toBe(1)
+  expect(h.read().events.find((event) => event.phase === 'shown')?.visibility).toEqual(visibility)
+  const copy = h.read().events.find((event) => event.phase === 'shown')
+  if (!copy?.visibility) {
+    throw new Error('Missing renderer evidence')
+  }
+  copy.visibility.document = 'hidden'
+  expect(h.read().events.find((event) => event.phase === 'shown')?.visibility?.document).toBe(
+    'visible'
+  )
+  h.event('unmounted')
+  h.event('visible', 'event-1', 'runs:done', { visibility })
+  expect(h.read().shownCards).toBe(2)
+  expect(h.read()).toMatchObject({ lostEvents: 0, rejectedEvents: 0 })
+})
+
+test('accepts bounded timer evidence and rejects non-whitelisted visibility data', () => {
+  const h = harness()
+  h.event('lifetime', 'event-1', 'runs:done', {
+    lifetime: { state: 'armed', delayMs: 7000, dueAt: 8000 }
+  })
+  h.event('lifetime', 'event-1', 'runs:done', {
+    lifetime: { state: 'fired', delayMs: 7000, dueAt: 8000 }
+  })
+  h.event('dismiss-requested', 'event-1', 'runs:done', { dismissCause: 'timer' })
+  expect(
+    h
+      .read()
+      .events.filter((event) => event.lifetime)
+      .map((event) => event.lifetime)
+  ).toEqual([
+    { state: 'armed', delayMs: 7000, dueAt: 8000 },
+    { state: 'fired', delayMs: 7000, dueAt: 8000 }
+  ])
+  expect(h.read().events.at(-1)?.dismissCause).toBe('timer')
+  for (const extra of [
+    {
+      visibility: {
+        document: 'hidden',
+        cssVisible: true,
+        hasArea: true,
+        inViewport: true,
+        intersecting: true,
+        trackedVisible: true,
+        animating: false,
+        cause: 'intersection',
+        title: 'excluded'
+      }
+    },
+    { lifetime: { state: 'fired', body: 'excluded' } },
+    { x: 12, y: 34 },
+    { url: 'excluded' }
+  ]) {
+    h.event('sample', 'event-1', 'runs:done', extra)
+  }
+  expect(h.read()).toMatchObject({ rejectedEvents: 4, shownCards: 0 })
+  expect(JSON.stringify(h.read())).not.toContain('excluded')
+  const copy = h.capture.stop(h.initial.captureId).events.find((event) => event.lifetime)
+  if (!copy?.lifetime) {
+    throw new Error('Missing timer evidence')
+  }
+  copy.lifetime.state = 'cancelled'
+  expect(h.read().events.find((event) => event.lifetime)?.lifetime?.state).toBe('armed')
+})

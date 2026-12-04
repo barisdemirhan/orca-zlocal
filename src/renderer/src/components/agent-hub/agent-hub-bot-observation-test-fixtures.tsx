@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { stampBotHost } from '@/lib/bot-catalog-snapshot'
 import { fixtureCos } from '../../component-fixtures/fixture-bot-panel'
@@ -23,7 +23,30 @@ const bot = stampBotHost('runtime:fixture-host', {
 let instance = 0
 const no = (): void => {}
 
-export function Journey(): React.JSX.Element {
+function OpeningCard({ children }: { children: React.ReactNode }): React.JSX.Element {
+  const ref = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const card = ref.current?.firstElementChild
+    const animation = card?.animate(
+      [
+        { opacity: 0, offset: 0 },
+        { opacity: 0, offset: 0.8 },
+        { opacity: 1, offset: 1 }
+      ],
+      {
+        duration: 500,
+        fill: 'forwards'
+      }
+    )
+    return () => animation?.cancel()
+  }, [])
+  return <div ref={ref}>{children}</div>
+}
+
+export function Journey({
+  held = true,
+  opening = false
+}: { held?: boolean; opening?: boolean } = {}): React.JSX.Element {
   const [id] = useState(() => ++instance)
   const [number, setNumber] = useState(0)
   const [status, setStatus] = useState<BotRunRow['status']>('dispatched')
@@ -142,24 +165,27 @@ export function Journey(): React.JSX.Element {
         ))}
       </div>
       <div style={{ display: hidden ? 'none' : undefined }}>
-        {agentHubBotAlertBubbles(queue).map((group) => (
-          <AgentHubBotAlertCard
-            key={group.lead.id}
-            {...group}
-            arrival={1}
-            onDismiss={dismissAgentHubAlert}
-            reduceMotion={false}
-            answerKeys={false}
-            onOpenAlert={no}
-            held
-            presentationOf={() => ({
-              title: 'Synthetic approval',
-              targetTitle: 'Fixture',
-              target: null,
-              location: { group: null, project: 'Fixture', workspace: null }
-            })}
-          />
-        ))}
+        {agentHubBotAlertBubbles(queue).map((group) => {
+          const card = (
+            <AgentHubBotAlertCard
+              key={group.lead.bot.botKey}
+              {...group}
+              arrival={1}
+              onDismiss={dismissAgentHubAlert}
+              reduceMotion={opening}
+              answerKeys={false}
+              onOpenAlert={no}
+              held={held}
+              presentationOf={() => ({
+                title: 'Synthetic approval',
+                targetTitle: 'Fixture',
+                target: null,
+                location: { group: null, project: 'Fixture', workspace: null }
+              })}
+            />
+          )
+          return opening ? <OpeningCard key={group.lead.bot.botKey}>{card}</OpeningCard> : card
+        })}
       </div>
     </div>
   )

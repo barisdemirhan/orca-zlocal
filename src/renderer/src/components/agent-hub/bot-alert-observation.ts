@@ -1,7 +1,11 @@
 import type { Bot } from '../../../../shared/bot-types'
 import type { AgentHubAlert, AgentHubBotAlert } from './agent-hub-alerts'
 import type { OrbBotRunFacts, OrbBotRunObservation } from './agent-hub-orb-bot-bubble'
-import type { BotAlertRendererEvent } from '../../../../shared/diagnostics/bot-alert-capture'
+import type {
+  BotAlertRendererEvent,
+  BotAlertVisibility,
+  BotAlertLifetime
+} from '../../../../shared/diagnostics/bot-alert-capture'
 import {
   botAlertCaptureTarget,
   botAlertCaptureIdentity,
@@ -69,7 +73,9 @@ function record(event: Omit<Observation, 'sequence' | 'at'>): void {
           dropped,
           events: events.map((entry) => ({
             ...entry,
-            ...(entry.runIds ? { runIds: [...entry.runIds] } : {})
+            ...(entry.runIds ? { runIds: [...entry.runIds] } : {}),
+            ...(entry.visibility ? { visibility: { ...entry.visibility } } : {}),
+            ...(entry.lifetime ? { lifetime: { ...entry.lifetime } } : {})
           }))
         })
       })
@@ -133,9 +139,22 @@ export function observeBotAlert(
     | 'hidden'
     | 'detached'
     | 'unmounted'
+    | 'sample'
+    | 'lifetime'
+    | 'dismiss-requested',
+  detail?: {
+    visibility?: BotAlertVisibility
+    lifetime?: BotAlertLifetime
+    dismissCause?: 'timer' | 'action'
+  }
 ): void {
   const { subject, bot } = alert.bot
+  const bounded = botAlertCaptureTarget() === `${bot.hostId}:${bot.id}`
+  if (!bounded && (phase === 'sample' || phase === 'lifetime' || phase === 'dismiss-requested')) {
+    return
+  }
   record({
+    ...(bounded ? detail : {}),
     eventId: alert.id,
     ...(subject.type === 'runs'
       ? { runIds: subject.runs.map((run) => run.runId) }
