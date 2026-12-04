@@ -7,11 +7,11 @@ import type {
   AgentHubInboxModel
 } from './agent-hub-inbox-model'
 import { agentHubInboxSenderName } from './agent-hub-inbox-sender'
+import type { AgentHubInboxSide } from './agent-hub-inbox-groups'
 import {
-  nextAgentHubSideChoice,
-  readAgentHubPanelListState,
   updateAgentHubPanelListState,
-  useAgentHubPanelListState
+  useAgentHubPanelListState,
+  type AgentHubInboxMode
 } from './agent-hub-panel-list-state'
 import { useAgentHubHeldInbox } from './use-agent-hub-held-inbox'
 
@@ -50,22 +50,37 @@ function useAnsweredGhosts(model: AgentHubInboxModel): AgentHubAnsweredGhost[] {
   return ghosts
 }
 
+export type AgentHubInboxRow = { group: AgentHubInboxItemGroup; entry: AgentHubInboxItem }
+
+function rowsFor(
+  boxes: AgentHubInboxModel['boxes'],
+  side: AgentHubInboxSide,
+  mode: AgentHubInboxMode
+): AgentHubInboxRow[] {
+  return (boxes.find((box) => box.side === side)?.groups ?? []).flatMap((group) => {
+    const entries =
+      mode === 'needs-you'
+        ? group.asks
+        : mode === 'results'
+          ? [...group.fails, ...group.results]
+          : group.suggestions
+    return entries.map((entry) => ({ group, entry }))
+  })
+}
+
 export type AgentHubInboxView = {
-  boxes: AgentHubInboxModel['boxes']
+  side: AgentHubInboxSide
+  mode: AgentHubInboxMode
+  rows: AgentHubInboxRow[]
   selectedKey: string | null
-  isOpen: (key: string) => boolean
-  /** The question a sender shows as a card: the one picked, else its oldest; null when folded. */
-  activeAskId: (group: AgentHubInboxItemGroup) => string | null
-  activateAsk: (group: AgentHubInboxItemGroup, entryId: string, fold: boolean) => void
-  select: (key: string) => void
+  expandedKey: string | null
+  selectSide: (side: AgentHubInboxSide) => void
+  selectMode: (mode: AgentHubInboxMode) => void
   toggle: (key: string) => void
+  startQueue: () => void
   ghosts: AgentHubAnsweredGhost[]
-  /** Handles an Inbox key; true when it did. */
-  onKey: (event: React.KeyboardEvent) => boolean
-  /** The panel-level Inbox keys: 1-9 answer, then onKey; false lets the tab keys run. */
   onPanelKey: (event: React.KeyboardEvent) => boolean
   controlRef: React.RefObject<AgentHubCardControl | null>
-  /** The selected sender's thread, for the pop-out shortcut. */
   selectedThread: AgentPaneThread | null
 }
 
@@ -73,7 +88,6 @@ export function useAgentHubInboxView(
   model: AgentHubInboxModel,
   rootRef: React.RefObject<HTMLElement | null>,
   actions: {
-    /** An entry id (or a pane key) whose sender starts selected. */
     initialEntryId?: string | null
     onLater: (entry: AgentHubInboxItem) => void
     onMarkRead: (entries: AgentHubInboxItem[]) => void
@@ -83,161 +97,195 @@ export function useAgentHubInboxView(
 ): AgentHubInboxView {
   const listState = useAgentHubPanelListState()
   const held = useAgentHubHeldInbox(model, rootRef)
-  const [selectedKey, setSelectedKey] = useState<string | null>(() => {
-    const wanted = actions.initialEntryId
+  const initialEntryId = useRef(actions.initialEntryId ?? null)
+  useEffect(() => {
+    initialEntryId.current = actions.initialEntryId ?? null
+  }, [actions.initialEntryId])
+  const side = model.botsActive ? (listState.side ?? model.boxes[0]?.side ?? 'bots') : 'agents'
+  const mode = listState.inboxModes[side]
+  const [selectedKey, setSelectedKey] = useState<string | null>(null)
+  const [expandedKey, setExpandedKey] = useState<string | null>(null)
+  const [answering, setAnswering] = useState(false)
+  const controlRef = useRef<AgentHubCardControl>(null)
+  const ghosts = useAnsweredGhosts(model)
+  const rows = useMemo(() => rowsFor(held, side, mode), [held, mode, side])
+  const selected = rows.find(({ entry }) => entry.id === selectedKey)?.entry ?? null
+  const expanded = rows.some(({ entry }) => entry.id === expandedKey) ? expandedKey : null
+
+  useEffect(() => {
+    const wanted = initialEntryId.current
     if (!wanted) {
-      return null
+      return
     }
     for (const box of model.boxes) {
       for (const group of box.groups) {
-        const all = [...group.asks, ...group.fails, ...group.results]
-        if (all.some((entry) => entry.id === wanted || entry.id === `thread:${wanted}`)) {
-          return group.key
+        const entry = group.asks.find((ask) => ask.id === wanted || ask.id === `thread:${wanted}`)
+        if (entry) {
+          initialEntryId.current = null
+          updateAgentHubPanelListState({
+            side: box.side,
+            inboxModes: { ...listState.inboxModes, [box.side]: 'needs-you' }
+          })
+          setSelectedKey(entry.id)
+          setExpandedKey(entry.id)
+          return
         }
       }
     }
-    return null
-  })
-  const controlRef = useRef<AgentHubCardControl>(null)
-  const openedEntry = useRef(actions.initialEntryId ?? null)
-  useEffect(() => {
-    const wanted = openedEntry.current
-    openedEntry.current = null
-    const group = model.boxes
-      .flatMap((box) => box.groups)
-      .find((candidate) =>
-        candidate.asks.some((ask) => ask.id === wanted || ask.id === `thread:${wanted}`)
-      )
-    const ask = group?.asks.find((entry) => entry.id === wanted || entry.id === `thread:${wanted}`)
-    if (group && ask) {
-      updateAgentHubPanelListState({
-        activeAsks: new Map(readAgentHubPanelListState().activeAsks).set(group.key, ask.id)
-      })
-    }
-  }, [model])
-  const ghosts = useAnsweredGhosts(model)
-  const boxes = useMemo(
-    () => held.filter((box) => listState.side === 'both' || listState.side === box.side),
-    [held, listState.side]
-  )
-  const navKeys = boxes.flatMap((box) =>
-    listState.foldedBoxes.has(box.side) ? [] : box.groups.map((group) => group.key)
-  )
-  const groupOf = (key: string | null) =>
-    boxes.flatMap((box) => box.groups).find((group) => group.key === key) ?? null
-  // Why bound to the key: a new row sorting in must not move the selection to another sender.
-  const activeKey = selectedKey !== null && navKeys.includes(selectedKey) ? selectedKey : null
-  // Why open by default: the questions show without opening the sender.
-  const isOpen = (key: string): boolean => listState.openGroups.get(key) ?? true
-  const activeAskOf = (group: AgentHubInboxItemGroup | null): AgentHubInboxItem | null => {
-    if (!group) {
-      return null
-    }
-    const picked = listState.activeAsks.get(group.key)
-    if (picked === '') {
-      return null
-    }
-    return group.asks.find((ask) => ask.id === picked) ?? group.asks[0] ?? null
-  }
-  const setOpen = (key: string, open: boolean): void =>
-    updateAgentHubPanelListState({ openGroups: new Map(listState.openGroups).set(key, open) })
+  }, [listState.inboxModes, model.boxes])
 
+  useEffect(() => {
+    if (answering && expanded === null) {
+      const next = rows[0]?.entry.id ?? null
+      setSelectedKey(next)
+      setExpandedKey(next)
+      if (!next) {
+        setAnswering(false)
+      }
+    }
+  }, [answering, expanded, rows])
+
+  useEffect(() => {
+    if (selected) {
+      rootRef.current
+        ?.querySelector('[data-agent-hub-inbox-row][data-selected="true"]')
+        ?.scrollIntoView?.({ block: 'nearest' })
+    }
+  }, [rootRef, selected])
+
+  const clearSelection = (): void => {
+    setAnswering(false)
+    setExpandedKey(null)
+    setSelectedKey(null)
+  }
+  const selectSide = (next: AgentHubInboxSide): void => {
+    if (side !== next) {
+      updateAgentHubPanelListState({ side: next })
+      clearSelection()
+    }
+  }
+  const selectMode = (next: AgentHubInboxMode): void => {
+    if (mode !== next) {
+      updateAgentHubPanelListState({ inboxModes: { ...listState.inboxModes, [side]: next } })
+      clearSelection()
+    }
+  }
+  const toggle = (key: string): void => {
+    setAnswering(false)
+    setSelectedKey(key)
+    setExpandedKey((open) => (open === key ? null : key))
+  }
+  const startQueue = (): void => {
+    const next = rows[0]?.entry.id
+    if (mode === 'needs-you' && next) {
+      setSelectedKey(next)
+      setExpandedKey(next)
+      setAnswering(true)
+    }
+  }
   const onKey = (event: React.KeyboardEvent): boolean => {
-    if (event.metaKey || event.ctrlKey) {
+    if (event.metaKey || event.ctrlKey || event.defaultPrevented) {
       return false
     }
-    const group = groupOf(activeKey)
     switch (event.key) {
       case 'ArrowDown':
       case 'ArrowUp': {
+        if (rows.length === 0) {
+          return false
+        }
+        const at = rows.findIndex(({ entry }) => entry.id === selectedKey)
         const delta = event.key === 'ArrowDown' ? 1 : -1
-        const at = activeKey === null ? -1 : navKeys.indexOf(activeKey)
-        const next =
-          at < 0
-            ? delta > 0
-              ? 0
-              : navKeys.length - 1
-            : Math.max(0, Math.min(navKeys.length - 1, at + delta))
-        setSelectedKey(navKeys[next] ?? null)
+        const next = at === -1 ? (delta > 0 ? 0 : rows.length - 1) : at + delta
+        const key = rows[Math.min(Math.max(next, 0), rows.length - 1)].entry.id
+        setAnswering(false)
+        setExpandedKey(null)
+        setSelectedKey(key)
+        rootRef.current?.focus()
         return true
       }
       case 'ArrowRight':
       case 'ArrowLeft':
-        if (activeKey === null) {
+        if (!selected) {
           return false
         }
-        setOpen(activeKey, event.key === 'ArrowRight')
+        setAnswering(false)
+        setExpandedKey(event.key === 'ArrowRight' ? selected.id : null)
         return true
       case 'b':
       case 'B':
-        updateAgentHubPanelListState({
-          side: nextAgentHubSideChoice(listState.side, model.botsActive)
-        })
-        return true
-      case 'l':
-      case 'L': {
-        const ask = activeAskOf(group)
-        if (ask) {
-          actions.onLater(ask)
+        if (model.botsActive) {
+          selectSide(side === 'bots' ? 'agents' : 'bots')
         }
-        return ask !== null
-      }
+        return model.botsActive
+      case 'l':
+      case 'L':
+        if (selected?.kind === 'ask') {
+          actions.onLater(selected)
+          return true
+        }
+        return false
       case 'e':
       case 'E':
-        if (group && group.results.length + group.fails.length > 0) {
-          actions.onMarkRead([...group.fails, ...group.results])
+        if (selected?.kind === 'result' || selected?.kind === 'fail') {
+          actions.onMarkRead([selected])
           return true
         }
         return false
       case '/':
         actions.onSearch()
         return true
-      case 'Enter': {
-        const entry = activeAskOf(group) ?? group?.fails[0] ?? group?.results[0]
-        if (entry) {
-          actions.onOpenEntry(entry, event.altKey)
-          return true
+      case 'Enter':
+        if (!selected) {
+          return false
         }
-        return false
-      }
+        if (event.altKey) {
+          actions.onOpenEntry(selected, true)
+        } else {
+          toggle(selected.id)
+        }
+        return true
       default:
         return false
     }
   }
 
   return {
-    boxes,
-    selectedKey: activeKey,
-    isOpen,
-    activeAskId: (group) => activeAskOf(group)?.id ?? null,
-    activateAsk: (group, entryId, fold) =>
-      updateAgentHubPanelListState({
-        activeAsks: new Map(listState.activeAsks).set(group.key, fold ? '' : entryId)
-      }),
-    select: setSelectedKey,
-    toggle: (key) => setOpen(key, !isOpen(key)),
+    side,
+    mode,
+    rows,
+    selectedKey: selected?.id ?? null,
+    expandedKey: expanded,
+    selectSide,
+    selectMode,
+    toggle,
+    startQueue,
     ghosts,
-    onKey,
     onPanelKey: (event) => {
       const target = event.target instanceof HTMLElement ? event.target : null
       const onButton =
         target !== null && target !== event.currentTarget && target.closest('button') !== null
-      if (/^[1-9]$/.test(event.key) && !event.altKey && !event.metaKey && !event.ctrlKey) {
+      if (
+        expanded &&
+        /^[1-9]$/.test(event.key) &&
+        !event.altKey &&
+        !event.metaKey &&
+        !event.ctrlKey
+      ) {
         if (controlRef.current?.chooseOption(Number(event.key) - 1)) {
           event.preventDefault()
+          return true
         }
-        return true
       }
-      if (!(event.key === 'Enter' && onButton) && onKey(event)) {
+      if (!(event.key === 'Enter' && onButton && !event.altKey) && onKey(event)) {
         event.preventDefault()
         return true
       }
       return false
     },
     controlRef,
-    selectedThread: (() => {
-      const payload = activeAskOf(groupOf(activeKey))?.payload
-      return payload?.type === 'thread' ? payload.thread : null
-    })()
+    selectedThread:
+      selected?.payload.type === 'thread' || selected?.payload.type === 'finished'
+        ? selected.payload.thread
+        : null
   }
 }

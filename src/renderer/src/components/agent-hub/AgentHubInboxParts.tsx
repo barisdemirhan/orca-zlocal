@@ -1,9 +1,6 @@
-import { SquareTerminal } from 'lucide-react'
-import { AgentIcon } from '@/components/agent/icons/AgentIcon'
 import { formatShortTimeAgo } from '../../../../shared/time-format/short-time-ago'
 import { cn } from '@/lib/class-names'
 import { BotAvatar } from '../bots/BotAvatar'
-import { agentTypeToIconAgent } from '../../../../shared/agent-status/presentation/agent-type-icon-agent'
 import type { AgentType } from '../../../../shared/agent-status/contracts/agent-status-types'
 import type { Bot } from '../../../../shared/bot-types'
 import { HubAvatar } from './AgentHubStateMarks'
@@ -54,25 +51,6 @@ export function AgentHubInboxFace({
   )
 }
 
-/** The 18 px round faces in a section header. */
-export function AgentHubInboxMiniFace({
-  bot,
-  agentType
-}: {
-  bot: Bot | null
-  agentType: AgentType | null
-}): React.JSX.Element {
-  if (bot) {
-    return <BotAvatar bot={bot} className="size-4.5 rounded-full text-[9px] ring-2 ring-popover" />
-  }
-  const agent = agentTypeToIconAgent(agentType)
-  return (
-    <span className="grid size-4.5 place-items-center rounded-full bg-muted text-muted-foreground ring-2 ring-popover">
-      {agent ? <AgentIcon agent={agent} size={10} /> : <SquareTerminal className="size-2.5" />}
-    </span>
-  )
-}
-
 export function AgentHubInboxTime({
   since,
   now,
@@ -89,24 +67,5 @@ export function AgentHubInboxTime({
     <span className={cn('shrink-0 font-mono text-[11px] text-muted-foreground', className)}>
       {formatShortTimeAgo(since, now)}
     </span>
-  )
-}
-
-export function AgentHubInboxLink({
-  children,
-  onClick
-}: {
-  children: React.ReactNode
-  onClick: () => void
-}): React.JSX.Element {
-  return (
-    <button
-      type="button"
-      tabIndex={-1}
-      onClick={onClick}
-      className="text-xs font-medium text-muted-foreground hover:text-foreground"
-    >
-      {children}
-    </button>
   )
 }

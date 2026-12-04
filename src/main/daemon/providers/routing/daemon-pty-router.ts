@@ -19,9 +19,9 @@ import type {
   DaemonPtyRouterExitEvent
 } from '../../protocol/daemon-pty-router-events'
 import { DaemonSessionOwnerResolver } from './daemon-session-owner-resolution'
-import type { DaemonIdleRetirementResult } from '../adapter/daemon-pty-runtime-state'
 import { DaemonRouterRetirement } from './daemon-router-retirement'
 import { routeDaemonSpawn } from './daemon-router-spawn'
+import { attachOrHold } from './daemon-router-newer-daemon-hold'
 import { retireExitedLegacyAdapter, type ExitedLegacyVerdict } from './daemon-router-exited-legacy'
 import { DaemonDrainedLegacyRetirement } from './daemon-router-drained-legacy'
 import type { WriteSettlement } from '../../../../shared/terminal/pty/lifecycle/pty-write-settlement'
@@ -95,6 +95,7 @@ export class DaemonPtyRouter implements IPtyProvider {
     try {
       if (opts.attachOnly && opts.sessionId) {
         this.drainedLegacy.dropAlreadyRetired()
+        return await attachOrHold(opts, opts.sessionId, this.ownerResolver, this.current)
       }
       return await routeDaemonSpawn({
         opts,
@@ -111,9 +112,8 @@ export class DaemonPtyRouter implements IPtyProvider {
     }
   }
 
-  requestIdleRetirement(): Promise<DaemonIdleRetirementResult> {
-    return this.retirement.requestIdleRetirement()
-  }
+  requestIdleRetirement: DaemonRouterRetirement['requestIdleRetirement'] = (...args) =>
+    this.retirement.requestIdleRetirement(...args)
 
   releaseIdleRetirementFence(): void {
     this.retirement.releaseFence()

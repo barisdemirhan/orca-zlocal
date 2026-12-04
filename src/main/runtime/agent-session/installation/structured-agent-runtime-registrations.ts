@@ -132,6 +132,7 @@ function createClaudeAdapter(
   const resolveAccountHome = deps.resolveAgentAccountHome
   return createStructuredClaudeRuntimeAdapter({
     store,
+    ...(deps.bindClaudeRateLimits ? { bindAccountRateLimits: deps.bindClaudeRateLimits } : {}),
     namingInputs: claudeNamingInvocation(
       structuredAgentLaunchSources(context),
       () => deps.resolveLaunchArgs('claude'),
@@ -185,6 +186,7 @@ function createAcpAdapter(
     const part = acpStructuredLaunchPart(spec, {
       savedSession,
       ...deps.acpLaunchCommand,
+      resolveLaunchArgs: () => deps.resolveLaunchArgs(spec.agent),
       dataDirectory: deps.stateDirectory,
       logger: deps.logger
     })

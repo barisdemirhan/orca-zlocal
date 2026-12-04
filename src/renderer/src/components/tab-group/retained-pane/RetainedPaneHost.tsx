@@ -38,6 +38,8 @@ type RetainedPaneHostProps = {
   unanchored?: boolean
   restoreFocusOnMove?: boolean
   destination?: HTMLElement | null
+  /** Called with the host each time it turns visible, including when it mounts visible. */
+  onShown?: (host: HTMLElement) => void
   children: React.ReactNode
   'data-terminal-overlay-tab-id'?: string
   'data-structured-agent-session-overlay-tab-id'?: string
@@ -54,6 +56,7 @@ export function RetainedPaneHost({
   unanchored = false,
   restoreFocusOnMove = false,
   destination = null,
+  onShown,
   children,
   ...identity
 }: RetainedPaneHostProps): React.JSX.Element {
@@ -200,6 +203,11 @@ export function RetainedPaneHost({
               },
     [anchorName, isVisible, measuredFallbackRect, measureWhileHidden, unanchored, visibleOpacity]
   )
+  useLayoutEffect(() => {
+    if (isVisible && overlayRef.current) {
+      onShown?.(overlayRef.current)
+    }
+  }, [isVisible, onShown])
   const focusGroup = useCallback(() => {
     if (!destination && groupId !== undefined && onFocusOwningGroup) {
       onFocusOwningGroup(groupId)

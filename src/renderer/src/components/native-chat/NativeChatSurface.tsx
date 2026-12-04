@@ -1,3 +1,6 @@
+import { NativeChatHostFindContext } from './viewport/find/native-chat-host-find'
+import { useStructuredNativeChatHostFind } from './viewport/find/use-structured-native-chat-host-find'
+import type { NativeChatStructuredViewProps } from './native-chat-view-types'
 import type { ReactNode } from 'react'
 import { cn } from '@/lib/class-names'
 import { LinkActionPopover } from '@/components/link-actions/LinkActionPopover'
@@ -78,4 +81,21 @@ export function NativeChatSurfaceFindBar({
   return surface.find.isOpen ? (
     <NativeChatFindBar find={surface.find} isVisible={isVisible} />
   ) : null
+}
+
+export function NativeChatStructuredFindBar({
+  surface,
+  pane,
+  controller
+}: {
+  surface: Parameters<typeof NativeChatSurfaceFindBar>[0]['surface']
+  pane: Pick<NativeChatStructuredViewProps, 'target' | 'sessionId' | 'isVisible'>
+  controller: Parameters<typeof useStructuredNativeChatHostFind>[2]
+}): React.JSX.Element {
+  const find = useStructuredNativeChatHostFind(pane.target, pane.sessionId, controller)
+  return (
+    <NativeChatHostFindContext value={find}>
+      <NativeChatSurfaceFindBar key={pane.sessionId} surface={surface} isVisible={pane.isVisible} />
+    </NativeChatHostFindContext>
+  )
 }

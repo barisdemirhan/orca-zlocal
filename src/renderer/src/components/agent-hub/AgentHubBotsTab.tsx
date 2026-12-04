@@ -63,6 +63,8 @@ function BotsLoading(): React.JSX.Element {
   )
 }
 
+const NO_SLEEPING_FILTER: ReadonlySet<string> = new Set()
+
 /** The Bots tab: every bot in sidebar order with its chats folded under it, then its groups. */
 export function AgentHubBotsTab({ onClose }: { onClose: () => void }): React.JSX.Element {
   const active = useAgentHubBotsActive()
@@ -76,7 +78,7 @@ export function AgentHubBotsTab({ onClose }: { onClose: () => void }): React.JSX
   )
   const savedHomes = useMemo(() => saved.map((entry) => entry.home), [saved])
   const savedHomeWorkers = useBotHomeWorkers(savedHomes)
-  const entries = useBotSidebarArrangement(saved, savedHomeWorkers)
+  const entries = useBotSidebarArrangement(saved, savedHomeWorkers, NO_SLEEPING_FILTER)
   const needsList = useAgentHubBotNeedsList()
   const { botsExpanded: expanded, botsQuery: query } = useAgentHubPanelListState()
   const [page, setPage] = useState<OpenPage | null>(() => {

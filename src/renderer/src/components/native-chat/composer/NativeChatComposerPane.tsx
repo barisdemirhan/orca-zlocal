@@ -1,5 +1,5 @@
 import { usePublishAgentHubMirrorSettings } from '../../agent-hub/use-publish-agent-hub-mirror-chat'
-import { AgentHubOrbOrWorkspaceFooter } from '../../agent-hub/AgentHubOrbComposerFooter'
+import { agentHubComposerFooter } from '../../agent-hub/AgentHubOrbComposerFooter'
 import { useNativeChatComposerEditSession } from '../queue/editing/use-native-chat-composer-edit-session'
 import { useNativeChatComposerNotice } from './controls/use-native-chat-composer-notice'
 import { useNativeChatMobileHoldNotice } from '../host-access/use-native-chat-mobile-hold-notice'
@@ -14,7 +14,6 @@ import { useNativeChatLaunchDraftAdoption } from '../drafts/use-native-chat-laun
 import { useNativeChatComposerMentions } from '../native-chat-composer-room'
 import { useNativeChatRoomSend } from '../native-chat-room-send'
 import { NativeChatComposerRoomProvider } from '../NativeChatComposerRoomProvider'
-import { NativeChatComposerDetails } from './controls/NativeChatComposerDetails'
 import { NativeChatComposerField } from './editor/NativeChatComposerField'
 import { useNativeChatComposerAttachments } from '../attachments/chips/use-native-chat-composer-attachments'
 import { nativeChatComposerSendState } from './submit/native-chat-composer-send-state'
@@ -361,12 +360,6 @@ export const NativeChatComposerPane = forwardRef<
     flushPendingAttachments: attachments.flushPendingAttachments
   })
 
-  const workspaceFooter =
-    editSession || launchPrompt ? undefined : (
-      <AgentHubOrbOrWorkspaceFooter tabId={terminalTabId}>
-        <NativeChatComposerDetails {...workspace} />
-      </AgentHubOrbOrWorkspaceFooter>
-    )
   return (
     <div ref={root} data-native-chat-composer-scope={draftScopeKey}>
       <NativeChatComposerRoomProvider mentions={mentions}>
@@ -413,9 +406,10 @@ export const NativeChatComposerPane = forwardRef<
           sessionOptionsSnapshot={sessionOptions.snapshot}
           contextUsage={contextUsageSummary}
           sessionOptionsPickerRequest={structuredTransport?.optionPickerRequest ?? null}
+          harnessSwitch={structuredTransport?.harnessSwitch ?? null}
           agent={agent}
           launchPrompt={launchPrompt}
-          workspaceFooter={workspaceFooter}
+          workspaceFooter={agentHubComposerFooter(workspace, !editSession && !launchPrompt)}
           {...fieldOverrides}
         />
       </NativeChatComposerRoomProvider>

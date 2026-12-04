@@ -1,4 +1,5 @@
 import { GIT_REVERT_CONFLICT_CLIENT_CAPABILITY } from '../../git/commands/git-commit-action'
+import { ACCOUNT_USAGE_UPDATES_CLIENT_CAPABILITY } from '../../agent-usage/rate-limits/rate-limit-usage-updates'
 import { GIT_GRAPH_TAB_CAPABILITY } from '../../source-control/runtime/git-graph-capabilities'
 import { STRUCTURED_AGENT_SESSION_RENDERER_CLIENT_CAPABILITIES } from '../../agent-session/capabilities/structured-agent-session-renderer-client-capabilities'
 import { TERMINAL_IMAGE_VIEWER_CAPABILITY } from '../../terminal/images/terminal-image-viewer-capability'
@@ -9,6 +10,7 @@ import {
   STRUCTURED_CHAT_PROMPT_TELEMETRY_CLIENT_CAPABILITY
 } from '../../agent-session/requests/structured-chat-dispatch-telemetry'
 import { NATIVE_REMOTE_RUNTIME_CLIENT_CAPABILITIES } from './protocol-version'
+import { LEGACY_JOURNAL_RETIREMENT_CLIENT_CAPABILITY } from './legacy-journal-retirement-relay'
 import { GOOGLE_SETUP_CARDS_CLIENT_CAPABILITY } from '../../google/google-connect-types'
 import {
   AGENT_STATUS_RESTORED_UNCONFIRMED_RUNTIME_CAPABILITY,
@@ -29,10 +31,12 @@ import { AGENT_SESSION_CODEX_VOICE_RUNTIME_CAPABILITY } from '../../agent-sessio
 export const ELECTRON_REMOTE_RUNTIME_CLIENT_CAPABILITIES = [
   AGENT_SESSION_CODEX_VOICE_RUNTIME_CAPABILITY,
   // Agent Hub adds its capability on the live connection only while its renderer consumer is subscribed.
+  ACCOUNT_USAGE_UPDATES_CLIENT_CAPABILITY,
   GIT_GRAPH_TAB_CAPABILITY,
   GIT_REVERT_CONFLICT_CLIENT_CAPABILITY,
   STRUCTURED_CHAT_START_TELEMETRY_CLIENT_CAPABILITY,
   STRUCTURED_CHAT_PROMPT_TELEMETRY_CLIENT_CAPABILITY,
+  LEGACY_JOURNAL_RETIREMENT_CLIENT_CAPABILITY,
   ...NATIVE_REMOTE_RUNTIME_CLIENT_CAPABILITIES,
   TERMINAL_IMAGE_VIEWER_CAPABILITY,
   // The renderer remounts a pane whose terminal the host replaced (watchHostRebindAfterExit).

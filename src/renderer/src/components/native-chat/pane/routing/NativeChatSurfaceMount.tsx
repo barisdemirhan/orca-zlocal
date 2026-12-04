@@ -1,5 +1,6 @@
+import { takePendingChatPaneFlash } from '@/components/terminal-pane/input/focus/focused-pane-rim-flash'
 import { AgentHubOrbSessionOperationGuard } from '../../../agent-hub/AgentHubOrbOperationOverlay'
-import { Activity, memo, Suspense, useMemo } from 'react'
+import { Activity, memo, Suspense, useCallback, useMemo } from 'react'
 import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
 import { useAppStore } from '@/store'
 import { useWindowBackdropActive } from '@/app-shell/appearance/window-backdrop'
@@ -66,6 +67,10 @@ export const NativeChatSurfaceMount = memo(function NativeChatSurfaceMount({
     [tab.id, tab.worktreeId, owner, tab.entityId]
   )
   const backdropActive = useWindowBackdropActive()
+  const takeChatPaneFlash = useCallback(
+    (pane: HTMLElement) => takePendingChatPaneFlash(tab.id, pane),
+    [tab.id]
+  )
   if (!target) {
     return null
   }
@@ -79,6 +84,7 @@ export const NativeChatSurfaceMount = memo(function NativeChatSurfaceMount({
       onFocusOwningGroup={onFocusOwningGroup}
       retainContent
       destination={destination}
+      onShown={takeChatPaneFlash}
     >
       <NativeChatViewTabContext value={viewTab}>
         <NativeChatPaneLifetime conversationKey={viewTab.conversation} isVisible={effectsConnected}>

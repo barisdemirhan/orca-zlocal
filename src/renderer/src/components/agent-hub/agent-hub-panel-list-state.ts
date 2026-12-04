@@ -1,19 +1,14 @@
 import { useSyncExternalStore } from 'react'
 import type { Bot } from '../../../../shared/bot-types'
-import type { AgentHubInboxSort } from './agent-hub-inbox-groups'
+import type { AgentHubInboxSide, AgentHubInboxSort } from './agent-hub-inbox-groups'
 import type { AgentHubStateFilter } from './agent-hub-state-filter'
 import type { AgentHubWindowFilter } from './agent-hub-window-filter'
 
-export type AgentHubInboxSideChoice = 'both' | 'bots' | 'agents'
+export type AgentHubInboxMode = 'needs-you' | 'results' | 'suggestions'
 
 export type AgentHubPanelListState = {
-  side: AgentHubInboxSideChoice
-  /** Boxes folded shut; a box is its side's name. */
-  foldedBoxes: ReadonlySet<string>
-  /** A sender row opened or closed by hand; absent follows the selection. */
-  openGroups: ReadonlyMap<string, boolean>
-  /** The ask each sender has open; absent means its oldest. */
-  activeAsks: ReadonlyMap<string, string>
+  side: AgentHubInboxSide | null
+  inboxModes: Readonly<Record<AgentHubInboxSide, AgentHubInboxMode>>
   /** Session-only Inbox sorting: the senders' order and the asks' order within a sender. */
   sortOrder: AgentHubInboxSort
   sortWithin: AgentHubInboxSort
@@ -38,10 +33,8 @@ export type AgentHubPanelListState = {
 }
 
 const INITIAL: AgentHubPanelListState = {
-  side: 'both',
-  foldedBoxes: new Set(),
-  openGroups: new Map(),
-  activeAsks: new Map(),
+  side: null,
+  inboxModes: { bots: 'needs-you', agents: 'needs-you' },
   sortOrder: 'longest',
   sortWithin: 'longest',
   query: '',
@@ -85,20 +78,4 @@ export function resetAgentHubPanelListState(): void {
 
 export function useAgentHubPanelListState(): AgentHubPanelListState {
   return useSyncExternalStore(subscribe, readAgentHubPanelListState, readAgentHubPanelListState)
-}
-
-export function nextAgentHubSideChoice(
-  current: AgentHubInboxSideChoice,
-  botsActive: boolean
-): AgentHubInboxSideChoice {
-  const order: AgentHubInboxSideChoice[] = botsActive ? ['bots', 'agents', 'both'] : ['both']
-  return order[(order.indexOf(current) + 1) % order.length] ?? 'both'
-}
-
-/** Pressing a badge shows its side alone; pressing the shown side again shows both. */
-export function pressAgentHubSide(
-  current: AgentHubInboxSideChoice,
-  pressed: 'bots' | 'agents'
-): AgentHubInboxSideChoice {
-  return current === pressed ? 'both' : pressed
 }

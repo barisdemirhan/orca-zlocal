@@ -29,12 +29,8 @@ import { unrefTimer } from './orca-runtime-terminal-worker-restart-resume'
 import { getRuntimeDesktopSurface } from './runtime-desktop-surface'
 import type { AgentStatusStoreView } from '../sidebar-inputs/workspace-facts/workspace-activity-facts-producer'
 import { subscribeHookStatusTitles } from '../terminal/layout/hook-status-title-subscription'
-import {
-  resolveTerminalWorkerDispatch,
-  TerminalWorkerTurnStops
-} from '../orchestration/workers/turn-stops/terminal-worker-turn-stops'
-import { TerminalWorkerApprovalHolds } from '../orchestration/workers/approvals/terminal-worker-approval-holds'
-import { readClaudeToolRecord } from '../orchestration/workers/approvals/claude-tool-result-close'
+import { TerminalWorkerTurnStops } from '../orchestration/workers/turn-stops/terminal-worker-turn-stops'
+import { createRuntimeTerminalWorkerApprovals } from '../orchestration/workers/approvals/terminal-worker-approvals'
 import type { WorkerTerminalResourceRow } from '../orchestration/terminal-authority/release/worker-terminal-ownership'
 import { resolveStructuredWorkerIdentity } from '../orchestration/terminal-authority/structured-sessions/structured-worker-authority'
 import {
@@ -82,28 +78,15 @@ export abstract class OrcaRuntimeWithAgentTransitions extends OrcaRuntimeWithAge
     getHandle: (paneKey: string) => this.getTerminalHandleForPaneKey(paneKey),
     getProcessIncarnation: (handle: string) => this.getTerminalProcessIncarnation(handle)
   }
-  /** Claude terminal workers' waiting PermissionRequest hooks, answerable by their coordinator. */
-  readonly terminalWorkerApprovals = new TerminalWorkerApprovalHolds({
-    ...this.workerTurnStopReportDeps,
-    resolveWorker: (paneKey) => {
-      const resolved = resolveTerminalWorkerDispatch(this.terminalWorkerResolution, paneKey)
-      // A remote attachment's coordinator answers at its Run home, which cannot reach this hook yet.
-      return resolved?.target.kind === 'local'
-        ? { db: resolved.db, handle: resolved.handle, dispatch: resolved.target.dispatch }
-        : null
-    },
-    canAnswerPane: (paneKey) => {
-      const pty = this.getPtyRecordForPaneKey(paneKey)
-      // Windows hooks print `{}` before they post; WSL and SSH relays answer for Claude.
-      return process.platform !== 'win32' && pty !== null && pty.connectionId === null && !pty.isWsl
-    },
-    processIncarnation: (handle) => this.getTerminalProcessIncarnation(handle),
-    readToolRecord: (call) => readClaudeToolRecord(call.transcriptPath, call.toolUseId),
-    readScreen: (paneKey) => {
-      const ptyId = this.getPtyRecordForPaneKey(paneKey)?.ptyId
-      return ptyId ? (this.readCaughtUpRuledScreen(ptyId)?.lines ?? null) : null
-    },
-    now: Date.now,
+  /** Terminal workers' waiting permission prompts, answerable by their coordinator. */
+  readonly terminalWorkerApprovals = createRuntimeTerminalWorkerApprovals({
+    workerTurnStopReportDeps: this.workerTurnStopReportDeps,
+    terminalWorkerResolution: this.terminalWorkerResolution,
+    getPtyRecordForPaneKey: (paneKey) => this.getPtyRecordForPaneKey(paneKey),
+    readCaughtUpRuledScreen: (ptyId) => this.readCaughtUpRuledScreen(ptyId),
+    readAgentType: (paneKey) => this.agentTransitions.latestRow(paneKey)?.agentType,
+    isPaneWorking: (paneKey) => this.agentTransitions.phaseOf(paneKey) === 'working',
+    sendTerminal: (handle, action, options) => this.sendTerminal(handle, action, options),
     setTimer: unrefTimer
   })
   // The execution host observes its own panes, so local, SSH and paired-server workers are all seen.
@@ -249,6 +232,9 @@ export abstract class OrcaRuntimeWithAgentTransitions extends OrcaRuntimeWithAge
         }
         return botId ? { botIds: [botId], kinds: ['workers'] } : null
       }
+    )
+    this.agentTransitions.subscribe((change) =>
+      this.terminalWorkerApprovals.observePaneChange(change)
     )
     this.agentTransitions.subscribe((change) => this.terminalWorkerTurnStops.observe(change))
     this.agentTransitions.subscribe((change) => this.workerAutoReleaseActivity.observePane(change))

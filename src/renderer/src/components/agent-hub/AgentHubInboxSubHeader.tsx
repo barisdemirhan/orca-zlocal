@@ -1,6 +1,5 @@
 import { ArrowUpDown, ListChecks } from 'lucide-react'
 import { translate } from '@/i18n/i18n'
-import { useAppStore } from '@/store'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -10,13 +9,15 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
-import { openAgentHubAnswerQueue } from './agent-hub-answer-queue-store'
+import { AgentHubInboxSideSwitch } from './AgentHubInboxSideSwitch'
+import type { AgentHubInboxModel } from './agent-hub-inbox-model'
+import type { AgentHubInboxView } from './use-agent-hub-inbox-view'
 import type { AgentHubInboxSort } from './agent-hub-inbox-groups'
 import {
   updateAgentHubPanelListState,
   useAgentHubPanelListState
 } from './agent-hub-panel-list-state'
-import { useAgentHubSurfaceSetting } from './use-agent-hub-surface-setting'
+import type { AgentHubInboxMode } from './agent-hub-panel-list-state'
 
 function SubButton({
   children,
@@ -69,89 +70,94 @@ function SortGroup({
 
 /** Under the tabs on the Inbox: box order, the answer queue, mark all read and sorting. */
 export function AgentHubInboxSubHeader({
-  botsActive,
-  waiting,
+  model,
+  view,
   finishedKeys,
   onMarkRead
 }: {
-  botsActive: boolean
-  waiting: number
+  model: AgentHubInboxModel
+  view: AgentHubInboxView
   finishedKeys: string[]
   onMarkRead: (paneKeys: string[]) => void
 }): React.JSX.Element {
-  const order = useAgentHubSurfaceSetting('agentHubInboxOrder')
-  const updateSettings = useAppStore((state) => state.updateSettings)
-  const { side, sortOrder, sortWithin } = useAgentHubPanelListState()
-  const sideLabel =
-    side === 'bots'
-      ? translate('agentHub.inbox.botsOnly', 'Bots only')
-      : translate('agentHub.inbox.agentsOnly', 'Agents only')
+  const { sortOrder, sortWithin } = useAgentHubPanelListState()
+  const modes: { value: AgentHubInboxMode; label: string }[] = [
+    { value: 'needs-you', label: translate('agentHub.inbox.needsYou', 'Needs you') },
+    { value: 'results', label: translate('agentHub.inbox.resultsTab', 'Results') }
+  ]
+  if (view.side === 'bots') {
+    modes.push({
+      value: 'suggestions',
+      label: translate('agentHub.inbox.suggestionsTab', 'Suggestions')
+    })
+  }
   return (
     <div
       data-agent-hub-inbox-subheader
-      className="@container flex shrink-0 flex-wrap items-center gap-x-1 px-3.5 pb-1.5 text-xs text-muted-foreground"
+      className="@container px-3.5 pb-1.5 text-xs text-muted-foreground"
     >
-      {botsActive && side === 'both' ? (
-        <SubButton
-          onClick={() =>
-            void updateSettings({
-              agentHubInboxOrder: order === 'bots-first' ? 'agents-first' : 'bots-first'
-            })
-          }
+      {model.botsActive ? (
+        <AgentHubInboxSideSwitch
+          side={view.side}
+          botAsks={model.counts.botAsks}
+          agentAsks={model.counts.agentAsks}
+          onChoice={view.selectSide}
+        />
+      ) : null}
+      <div className="flex flex-wrap items-center gap-x-1 pt-1">
+        <div
+          className="flex gap-0.5"
+          role="group"
+          aria-label={translate('agentHub.inbox.view', 'Inbox view')}
         >
-          {order === 'bots-first'
-            ? translate('agentHub.inbox.botsFirst', 'Bots first')
-            : translate('agentHub.inbox.agentsFirst', 'Agents first')}
-        </SubButton>
-      ) : null}
-      {botsActive && side !== 'both' ? (
-        <span className="flex items-center gap-1.5 px-1.5">
-          {sideLabel}
-          <button
-            type="button"
-            tabIndex={-1}
-            onClick={() => updateAgentHubPanelListState({ side: 'both' })}
-            className="font-medium text-foreground hover:underline"
-          >
-            {translate('agentHub.inbox.showAll', 'Show all')}
-          </button>
-        </span>
-      ) : null}
-      {waiting > 0 ? (
-        <SubButton onClick={openAgentHubAnswerQueue}>
-          <ListChecks aria-hidden className="size-3.5" />
-          {translate('agentHub.inbox.answerQueue', 'Answer queue')}
-        </SubButton>
-      ) : null}
-      <span className="flex-1" />
-      {finishedKeys.length > 0 ? (
-        <SubButton onClick={() => onMarkRead(finishedKeys)}>
-          {translate('agentHub.inbox.markAllRead', 'Mark all read')}
-        </SubButton>
-      ) : null}
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <SubButton label={translate('agentHub.inbox.sort.label', 'Sort')}>
-            <ArrowUpDown aria-hidden className="size-3.5" />
-            <span className="@max-[420px]:hidden">
-              {translate('agentHub.inbox.sort.label', 'Sort')}
-            </span>
+          {modes.map(({ value, label }) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={view.mode === value}
+              onClick={() => view.selectMode(value)}
+              className="rounded-md px-1.5 py-1 hover:text-foreground aria-pressed:bg-muted aria-pressed:text-foreground"
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <span className="flex-1" />
+        {view.mode === 'needs-you' && view.rows.length > 0 ? (
+          <SubButton onClick={view.startQueue}>
+            <ListChecks aria-hidden className="size-3.5" />
+            {translate('agentHub.inbox.answerQueue', 'Answer queue')}
           </SubButton>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <SortGroup
-            label={translate('agentHub.inbox.sort.order', 'Order')}
-            value={sortOrder}
-            onChange={(value) => updateAgentHubPanelListState({ sortOrder: value })}
-          />
-          <DropdownMenuSeparator />
-          <SortGroup
-            label={translate('agentHub.inbox.sort.within', 'Within')}
-            value={sortWithin}
-            onChange={(value) => updateAgentHubPanelListState({ sortWithin: value })}
-          />
-        </DropdownMenuContent>
-      </DropdownMenu>
+        ) : null}
+        {view.mode === 'results' && finishedKeys.length > 0 ? (
+          <SubButton onClick={() => onMarkRead(finishedKeys)}>
+            {translate('agentHub.inbox.markAllRead', 'Mark all read')}
+          </SubButton>
+        ) : null}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <SubButton label={translate('agentHub.inbox.sort.label', 'Sort')}>
+              <ArrowUpDown aria-hidden className="size-3.5" />
+              <span className="@max-[420px]:hidden">
+                {translate('agentHub.inbox.sort.label', 'Sort')}
+              </span>
+            </SubButton>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <SortGroup
+              label={translate('agentHub.inbox.sort.order', 'Order')}
+              value={sortOrder}
+              onChange={(value) => updateAgentHubPanelListState({ sortOrder: value })}
+            />
+            <DropdownMenuSeparator />
+            <SortGroup
+              label={translate('agentHub.inbox.sort.within', 'Within')}
+              value={sortWithin}
+              onChange={(value) => updateAgentHubPanelListState({ sortWithin: value })}
+            />
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
     </div>
   )
 }

@@ -1,16 +1,11 @@
 import { X } from 'lucide-react'
 import { translate } from '@/i18n/i18n'
-import { AgentHubInboxSideSwitch } from './AgentHubInboxSideSwitch'
 import { AgentHubSettingsButton } from './AgentHubSettingsButton'
 import { HubNestedCount } from './AgentHubSectionHeader'
 import { AgentHubShortcutsButton } from './AgentHubShortcutsDialog'
 import { AgentHubTabSwitcher } from './AgentHubTabSwitcher'
 import type { AgentHubInboxModel } from './agent-hub-inbox-model'
 import type { AgentHubTab } from './agent-hub-keys'
-import {
-  updateAgentHubPanelListState,
-  type AgentHubInboxSideChoice
-} from './agent-hub-panel-list-state'
 
 export function AgentHubPanelHeader({
   tab,
@@ -18,7 +13,6 @@ export function AgentHubPanelHeader({
   counts,
   nestedWorking,
   inbox,
-  side,
   onTab,
   onClose
 }: {
@@ -27,7 +21,6 @@ export function AgentHubPanelHeader({
   counts: Record<AgentHubTab, number>
   nestedWorking: number
   inbox: AgentHubInboxModel
-  side: AgentHubInboxSideChoice
   onTab: (tab: AgentHubTab) => void
   onClose: () => void
 }): React.JSX.Element {
@@ -49,15 +42,6 @@ export function AgentHubPanelHeader({
           )
         }}
       />
-      {tab === 'inbox' ? (
-        <AgentHubInboxSideSwitch
-          choice={side}
-          botsActive={inbox.botsActive}
-          botAsks={inbox.counts.botAsks}
-          agentAsks={inbox.counts.agentAsks}
-          onChoice={(next) => updateAgentHubPanelListState({ side: next })}
-        />
-      ) : null}
       <AgentHubShortcutsButton />
       <AgentHubSettingsButton onOpened={onClose} />
       <button

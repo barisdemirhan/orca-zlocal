@@ -37,7 +37,8 @@ export function buildRemoteSettingsSections(
     isWebClient,
     isDev,
     optInOnlyExperiments,
-    agentHubEnabled
+    agentHubEnabled,
+    accountSelfDeleteAvailable = false
   }: SettingsNavigationBuildOptions,
   runtimeEnvironmentsSearchEntry: SettingsNavSection['searchEntries'][number],
   t: Translate = translate
@@ -108,7 +109,9 @@ export function buildRemoteSettingsSections(
               'Low-level compatibility settings for troubleshooting.'
             ),
             icon: Wrench,
-            searchEntries: getAdvancedPaneSearchEntries(),
+            searchEntries: getAdvancedPaneSearchEntries({
+              includeDeleteAccount: accountSelfDeleteAvailable
+            }),
             group: 'advanced'
           }
         ]

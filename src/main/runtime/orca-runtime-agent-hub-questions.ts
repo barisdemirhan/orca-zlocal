@@ -1,9 +1,9 @@
 import { agentHookServer } from '../agent-hooks/server/agent-hook-server'
 import { AgentHubQuestions } from './agent-hub/agent-hub-questions'
-import { OrcaRuntimeWithRelayHostNotices } from './construction/orca-runtime-relay-host-notices'
+import { OrcaRuntimeWithClosedTabReopen } from './session-tabs/reopen/closed-tab-reopen-runtime'
 
 /** Agent Hub's pane questions read the transition detector, so they sit right above it. */
-export abstract class OrcaRuntimeWithAgentHubQuestions extends OrcaRuntimeWithRelayHostNotices {
+export abstract class OrcaRuntimeWithAgentHubQuestions extends OrcaRuntimeWithClosedTabReopen {
   readonly agentHubQuestions = new AgentHubQuestions({
     readHookRow: (paneKey) => this.agentTransitions.latestRow(paneKey),
     panesNeedingYou: () => this.agentTransitions.panesNeedingYou(),

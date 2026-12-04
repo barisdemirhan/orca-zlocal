@@ -24,7 +24,11 @@ const classicSettings: GlobalSettings = {
   ...getDefaultSettings('/home/test'),
   experimentalNewWorktreeCardStyle: false
 }
-const newSettings: GlobalSettings = { ...classicSettings, experimentalNewWorktreeCardStyle: true }
+const newSettings: GlobalSettings = {
+  ...classicSettings,
+  experimentalNewWorktreeCardStyle: true,
+  experimentalWorktreeCardV2: true
+}
 
 function Note(): React.JSX.Element {
   return (
@@ -42,7 +46,7 @@ async function renderNote(save: Save) {
   useAppStore.setState({
     settings: classicSettings,
     worktreeCardsIntroNoticeSeen: true,
-    worktreeCardsIntroChoice: 'new',
+    worktreeCardsIntroChoice: 'v2',
     worktreeCardsIntroKeptHintOpen: false,
     updateSettingsOrThrow: save
   })
@@ -85,7 +89,7 @@ afterEach(() => {
 it('focuses the checked tile once placed when nothing else had focus', async () => {
   await renderNote(savingNew())
 
-  expect(document.activeElement).toBe(screen.getByRole('radio', { name: 'New' }))
+  expect(document.activeElement).toBe(screen.getByRole('radio', { name: 'Minimal' }))
 })
 
 it('closes on Escape from a footer button, stays on Classic unsaved and keeps focus off body', async () => {
@@ -110,7 +114,7 @@ it('leaves Escape pressed outside the note to the page', async () => {
   const escape = fireEvent.keyDown(outside, { key: 'Escape' })
 
   expect(escape).toBe(true)
-  expect(useAppStore.getState().worktreeCardsIntroChoice).toBe('new')
+  expect(useAppStore.getState().worktreeCardsIntroChoice).toBe('v2')
 })
 
 it('closes without saving when Classic is picked and confirmed with Use classic', async () => {
@@ -119,7 +123,7 @@ it('closes without saving when Classic is picked and confirmed with Use classic'
 
   fireEvent.click(screen.getByRole('radio', { name: 'Classic' }))
   expect(useAppStore.getState().worktreeCardsIntroChoice).toBe('classic')
-  fireEvent.click(screen.getByRole('button', { name: 'Use classic' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Keep Classic' }))
 
   expect(useAppStore.getState().worktreeCardsIntroChoice).toBeNull()
   expect(save).not.toHaveBeenCalled()
@@ -130,10 +134,13 @@ it('saves the new cards on Keep new, closes and points to where to switch back',
   await renderNote(save)
 
   await act(async () => {
-    fireEvent.click(screen.getByRole('button', { name: 'Keep new' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Keep Minimal' }))
   })
 
-  expect(save).toHaveBeenCalledWith({ experimentalNewWorktreeCardStyle: true })
+  expect(save).toHaveBeenCalledWith({
+    experimentalNewWorktreeCardStyle: true,
+    experimentalWorktreeCardV2: true
+  })
   expect(useAppStore.getState().settings?.experimentalNewWorktreeCardStyle).toBe(true)
   expect(screen.queryByRole('radiogroup', { name: 'Card style' })).not.toBeInTheDocument()
   expect(useAppStore.getState().worktreeCardsIntroKeptHintOpen).toBe(true)
@@ -143,7 +150,7 @@ it('hands focus to the card list when the opener can no longer take it', async (
   const opener = render(<button type="button">Opener</button>).getByRole('button')
   act(() => opener.focus())
   await renderNote(savingNew())
-  const newTile = screen.getByRole('radio', { name: 'New' })
+  const newTile = screen.getByRole('radio', { name: 'Minimal' })
   act(() => newTile.focus())
   opener.setAttribute('disabled', '')
 
@@ -156,11 +163,11 @@ it('stays open on New and unlocks when saving Keep new fails', async () => {
   const pending = gate()
   await renderNote(savingNew(pending.wait))
 
-  fireEvent.click(screen.getByRole('button', { name: 'Keep new' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Keep Minimal' }))
   await act(async () => pending.fail())
 
   expect(toast.error).toHaveBeenCalled()
-  expect(screen.getByRole('radio', { name: 'New' })).toHaveAttribute('aria-checked', 'true')
+  expect(screen.getByRole('radio', { name: 'Minimal' })).toHaveAttribute('aria-checked', 'true')
   expect(screen.getByRole('radio', { name: 'Classic' })).toBeEnabled()
   expect(useAppStore.getState().worktreeCardsIntroKeptHintOpen).toBe(false)
   expect(keptEvents()).toEqual([])

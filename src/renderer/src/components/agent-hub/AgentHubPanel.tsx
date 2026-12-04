@@ -249,7 +249,7 @@ export function AgentHubPanel({
   }
 
   const counts: Record<AgentHubTab, number> = {
-    inbox: inbox.counts.inbox + lists.finished.length,
+    inbox: inbox.counts.inbox,
     running: lists.working.length,
     agents: terminalList.agentCount,
     all: terminalCount,
@@ -269,22 +269,27 @@ export function AgentHubPanel({
         counts={counts}
         nestedWorking={lists.nestedWorking}
         inbox={inbox}
-        side={listState.side}
         onTab={switchTab}
         onClose={onClose}
       />
       {tab === 'inbox' ? (
         <AgentHubInboxSubHeader
-          botsActive={inbox.botsActive}
-          waiting={inbox.counts.inbox}
-          finishedKeys={finishedAgentHubPaneKeys(inbox)}
+          model={inbox}
+          view={inboxView}
+          finishedKeys={finishedAgentHubPaneKeys(inbox, inboxView.side)}
           onMarkRead={onMarkRead}
         />
       ) : null}
       <div
         // Why keyed: each tab fades in fresh instead of swapping content in place.
         key={tab}
-        role="listbox"
+        role={tab === 'inbox' && inbox.botsActive ? 'tabpanel' : 'listbox'}
+        id={tab === 'inbox' && inbox.botsActive ? 'agent-hub-inbox-source-panel' : undefined}
+        aria-labelledby={
+          tab === 'inbox' && inbox.botsActive
+            ? `agent-hub-inbox-source-tab-${inboxView.side}`
+            : undefined
+        }
         data-tab={tab}
         className="min-h-0 flex-1 animate-in overflow-y-auto px-2.5 pb-2.5 duration-150 scrollbar-sleek fade-in-0 data-[tab=bots]:flex data-[tab=bots]:flex-col"
       >
@@ -292,7 +297,6 @@ export function AgentHubPanel({
           <AgentHubInboxList
             model={inbox}
             view={inboxView}
-            workingCount={lists.working.length}
             context={{
               now,
               popoutKeys,

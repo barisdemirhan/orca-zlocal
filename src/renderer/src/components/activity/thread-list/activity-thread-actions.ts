@@ -77,7 +77,13 @@ export function activateWorkspacePaneTarget(
   ) {
     return
   }
-  if (activateStructuredAgentSessionTab({ worktreeId: target.worktree.id, tabId: target.tabId })) {
+  if (
+    activateStructuredAgentSessionTab({
+      worktreeId: target.worktree.id,
+      tabId: target.tabId,
+      flashPane: true
+    })
+  ) {
     if (isFloatingTerminal) {
       revealFloatingWorkspacePanel(useAppStore.getState())
     }

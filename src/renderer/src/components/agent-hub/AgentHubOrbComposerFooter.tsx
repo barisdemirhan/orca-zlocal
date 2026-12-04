@@ -1,3 +1,5 @@
+import type { ComponentProps } from 'react'
+import { NativeChatComposerDetails } from '../native-chat/composer/controls/NativeChatComposerDetails'
 import { useContext } from 'react'
 import { AudioLines, Server } from 'lucide-react'
 import { translate } from '@/i18n/i18n'
@@ -109,7 +111,7 @@ function AgentHubMirroredBotFooter({
 }
 
 /** The Orb window says which of the bot's chats this is, a bot chat in a mirror says it too; every other chat keeps its own footer. */
-export function AgentHubOrbOrWorkspaceFooter({
+function AgentHubOrbOrWorkspaceFooter({
   tabId,
   children
 }: {
@@ -122,4 +124,15 @@ export function AgentHubOrbOrWorkspaceFooter({
   ) : (
     <AgentHubMirroredBotFooter tabId={tabId}>{children}</AgentHubMirroredBotFooter>
   )
+}
+
+export function agentHubComposerFooter(
+  workspace: ComponentProps<typeof NativeChatComposerDetails>,
+  shown: boolean
+): React.JSX.Element | undefined {
+  return shown ? (
+    <AgentHubOrbOrWorkspaceFooter tabId={workspace.terminalTabId}>
+      <NativeChatComposerDetails {...workspace} />
+    </AgentHubOrbOrWorkspaceFooter>
+  ) : undefined
 }

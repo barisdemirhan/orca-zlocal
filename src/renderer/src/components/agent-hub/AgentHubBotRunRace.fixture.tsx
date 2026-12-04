@@ -1,4 +1,4 @@
-import { structuredAgentSessionTurnAssistantMessage } from '../../../../shared/agent-session/requests/structured-agent-session-latest-request'
+import { structuredAgentSessionTurnReply } from '../../../../shared/agent-session/requests/structured-agent-session-turn-reply'
 import type { Worktree } from '../../../../shared/worktree/types'
 import { createAutomationOutputSnapshotBuffer } from '../../../../shared/automations/automation-output-snapshot-buffer'
 import { useMemo, useState } from 'react'
@@ -123,7 +123,7 @@ function RaceJourney({ options }: { options: Partial<AutomationTurnFixture> }): 
   const activity = useMemo(() => {
     const output = createAutomationOutputSnapshotBuffer()
     const resultItems = automationTurnJournal({ ...options, runId: `race-run-${id}` })
-    const resultText = structuredAgentSessionTurnAssistantMessage(resultItems, 'fixture-turn-1')
+    const resultText = structuredAgentSessionTurnReply(resultItems, 'fixture-turn-1').prose
     output.append(resultText)
     const row: BotRunRow = {
       kind: 'run',

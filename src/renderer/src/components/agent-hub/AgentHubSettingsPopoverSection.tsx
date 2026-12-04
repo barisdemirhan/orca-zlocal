@@ -127,12 +127,12 @@ export function AgentHubSettingsPopoverSection({
       {botsEnabled ? (
         <SurfaceChoiceRow
           settingKey="agentHubInboxOrder"
-          label={translate('agentHub.settings.inboxOrder', 'Inbox order')}
+          label={translate('agentHub.settings.inboxDefault', 'Default inbox')}
           options={[
-            { value: 'bots-first', label: translate('agentHub.settings.botsFirst', 'Bots first') },
+            { value: 'bots-first', label: translate('agentHub.inbox.side.bots', 'Bots') },
             {
               value: 'agents-first',
-              label: translate('agentHub.settings.agentsFirst', 'Agents first')
+              label: translate('agentHub.inbox.side.agents', 'Agents')
             }
           ]}
           updateSettings={updateSettings}

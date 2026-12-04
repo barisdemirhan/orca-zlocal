@@ -38,7 +38,7 @@ export function AgentHubBotSideChatRow({
       <span className="min-w-0 flex-1 truncate text-xs text-agent-question-text">
         {agentHubBotAskLine(item)}
       </span>
-      <span className="hidden items-center gap-0.5 group-hover/side:flex">
+      <span className="flex shrink-0 items-center gap-0.5">
         <HubRowAction
           label={translate('agentHub.inbox.menu.later', 'Later')}
           onClick={() => context.onLater(entry)}
@@ -51,6 +51,7 @@ export function AgentHubBotSideChatRow({
             onClick={openMirror}
           >
             <PictureInPicture2 className="size-3.5" />
+            {translate('agentHub.inbox.menu.openChat', 'Open chat')}
           </HubRowAction>
         ) : null}
       </span>

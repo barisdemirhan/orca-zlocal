@@ -61,8 +61,14 @@ function thread(id: string, agent: string, text: string): never {
     paneTitle: text,
     responsePreview: '',
     agentType: agent,
-    repo: { displayName: 'orca' },
-    worktree: { hostId: 'local', displayName: 'agent-hub', path: '/tmp/agent-hub' },
+    repo: { id: 'orca', displayName: 'orca' },
+    tab: { id, entityId: id },
+    worktree: {
+      id: '/tmp/agent-hub',
+      hostId: 'local',
+      displayName: 'agent-hub',
+      path: '/tmp/agent-hub'
+    },
     state: 'waiting',
     paneEntry: { state: 'waiting', lastAssistantMessage: text, prompt: text }
   } as never
@@ -191,17 +197,34 @@ function modelOf(boxes: AgentHubInboxItemGroup[][], hidden = 0): AgentHubInboxMo
   } as AgentHubInboxModel
 }
 
-function viewOf(model: AgentHubInboxModel, selectedKey: string | null): AgentHubInboxView {
+function viewOf(
+  model: AgentHubInboxModel,
+  selectedKey: string | null,
+  showResults: boolean
+): AgentHubInboxView {
+  const groupForSelection = model.boxes
+    .flatMap((box) => box.groups)
+    .find((group) => group.key.endsWith(`:${selectedKey}`) || group.key === selectedKey)
+  const side = groupForSelection?.side ?? 'bots'
+  const groups = model.boxes.find((box) => box.side === side)?.groups ?? []
+  const rows = groups.flatMap((group) =>
+    (showResults ? [...group.fails, ...group.results] : group.asks).map((entry) => ({
+      group,
+      entry
+    }))
+  )
+  const selected = rows.find(({ group }) => group === groupForSelection)?.entry.id ?? null
   return {
-    boxes: model.boxes,
-    selectedKey,
-    isOpen: () => true,
-    activeAskId: () => null,
-    activateAsk: no,
-    select: no,
+    side,
+    mode: showResults ? 'results' : 'needs-you',
+    rows,
+    selectedKey: selected,
+    expandedKey: selected,
+    selectSide: no,
+    selectMode: no,
     toggle: no,
+    startQueue: no,
     ghosts: [],
-    onKey: () => false,
     onPanelKey: () => false,
     controlRef: { current: null },
     selectedThread: null
@@ -222,17 +245,13 @@ const context: AgentHubInboxEntryContext = {
   onOpenBotSettings: no
 }
 
-function render(boxes: AgentHubInboxItemGroup[][], selected: string | null) {
+function render(boxes: AgentHubInboxItemGroup[][], selected: string | null, showResults = false) {
   const model = modelOf(boxes)
+  const view = viewOf(model, selected, showResults)
   return (
     <div className="bg-popover p-2.5">
-      <AgentHubInboxSubHeader botsActive waiting={6} finishedKeys={['d1']} onMarkRead={no} />
-      <AgentHubInboxList
-        model={model}
-        view={viewOf(model, selected)}
-        context={context}
-        workingCount={3}
-      />
+      <AgentHubInboxSubHeader model={model} view={view} finishedKeys={['d1']} onMarkRead={no} />
+      <AgentHubInboxList model={model} view={view} context={context} />
     </div>
   )
 }
@@ -261,7 +280,7 @@ export const resultsSelected = defineFixture({
   width: 560,
   store,
   setup,
-  render: () => render(BUSY, 'codex')
+  render: () => render(BUSY, 'codex', true)
 })
 const PLAIN_SIDE_ASK: AgentHubInboxItem = (() => {
   const base = botAsk('Scotty', 'p1', 'Ship tonight, or clean the migration first?', 840, {
