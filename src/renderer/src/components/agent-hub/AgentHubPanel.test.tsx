@@ -5,6 +5,7 @@ import { mirrorWindowIdFor } from './agent-hub-mirror-test-fixtures'
 // @vitest-environment happy-dom
 
 import { act, createRef } from 'react'
+import { getByRole } from '@testing-library/react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
@@ -142,14 +143,21 @@ function press(target: Element | null, key: string, init: KeyboardEventInit = {}
   })
 }
 
+function showInboxResults(): void {
+  act(() => getByRole(container, 'button', { name: 'Results' }).click())
+}
+
 describe('AgentHubPanel keyboard', () => {
-  it('opens the selected finished agent with Enter and pops it out with Alt+Enter', () => {
+  it('expands the selected result with Enter and pops its terminal out with Alt+Enter', () => {
     const { handlers, panel } = renderPanel()
+    showInboxResults()
 
     press(panel.current, 'ArrowDown')
     press(panel.current, 'Enter')
-    expect(handlers.onJump).toHaveBeenCalledTimes(1)
-    expect(handlers.onJump.mock.calls[0]?.[0].thread.paneKey).toBe(PANE_KEY_3)
+    expect(
+      container.querySelector('[data-agent-hub-results] [aria-expanded="true"]')
+    ).not.toBeNull()
+    expect(handlers.onJump).not.toHaveBeenCalled()
 
     press(panel.current, 'Enter', { altKey: true })
     expect(handlers.onPopout.mock.calls[0]?.[0].thread.paneKey).toBe(PANE_KEY_3)
@@ -182,12 +190,10 @@ describe('AgentHubPanel keyboard', () => {
     ).toEqual([PANE_KEY])
   })
 
-  it('marks every finished agent read at once', () => {
+  it('marks the finished agents read from Inbox Results', () => {
     const { handlers } = renderPanel()
-    const button = [...container.querySelectorAll('button')].find(
-      (candidate) => candidate.textContent === 'Mark all read'
-    )
-    act(() => button?.dispatchEvent(new MouseEvent('click', { bubbles: true })))
+    showInboxResults()
+    act(() => getByRole(container, 'button', { name: 'Mark all read' }).click())
 
     expect(handlers.onMarkRead).toHaveBeenCalledWith([PANE_KEY_3, PANE_KEY_2])
   })

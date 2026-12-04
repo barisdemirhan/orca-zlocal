@@ -1,16 +1,13 @@
-import type { TerminalInputKind } from '../../../../shared/terminal/input/terminal-input-kind'
+import type { RuntimeTerminalWriteOptions } from './runtime-terminal-writer'
 import { readOrbOperations } from '../../agent-hub/agent-hub-orb-operations'
 
 export function protectOrbTerminalWriteOptions<
-  T extends {
-    inputKind: TerminalInputKind
-    beforeWrite?: (ptyId: string) => void | Promise<void>
-  }
+  T extends Pick<RuntimeTerminalWriteOptions, 'inputKind' | 'beforeWrite'>
 >(runtime: object, handle: string, options: T) {
   const beforeWrite = options.beforeWrite
   return {
     ...options,
-    beforeWrite: async (ptyId: string) => {
+    beforeWrite: async (ptyId: string, data?: string) => {
       if (options.inputKind !== 'query-reply') {
         readOrbOperations(runtime)?.assertWritable({
           kind: 'terminal',
@@ -18,7 +15,7 @@ export function protectOrbTerminalWriteOptions<
           terminalHandle: handle
         })
       }
-      await beforeWrite?.(ptyId)
+      await beforeWrite?.(ptyId, data)
     }
   }
 }

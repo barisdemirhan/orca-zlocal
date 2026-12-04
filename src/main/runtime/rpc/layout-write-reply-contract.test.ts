@@ -410,6 +410,7 @@ const NOT_LAYOUT_WRITES = new Set([
   'terminal.recoverPane',
   'terminal.stop',
   'terminal.stopExact',
+  'terminal.suspension',
   'terminal.send',
   'terminal.ackOutput',
   'terminal.openInputSession',
@@ -425,6 +426,7 @@ const NOT_LAYOUT_WRITES = new Set([
   'agentSession.accountUsage',
   'agentSession.acknowledgeAttention',
   'agentSession.agents',
+  'agentSession.appendVoiceText',
   'agentSession.approveAutoReviewDenial',
   'agentSession.backgroundCommand',
   'agentSession.cancel',
@@ -469,10 +471,13 @@ const NOT_LAYOUT_WRITES = new Set([
   'agentSession.sendRecorded',
   'agentSession.setOption',
   'agentSession.skipAsyncQuestions',
+  'agentSession.startVoice',
+  'agentSession.stopVoice',
   'agentSession.switchProvider',
   'agentSession.threadGoal',
   'agentSession.toolCaller',
-  'agentSession.unsubscribe'
+  'agentSession.unsubscribe',
+  'agentSession.voiceCapability'
 ])
 
 describe('RPC methods on the layout surfaces', () => {
