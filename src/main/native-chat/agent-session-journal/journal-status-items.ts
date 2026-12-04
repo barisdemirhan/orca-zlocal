@@ -5,15 +5,27 @@ export type JournalStatusItem = { item: AgentJournalRenderItem; position: Journa
 export type JournalStatusItemSelection =
   | { kind: 'boundary'; raw?: true }
   | { kind: 'clear' }
+  | { kind: 'next-execution-turn'; after: JournalStatusPosition }
   | {
       kind: 'turns'
       root?: true
       floor?: number
       before?: number
+      beforePosition?: JournalStatusPosition
+      maxRows?: number
       first?: true
       direction?: 'asc' | 'desc'
     }
-  | { kind: 'users'; floor?: number; unknown?: true }
+  /** Newest first, or oldest first from `after`; fromPerson leaves out another agent's messages. */
+  | {
+      kind: 'users'
+      floor?: number
+      unknown?: true
+      fromPerson?: true
+      after?: JournalStatusPosition
+      before?: JournalStatusPosition
+      maxRows?: number
+    }
   | { kind: 'assistant-prose'; floor?: number; turnItemId?: string }
   | { kind: 'async-question-candidates'; floor?: number }
   | { kind: 'async-question-history'; floor: number }
@@ -21,7 +33,10 @@ export type JournalStatusItemSelection =
   | { kind: 'prompt' }
   | { kind: 'pending-prompts'; floor?: number }
   | { kind: 'scoped-statuses'; turnItemId: string; floor?: number }
-  | { kind: 'tools'; after: JournalStatusPosition; running?: true }
+  | ({ kind: 'tools'; after: JournalStatusPosition } & (
+      | { running?: true; turnItemId?: never; before?: never }
+      | { running?: never; turnItemId: string; before?: JournalStatusPosition }
+    ))
 
 export function compareJournalStatusPositions(a: JournalStatusPosition, b: JournalStatusPosition) {
   return a.sequence - b.sequence || a.sequenceIndex - b.sequenceIndex || a.ordinal - b.ordinal
