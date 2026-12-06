@@ -130,6 +130,7 @@ export function TerminalLegacyTerminalPanes({
                 return (
                   <RetainedPaneHost
                     key={tab.id}
+                    worktreeId={workspace.id}
                     groupId={undefined}
                     unanchored
                     retainContent

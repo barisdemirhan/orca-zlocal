@@ -44,7 +44,7 @@ export const STRUCTURED_AGENT_SESSION_VOICE_METHODS = [
     handler: async (params, ctx) => {
       requireVoiceClient(ctx)
       const host = await requireInstalledStructuredHost(ctx, params.envelope.sessionId)
-      return host.voice.appendText(voiceCaller(ctx), params)
+      return host.mutations.voice.appendText(voiceCaller(ctx), params)
     }
   }),
   defineMethod({
@@ -62,9 +62,9 @@ export const STRUCTURED_AGENT_SESSION_VOICE_METHODS = [
         }
       }
       requireVoiceClient(ctx)
-      return (await requireInstalledStructuredHost(ctx, params.sessionId)).voice.capability(
-        params.sessionId
-      )
+      return (
+        await requireInstalledStructuredHost(ctx, params.sessionId)
+      ).mutations.voice.capability(params.sessionId)
     }
   }),
   defineMethod({
@@ -75,7 +75,7 @@ export const STRUCTURED_AGENT_SESSION_VOICE_METHODS = [
     handler: async (params, ctx) => {
       requireVoiceClient(ctx)
       const host = await requireInstalledStructuredHost(ctx, params.envelope.sessionId)
-      return host.voice.start(voiceCaller(ctx), params)
+      return host.mutations.voice.start(voiceCaller(ctx), params)
     }
   }),
   defineMethod({
@@ -85,7 +85,7 @@ export const STRUCTURED_AGENT_SESSION_VOICE_METHODS = [
     params: StopVoiceParams,
     handler: async (params, ctx) => {
       requireVoiceClient(ctx)
-      return requireStructuredCleanupHost(ctx).voice.stop(voiceCaller(ctx), params)
+      return requireStructuredCleanupHost(ctx).mutations.voice.stop(voiceCaller(ctx), params)
     }
   }),
   defineStreamingMethod({
@@ -102,7 +102,7 @@ export const STRUCTURED_AGENT_SESSION_VOICE_METHODS = [
       if (stream.isClosed()) {
         return
       }
-      dispose = host.voice.subscribe({
+      dispose = host.mutations.voice.subscribe({
         ...params,
         id,
         ...voiceCaller(ctx),

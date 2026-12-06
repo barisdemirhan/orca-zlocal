@@ -30,6 +30,7 @@ function PreviewEntry({
   )
   return (
     <RetainedPaneHost
+      worktreeId={target.worktree.id}
       groupId={undefined}
       isVisible={active && visible}
       retainContent

@@ -116,7 +116,7 @@ function createCodexAdapter(context: StructuredAgentAdapterContext): StructuredA
     logger: deps.logger,
     onEvent: (event) => {
       if (event.type === 'voice') {
-        host()?.voice.publish(event)
+        host()?.mutations.voice.publish(event)
         return
       }
       // Every exit, expected or not: the host ends that child's record.
@@ -195,7 +195,6 @@ function createAcpAdapter(
     })
     return new AcpStructuredSessionAdapter({
       spec,
-      accountSwitchingEnabled: deps.usageLimitAutoContinue?.isAccountSwitchingEnabled,
       textTaskLaunch: {
         resolveEnvironment: sources.resolveBaseEnvironment,
         resolveLaunchEnv: sources.resolveAgentLaunchEnv,

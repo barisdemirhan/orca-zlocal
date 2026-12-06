@@ -1,4 +1,5 @@
 import * as z from 'zod'
+import { FreeTextInput } from './agent-session-journal-free-text-input-schema'
 import { AGENT_JOURNAL_PROMPT_INTENTS } from './agent-session-journal-types'
 
 export const PromptOption = z.object({
@@ -8,13 +9,6 @@ export const PromptOption = z.object({
   permissionKind: z.string().optional(),
   preview: z.string().optional(),
   intent: z.enum(AGENT_JOURNAL_PROMPT_INTENTS).optional()
-})
-
-export const FreeTextInput = z.object({
-  allowEmpty: z.boolean().optional(),
-  multiline: z.boolean().optional(),
-  initialValue: z.string().optional(),
-  placeholder: z.string().optional()
 })
 
 export const Question = z.object({
@@ -36,10 +30,12 @@ export const Resolution = z.object({
       z.object({
         questionId: z.string(),
         optionIds: z.array(z.string()),
-        other: z.string().optional()
+        other: z.string().optional(),
+        attachments: z.array(z.string()).optional()
       })
     )
     .optional(),
+  feedback: z.string().optional(),
   resolvedBy: z.string().nullable(),
   resolvedByDevice: z
     .discriminatedUnion('kind', [
@@ -48,10 +44,4 @@ export const Resolution = z.object({
     ])
     .optional(),
   resolvedAt: z.number().nullable()
-})
-
-export const ApprovalMatchedAskRule = z.object({
-  source: z.string(),
-  toolName: z.string(),
-  ruleContent: z.string().optional()
 })

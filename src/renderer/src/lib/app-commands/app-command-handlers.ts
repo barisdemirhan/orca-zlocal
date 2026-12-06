@@ -19,6 +19,7 @@ import { requestTerminalTabRename } from '../../components/tab-bar/terminal-tabs
 import { useAppStore } from '../../store/index'
 import { agentHubCommandHandlers } from '@/components/agent-hub/agent-hub-command-handlers'
 import { showWorkspaceListThen } from '../../components/app-rail/app-rail-navigation'
+import { isWorkspaceBoardAvailable } from '../../../../shared/settings/workspace-board-availability'
 import { readRuntimeStatuses } from '@/store/slices/runtime-status/views/runtime-status-owner'
 import type { usePluginCommands } from '@/store/plugins/catalog/plugin-contribution-catalog'
 import { isGitRepoKind } from '../../../../shared/repository/repo-kind'
@@ -205,12 +206,10 @@ export function createAppCommandHandlers(
     ...agentHubCommandHandlers(claim),
     [
       'floatingWorkspace.maximize',
-      () => {
-        if (floatingTerminalOpen || !floatingWorkspaceShortcutsActive) {
-          return false
-        }
-        return claim('floatingWorkspace.maximize', openFloatingWorkspaceMaximized)
-      }
+      () =>
+        !floatingTerminalOpen &&
+        floatingWorkspaceShortcutsActive &&
+        claim('floatingWorkspace.maximize', openFloatingWorkspaceMaximized)
     ],
     [
       'tab.rename',
@@ -248,7 +247,11 @@ export function createAppCommandHandlers(
     [
       'workspace.openBoard',
       () => {
-        if (activeView === 'settings') {
+        // A new profile has no board, so its (user-bound) chord falls through like any unbound key.
+        if (
+          activeView === 'settings' ||
+          !isWorkspaceBoardAvailable(useAppStore.getState().settings)
+        ) {
           return false
         }
         return claim('workspace.openBoard', () => {

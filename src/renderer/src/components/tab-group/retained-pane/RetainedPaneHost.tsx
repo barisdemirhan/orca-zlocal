@@ -9,7 +9,7 @@ import { registerRetainedPaneDestination } from '../retained-pane-destinations'
 import { SYNC_FIT_PANES_EVENT } from '@/constants/terminal'
 import { tabGroupBodyAnchorName } from './tab-group-body-anchor'
 import { subscribeTabGroupBodyRect, type TabGroupBodyRect } from './tab-group-body-geometry'
-import { UNFOCUSED_SPLIT_GROUP_OPACITY } from '../panel/split-group-dim'
+import { useTabGroupOverlayFrame } from './use-tab-group-overlay-frame'
 
 const HAS_CSS_ANCHOR_POSITIONING =
   typeof CSS !== 'undefined' &&
@@ -27,12 +27,13 @@ function shouldUseCssAnchorPositioning(): boolean {
 }
 
 type RetainedPaneHostProps = {
+  worktreeId: string
   groupId: string | undefined
   isVisible: boolean
   measureWhileHidden?: boolean
   fitTerminal?: boolean
-  /** Unfocused side of a split: overlays sit outside the group's DOM, so they take its dim here. */
-  dimmed?: boolean
+  /** Outside its group's DOM, so it carries the group's unfocused state for its own styling. */
+  unfocusedSplitGroup?: boolean
   onFocusOwningGroup?: (groupId: string) => void
   retainContent?: boolean
   unanchored?: boolean
@@ -46,11 +47,12 @@ type RetainedPaneHostProps = {
 }
 
 export function RetainedPaneHost({
+  worktreeId,
   groupId,
   isVisible,
   measureWhileHidden = false,
   fitTerminal = false,
-  dimmed = false,
+  unfocusedSplitGroup = false,
   onFocusOwningGroup,
   retainContent = false,
   unanchored = false,
@@ -156,7 +158,6 @@ export function RetainedPaneHost({
     }
   }, [anchorName, fitTerminal, isVisible, measuredFallbackRect])
 
-  const visibleOpacity = dimmed ? UNFOCUSED_SPLIT_GROUP_OPACITY : 1
   const style: React.CSSProperties = useMemo(
     () =>
       anchorName && shouldUseCssAnchorPositioning()
@@ -169,7 +170,7 @@ export function RetainedPaneHost({
             width: `anchor-size(${anchorName} width, 0px)`,
             height: `anchor-size(${anchorName} height, 0px)`,
             display: isVisible || measureWhileHidden ? 'flex' : 'none',
-            opacity: isVisible ? visibleOpacity : 0,
+            opacity: isVisible ? 1 : 0,
             pointerEvents: isVisible ? 'auto' : 'none'
           }
         : anchorName
@@ -181,7 +182,7 @@ export function RetainedPaneHost({
               width: measuredFallbackRect?.width ?? '100%',
               height: measuredFallbackRect?.height ?? 'calc(100% - 32px)',
               display: isVisible || measureWhileHidden ? 'flex' : 'none',
-              opacity: isVisible ? visibleOpacity : 0,
+              opacity: isVisible ? 1 : 0,
               pointerEvents: isVisible ? 'auto' : 'none'
             }
           : unanchored
@@ -189,7 +190,7 @@ export function RetainedPaneHost({
                 position: 'absolute',
                 inset: 0,
                 display: isVisible || measureWhileHidden ? 'flex' : 'none',
-                opacity: isVisible ? visibleOpacity : 0,
+                opacity: isVisible ? 1 : 0,
                 pointerEvents: isVisible ? 'auto' : 'none'
               }
             : {
@@ -201,7 +202,7 @@ export function RetainedPaneHost({
                 display: 'none',
                 pointerEvents: 'none'
               },
-    [anchorName, isVisible, measuredFallbackRect, measureWhileHidden, unanchored, visibleOpacity]
+    [anchorName, isVisible, measuredFallbackRect, measureWhileHidden, unanchored]
   )
   useLayoutEffect(() => {
     if (isVisible && overlayRef.current) {
@@ -214,6 +215,8 @@ export function RetainedPaneHost({
     }
   }, [destination, groupId, onFocusOwningGroup])
 
+  const paneFrame = useTabGroupOverlayFrame(worktreeId)
+
   return (
     <div
       ref={overlayRef}
@@ -221,6 +224,8 @@ export function RetainedPaneHost({
       // Pane-local layers cannot compete with app notifications or escape their split rectangle.
       className="isolate z-10 min-h-0 min-w-0 overflow-hidden"
       data-retained-pane-host=""
+      data-unfocused-split-group={unfocusedSplitGroup ? '' : undefined}
+      {...paneFrame}
       {...identity}
       inert={!isVisible}
       aria-hidden={!isVisible}

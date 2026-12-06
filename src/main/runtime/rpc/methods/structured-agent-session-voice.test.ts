@@ -31,17 +31,19 @@ beforeEach(() => {
   hostCalls.startVoice = vi.fn(async () => ({ ok: true, value: { ...OWNER, state: 'connecting' } }))
   hostCalls.stopVoice = vi.fn(async () => ({ ok: true, value: { ...OWNER, state: 'off' } }))
   hostCalls.subscribeVoice = vi.fn(
-    (input: Parameters<StructuredAgentSessionHost['voice']['subscribe']>[0]) => {
+    (input: Parameters<StructuredAgentSessionHost['mutations']['voice']['subscribe']>[0]) => {
       input.emit({ ...OWNER, sessionId: SESSION, type: 'ready' })
       input.emit({ ...OWNER, sessionId: SESSION, type: 'sdp', sdp: SDP })
       return () => {}
     }
   )
-  Reflect.set(hostCalls, 'voice', {
-    capability: hostCalls.voiceCapability,
-    start: hostCalls.startVoice,
-    stop: hostCalls.stopVoice,
-    subscribe: hostCalls.subscribeVoice
+  Reflect.set(hostCalls, 'mutations', {
+    voice: {
+      capability: hostCalls.voiceCapability,
+      start: hostCalls.startVoice,
+      stop: hostCalls.stopVoice,
+      subscribe: hostCalls.subscribeVoice
+    }
   })
 })
 afterEach(clearStructuredHostStub)

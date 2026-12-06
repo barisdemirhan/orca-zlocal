@@ -15,6 +15,9 @@ import {
   useNativeChatDockJoinedCard
 } from '../pane/dock/native-chat-dock-joined-card'
 import type { useStructuredPromptResponseHold } from './use-structured-prompt-response-hold'
+import type { NativeChatQuestionAttachTo } from './use-native-chat-question-attachments'
+import { useNativeChatApprovalDeclineWords } from './use-native-chat-approval-decline-words'
+import type { NativeChatApprovalDeclineReply } from './use-native-chat-approval-decline-words'
 
 type PromptResponse = ReturnType<typeof useStructuredPromptResponseHold>
 type PromptItem = Parameters<PromptResponse['holds']>[0]
@@ -26,15 +29,20 @@ export function NativeChatStructuredPromptCard({
   promptResponse,
   onCancel,
   shouldFocus,
-  answerInputRef
+  answerInputRef,
+  attachTo,
+  declineReply
 }: {
   prompt: PromptItem | null
   promptResponse: PromptResponse
+  declineReply?: NativeChatApprovalDeclineReply
   onCancel: () => void
   shouldFocus: boolean
   answerInputRef: RefObject<HTMLTextAreaElement | null>
+  attachTo?: NativeChatQuestionAttachTo
 }): React.JSX.Element | null {
   const joined = useNativeChatDockJoinedCard('prompt')
+  const declineWords = useNativeChatApprovalDeclineWords(prompt, promptResponse, declineReply)
   const promptKey = prompt ? `${prompt.itemId}:${prompt.revision}` : undefined
   // Kept with the chat tab: a released chat returns with the question folded if the reader folded it.
   const [collapsed, setCollapsed] = useNativeChatViewState(
@@ -55,6 +63,7 @@ export function NativeChatStructuredPromptCard({
           isSubmitting={promptResponse.holds(prompt)}
           onCancel={onCancel}
           shouldFocus={shouldFocus}
+          declineWords={declineWords}
         />
       </>
     )
@@ -82,6 +91,8 @@ export function NativeChatStructuredPromptCard({
             // Detached while collapsed so a paste cannot edit the hidden draft.
             answerInputRef={collapsed ? undefined : answerInputRef}
             joinedAbove={collapsed ? null : joined}
+            attachTo={attachTo}
+            collapsed={collapsed}
           />
         </div>
         {/* No composer follows the strip, so it keeps the card's bottom gutter. */}

@@ -220,6 +220,7 @@ it('keeps the retained chat and its model picker open until explicitly closed', 
     const draftRef = useRef<HTMLInputElement>(null)
     return (
       <RetainedPaneHost
+        worktreeId="wt-1"
         groupId={undefined}
         isVisible={false}
         retainContent
@@ -465,6 +466,7 @@ it('edits the shared Orb settings without losing the retained draft or conversat
     const destination = useAgentHubOrbPanel((state) => state.destination)
     return (
       <RetainedPaneHost
+        worktreeId="wt-1"
         groupId={undefined}
         isVisible={false}
         retainContent

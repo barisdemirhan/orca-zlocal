@@ -1,3 +1,6 @@
+import { connectRelayedWslHost } from '../relayed-wsl/relayed-wsl-host-calls'
+import { parseRelayedWslHostEnvironmentId } from '../../../../shared/remote-runtime/relay/relayed-wsl-host-id'
+import { listRelayedWslHosts } from '../relayed-wsl/relayed-wsl-host-list'
 import { withTestRelayReach } from '../../../../shared/remote-runtime/pairing/runtime-relay-endpoint'
 import { clearRelayDialHolds } from '../connections/runtime-environment-relay-link'
 import { ipcMain } from 'electron'
@@ -67,6 +70,9 @@ export function registerRuntimeEnvironmentConnectivityHandlers({
   )
   ipcMain.handle('runtimeEnvironments:getStatusSnapshots', () =>
     getRuntimeEnvironmentStatusSnapshots()
+  )
+  ipcMain.handle('runtimeEnvironments:listRelayedWslHosts', () =>
+    listRelayedWslHosts(getUserDataPath())
   )
   ipcMain.handle('runtimeEnvironments:list', async () => {
     const environments = (await listEnvironments(getUserDataPath())).filter(
@@ -139,6 +145,10 @@ export function registerRuntimeEnvironmentConnectivityHandlers({
     ): Promise<RuntimeRpcResponse<RuntimeStatus>> => {
       if (isTeammateViewSelector(args.selector)) {
         return answerTeammateViewStatus(args.selector, isHostWindowDocument(event))
+      }
+      const relayed = parseRelayedWslHostEnvironmentId(args.selector)
+      if (relayed) {
+        return await connectRelayedWslHost(getUserDataPath(), relayed, args.timeoutMs)
       }
       // An ended share answers as one, before its host is resolved (it no longer resolves).
       const ended = await sharedHostEndedAnswer(args.selector, 'status.get')

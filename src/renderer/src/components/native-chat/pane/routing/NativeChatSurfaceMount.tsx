@@ -3,13 +3,13 @@ import { AgentHubOrbSessionOperationGuard } from '../../../agent-hub/AgentHubOrb
 import { Activity, memo, Suspense, useCallback, useMemo } from 'react'
 import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
 import { useAppStore } from '@/store'
-import { useWindowBackdropActive } from '@/app-shell/appearance/window-backdrop'
 import {
   structuredAgentSessionOwnerForTab,
   structuredAgentSessionTargetForHost
 } from '@/runtime/native-chat/session-ownership/structured-agent-session-owner'
 import { ActivityPortalContainer } from '@/components/ui/activity-portal-container'
 import { RetainedPaneHost } from '../../../tab-group/retained-pane/RetainedPaneHost'
+import { PaneCard } from '../../../tab-group/panel/PaneCard'
 import { NativeChatComposerEditorOwner } from '../../composer/editor/native-chat-composer-editor-owner'
 import { NativeChatHostOutageOwner } from '../../host-access/native-chat-host-outage-owner'
 import { NativeChatPaneLifetime } from '../ownership/native-chat-pane-lifetime'
@@ -66,7 +66,6 @@ export const NativeChatSurfaceMount = memo(function NativeChatSurfaceMount({
     () => ({ tabId: tab.id, worktreeId: tab.worktreeId, conversation: `${owner}:${tab.entityId}` }),
     [tab.id, tab.worktreeId, owner, tab.entityId]
   )
-  const backdropActive = useWindowBackdropActive()
   const takeChatPaneFlash = useCallback(
     (pane: HTMLElement) => takePendingChatPaneFlash(tab.id, pane),
     [tab.id]
@@ -76,51 +75,56 @@ export const NativeChatSurfaceMount = memo(function NativeChatSurfaceMount({
   }
   return (
     <RetainedPaneHost
+      worktreeId={tab.worktreeId}
       groupId={groupId}
       isVisible={isActive}
-      // Why not over a backdrop: dimming the translucent chat also dims its text.
-      dimmed={hasSplitGroups && !isFocusedGroup && !backdropActive}
+      unfocusedSplitGroup={hasSplitGroups && !isFocusedGroup}
       data-structured-agent-session-overlay-tab-id={tab.id}
       onFocusOwningGroup={onFocusOwningGroup}
       retainContent
       destination={destination}
       onShown={takeChatPaneFlash}
     >
-      <NativeChatViewTabContext value={viewTab}>
-        <NativeChatPaneLifetime conversationKey={viewTab.conversation} isVisible={effectsConnected}>
-          <NativeChatHostOutageOwner target={target}>
-            <NativeChatComposerEditorOwner>
-              <ActivityPortalContainer visible={visible}>
-                <Activity mode={effectsConnected ? 'visible' : 'hidden'}>
-                  <AgentHubOrbComposerContext value={orbDestination ? tab.id : null}>
-                    <NativeChatPresentationContext value={orbDestination ? 'orb' : 'chat'}>
-                      <AgentHubOrbVoiceContext value={voice}>
-                        <AgentHubOrbSessionOperationGuard
-                          host={target.kind === 'environment' ? target.environmentId : 'local'}
-                          sessionId={tab.entityId}
-                        >
-                          <Suspense fallback={null}>
-                            <NativeChatView
-                              mode="structured"
-                              tabId={tab.id}
-                              groupId={destination ? undefined : groupId}
-                              sessionId={tab.entityId}
-                              agent={tab.agentSessionAgent}
-                              isVisible={visible}
-                              isFocusedGroup={focused}
-                              target={target}
-                            />
-                          </Suspense>
-                        </AgentHubOrbSessionOperationGuard>
-                      </AgentHubOrbVoiceContext>
-                    </NativeChatPresentationContext>
-                  </AgentHubOrbComposerContext>
-                </Activity>
-              </ActivityPortalContainer>
-            </NativeChatComposerEditorOwner>
-          </NativeChatHostOutageOwner>
-        </NativeChatPaneLifetime>
-      </NativeChatViewTabContext>
+      <PaneCard>
+        <NativeChatViewTabContext value={viewTab}>
+          <NativeChatPaneLifetime
+            conversationKey={viewTab.conversation}
+            isVisible={effectsConnected}
+          >
+            <NativeChatHostOutageOwner target={target}>
+              <NativeChatComposerEditorOwner>
+                <ActivityPortalContainer visible={visible}>
+                  <Activity mode={effectsConnected ? 'visible' : 'hidden'}>
+                    <AgentHubOrbComposerContext value={orbDestination ? tab.id : null}>
+                      <NativeChatPresentationContext value={orbDestination ? 'orb' : 'chat'}>
+                        <AgentHubOrbVoiceContext value={voice}>
+                          <AgentHubOrbSessionOperationGuard
+                            host={target.kind === 'environment' ? target.environmentId : 'local'}
+                            sessionId={tab.entityId}
+                          >
+                            <Suspense fallback={null}>
+                              <NativeChatView
+                                mode="structured"
+                                tabId={tab.id}
+                                groupId={destination ? undefined : groupId}
+                                sessionId={tab.entityId}
+                                agent={tab.agentSessionAgent}
+                                isVisible={visible}
+                                isFocusedGroup={focused}
+                                target={target}
+                              />
+                            </Suspense>
+                          </AgentHubOrbSessionOperationGuard>
+                        </AgentHubOrbVoiceContext>
+                      </NativeChatPresentationContext>
+                    </AgentHubOrbComposerContext>
+                  </Activity>
+                </ActivityPortalContainer>
+              </NativeChatComposerEditorOwner>
+            </NativeChatHostOutageOwner>
+          </NativeChatPaneLifetime>
+        </NativeChatViewTabContext>
+      </PaneCard>
     </RetainedPaneHost>
   )
 })

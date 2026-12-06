@@ -97,7 +97,8 @@ export const NativeChatComposerPane = forwardRef<
   const { notices, setNotice } = useNativeChatComposerNotice(
     chatNotices,
     useNativeChatMobileHoldNotice(structuredTransport ? null : targetPtyId, canSend),
-    draftScopeKey
+    draftScopeKey,
+    draft
   )
   const { textareaRef } = useNativeChatComposerAppMenuSelection(imeEnterGesture.isComposing)
   const recall = useNativeChatComposerRecall({
@@ -121,21 +122,22 @@ export const NativeChatComposerPane = forwardRef<
     disabled ||
     (structuredTransport?.runtime === 'remote' && structuredTransport.sessionPending === true)
 
-  const { picker, orcaCommands, sideChat } = useNativeChatComposerCommandPicker({
-    mode: editSession ? 'edit' : launchPrompt || pending ? 'launch' : undefined,
-    agent,
-    terminalTabId,
-    draftScopeKey: paneKey,
-    draft,
-    caret,
-    recalledFromHistory: recall.active,
-    disabled,
-    isComposing: imeEnterGesture.isComposing,
-    room,
-    structuredTransport,
-    editor: { textareaRef, setDraft, setCaret, setActiveSuggestion },
-    setNotice
-  })
+  const { picker, orcaCommands, sideChat, sideChatOpening, sideChatSent } =
+    useNativeChatComposerCommandPicker({
+      mode: editSession ? 'edit' : launchPrompt || pending ? 'launch' : undefined,
+      agent,
+      terminalTabId,
+      draftScopeKey: paneKey,
+      draft,
+      caret,
+      recalledFromHistory: recall.active,
+      disabled,
+      isComposing: imeEnterGesture.isComposing,
+      room,
+      structuredTransport,
+      editor: { textareaRef, setDraft, setCaret, setActiveSuggestion },
+      setNotice
+    })
   const { classifySend, clearSkillOrigin, completeItem, dismiss, handleDraftOrCaretChange } = picker
   const mentions = useNativeChatComposerMentions(room, draft, picker, {
     terminalTabId,
@@ -289,7 +291,9 @@ export const NativeChatComposerPane = forwardRef<
     canStop: hasPty && onStop !== undefined,
     orcaCommand: !pending && !launchPrompt && orcaCommands.matchesDraft(draft),
     goalMode: goalMode.active,
-    mentionHold: mentions.sendHeld
+    mentionHold: mentions.sendHeld,
+    sideChatOpening: !pending && !launchPrompt && sideChatOpening(draft),
+    sideChatSent: !pending && !launchPrompt && sideChatSent(draft)
   })
 
   const { send, chooseEditItem, fieldOverrides, dispatchPickerCommand } =
@@ -307,7 +311,7 @@ export const NativeChatComposerPane = forwardRef<
       sendStructured,
       ptyCommandRouting: { ...ptyCommandRouting, setActiveSuggestion },
       setNotice,
-      sendMessage
+      submission: { ...submission, send: sendMessage, goalActive: goalMode.active }
     })
   useAgentHubOrbComposerBinding(textareaRef, send, !disabled)
 
@@ -320,6 +324,7 @@ export const NativeChatComposerPane = forwardRef<
   })
 
   const handleKeyDown = useNativeChatComposerKeyDown({
+    inputRef: textareaRef,
     autocomplete: autocomplete,
     mentionFiles: mentions.mentionFiles,
     completeMention: mentions.chooseMention,

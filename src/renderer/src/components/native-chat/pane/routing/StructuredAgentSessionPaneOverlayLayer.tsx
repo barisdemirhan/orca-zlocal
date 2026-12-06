@@ -3,7 +3,7 @@ import { useShallow } from 'zustand/react/shallow'
 import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
 import type { Tab, TabGroup } from '../../../../../../shared/workspace-layout/tab-groups/tab-types'
 import { useAppStore } from '@/store'
-import { useWindowBackdropActive } from '@/app-shell/appearance/window-backdrop'
+import { PaneCard } from '../../../tab-group/panel/PaneCard'
 import { RetainedPaneHost } from '../../../tab-group/retained-pane/RetainedPaneHost'
 import { isStructuredTab } from '../../../../../../shared/agent-session/view/structured-agent-session-tab'
 import { forgetChatLayer, reportChatLayerTabs } from './native-chat-closed-tab-release'
@@ -38,23 +38,25 @@ const RoomOverlaySlot = memo(function RoomOverlaySlot({
   hasSplitGroups: boolean
   onFocusOwningGroup: (groupId: string) => void
 }): React.JSX.Element {
-  const backdropActive = useWindowBackdropActive()
   return (
     <RetainedPaneHost
+      worktreeId={tab.worktreeId}
       groupId={tab.groupId}
       isVisible={isActive}
-      dimmed={hasSplitGroups && !isFocusedGroup && !backdropActive}
+      unfocusedSplitGroup={hasSplitGroups && !isFocusedGroup}
       data-room-overlay-tab-id={tab.id}
       onFocusOwningGroup={onFocusOwningGroup}
     >
-      <Suspense fallback={null}>
-        <BotGroupChat
-          roomId={tab.entityId}
-          tabId={tab.id}
-          isVisible={isActive}
-          isFocusedGroup={isFocusedGroup}
-        />
-      </Suspense>
+      <PaneCard>
+        <Suspense fallback={null}>
+          <BotGroupChat
+            roomId={tab.entityId}
+            tabId={tab.id}
+            isVisible={isActive}
+            isFocusedGroup={isFocusedGroup}
+          />
+        </Suspense>
+      </PaneCard>
     </RetainedPaneHost>
   )
 })

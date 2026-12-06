@@ -92,6 +92,7 @@ it('preserves the manager, xterm, PTY binding and dictation target through 100 d
   document.body.append(mirror, activity)
   const renderHost = (destination: HTMLElement | null, groupId = 'left') => (
     <RetainedPaneHost
+      worktreeId="wt-1"
       groupId={groupId}
       isVisible={!destination}
       retainContent

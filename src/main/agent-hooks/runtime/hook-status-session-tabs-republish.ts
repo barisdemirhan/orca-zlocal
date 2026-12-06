@@ -13,11 +13,17 @@ type SessionTabsRepublisher = {
 
 type StatusStore = Pick<
   AgentHookServer,
-  | 'subscribeStatusFreshness'
-  | 'subscribeStatusRowMutations'
-  | 'subscribeStatusChanges'
-  | 'getStatusChangeSnapshot'
->
+  'subscribeStatusFreshness' | 'subscribeStatusRowMutations'
+> &
+  Partial<Pick<AgentHookServer, 'subscribeStatusChanges' | 'getStatusChangeSnapshot'>>
+
+function sameStatusRowIdentity(a: StatusRowIdentity, b: StatusRowIdentity): boolean {
+  return (
+    a.paneKey === b.paneKey &&
+    a.worktreeId === b.worktreeId &&
+    a.terminalHandle === b.terminalHandle
+  )
+}
 
 /** Status-only changes need session.tabs republishing even without PTY activity, in the list the
  *  row's chat or terminal is in (`getStatusTabList`); a row no record places reaches no list. */
@@ -25,7 +31,7 @@ export function installHookStatusSessionTabsRepublish(
   statusStore: StatusStore,
   getRuntime: () => SessionTabsRepublisher | null | undefined
 ): () => void {
-  const activePanes = (statuses: ReturnType<StatusStore['getStatusChangeSnapshot']>) =>
+  const activePanes = (statuses: ReturnType<AgentHookServer['getStatusChangeSnapshot']>) =>
     new Set(
       statuses
         .filter(
@@ -35,8 +41,8 @@ export function installHookStatusSessionTabsRepublish(
         )
         .map((status) => status.paneKey)
     )
-  let previousActive = activePanes(statusStore.getStatusChangeSnapshot())
-  const unsubscribeStatus = statusStore.subscribeStatusChanges((statuses) => {
+  let previousActive = activePanes(statusStore.getStatusChangeSnapshot?.() ?? [])
+  const unsubscribeStatus = statusStore.subscribeStatusChanges?.((statuses) => {
     for (const status of statuses) {
       // Only a finished turn clears it: blocked/waiting resume the same work, and an absent or
       // unconfirmed host row is not evidence that a remote turn ended.
@@ -55,21 +61,37 @@ export function installHookStatusSessionTabsRepublish(
     if (!runtime) {
       return
     }
-    const paneKeysByList = new Map<string, { list: TabListRef; statusPaneKeys: string[] }>()
-    for (const identity of [mutation.before, mutation.after]) {
-      const list = identity ? runtime.getStatusTabList(identity) : null
-      if (identity && list) {
-        const key = `${list.holder ?? 'host'}\0${list.workspaceId}`
-        const existing = paneKeysByList.get(key)
-        if (existing) {
-          existing.statusPaneKeys.push(identity.paneKey)
-        } else {
-          paneKeysByList.set(key, { list, statusPaneKeys: [identity.paneKey] })
-        }
-      }
+    const { before, after } = mutation
+    if (!before && !after) {
+      return
     }
-    for (const { list, statusPaneKeys } of paneKeysByList.values()) {
-      runtime.touchSessionTabList(list, { statusPaneKeys })
+    if (!before || !after || sameStatusRowIdentity(before, after)) {
+      const identity = after ?? before
+      if (!identity) {
+        return
+      }
+      const list = runtime.getStatusTabList(identity)
+      if (list) {
+        runtime.touchSessionTabList(list, { statusPaneKeys: [identity.paneKey] })
+      }
+      return
+    }
+    const beforeList = runtime.getStatusTabList(before)
+    const afterList = runtime.getStatusTabList(after)
+    if (
+      beforeList &&
+      afterList &&
+      beforeList.holder === afterList.holder &&
+      beforeList.workspaceId === afterList.workspaceId
+    ) {
+      runtime.touchSessionTabList(beforeList, { statusPaneKeys: [before.paneKey, after.paneKey] })
+      return
+    }
+    if (beforeList) {
+      runtime.touchSessionTabList(beforeList, { statusPaneKeys: [before.paneKey] })
+    }
+    if (afterList) {
+      runtime.touchSessionTabList(afterList, { statusPaneKeys: [after.paneKey] })
     }
   })
   const unsubscribeFreshness = statusStore.subscribeStatusFreshness((status) => {
@@ -80,7 +102,7 @@ export function installHookStatusSessionTabsRepublish(
     }
   })
   return () => {
-    unsubscribeStatus()
+    unsubscribeStatus?.()
     unsubscribeMutations()
     unsubscribeFreshness()
   }

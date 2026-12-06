@@ -88,11 +88,12 @@ export function projectStructuredItemToNativeChat(
   if (cached !== undefined) {
     return cached
   }
+  const command = item.body.kind === 'message' ? item.body.command : undefined
+  // Nobody typed an idle compaction; its compaction row says what happened.
   // Reducer updates replace journal items, so unchanged rows keep their render caches.
-  const projected = itemBlocks(item)
+  const projected = command?.idle ? null : itemBlocks(item)
   const sentAs = item.body.kind === 'message' ? item.body.sentAs : undefined
   const lifecycle = item.body.kind === 'message' ? structuredMessageLifecycle(item.body) : {}
-  const command = item.body.kind === 'message' ? item.body.command : undefined
   const spoken = item.body.kind === 'message' ? item.body.spoken : undefined
   const message: NativeChatMessage | null = projected
     ? {

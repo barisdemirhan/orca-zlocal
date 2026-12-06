@@ -69,7 +69,7 @@ function stopParams(owner = OWNER) {
 
 function subscribe(callerKey = CALLER.callerKey, owner = OWNER, connectionId?: string) {
   const events: AgentSessionVoiceEvent[] = []
-  const dispose = rig.host.voice.subscribe({
+  const dispose = rig.host.mutations.voice.subscribe({
     ...owner,
     id: `voice:${callerKey}:${connectionId ?? 'in-process'}`,
     sessionId: SESSION,
@@ -85,7 +85,7 @@ function publish(
   generation = 'provider-generation',
   fence?: number
 ) {
-  rig.host.voice.publish({
+  rig.host.mutations.voice.publish({
     sessionId: SESSION,
     fence: fence ?? rig.store.getRecord(SESSION)?.lease.runtimeFence ?? 1,
     acquisitionGeneration: generation,
@@ -158,28 +158,28 @@ afterEach(async () => {
 describe('voice at the structured host mutation boundary', () => {
   it('delivers opted-in context only to the exact live caller and never repeats a recorded delivery', async () => {
     subscribe()
-    expect((await rig.host.voice.start(CALLER, startParams())).ok).toBe(true)
+    expect((await rig.host.mutations.voice.start(CALLER, startParams())).ok).toBe(true)
     const fields = { ...OWNER, text: 'Selected agent has an unanswered decision.' }
     const params = { ...fields, envelope: envelope('agentSession.appendVoiceText', fields) }
-    expect(await rig.host.voice.appendText(CALLER, params)).toMatchObject({
+    expect(await rig.host.mutations.voice.appendText(CALLER, params)).toMatchObject({
       ok: true,
       value: { applied: true }
     })
-    await rig.host.voice.appendText(CALLER, params)
+    await rig.host.mutations.voice.appendText(CALLER, params)
     expect(appendVoiceText).toHaveBeenCalledTimes(1)
     const stranger = { ...CALLER, callerKey: 'another-window' }
     expect(
       (
-        await rig.host.voice.appendText(stranger, {
+        await rig.host.mutations.voice.appendText(stranger, {
           ...fields,
           envelope: envelope('agentSession.appendVoiceText', fields)
         })
       ).ok
     ).toBe(false)
-    await rig.host.voice.stop(CALLER, stopParams())
+    await rig.host.mutations.voice.stop(CALLER, stopParams())
     expect(
       (
-        await rig.host.voice.appendText(CALLER, {
+        await rig.host.mutations.voice.appendText(CALLER, {
           ...fields,
           envelope: envelope('agentSession.appendVoiceText', fields)
         })
@@ -189,7 +189,7 @@ describe('voice at the structured host mutation boundary', () => {
     expect(cancelTurn).not.toHaveBeenCalled()
   })
   it('requires a matching signalling subscriber and preserves a pending approval when stopping voice', async () => {
-    expect((await rig.host.voice.start(CALLER, startParams())).ok).toBe(false)
+    expect((await rig.host.mutations.voice.start(CALLER, startParams())).ok).toBe(false)
     expect(startVoice).not.toHaveBeenCalled()
     const reader = subscribe()
     expect(reader.events).toEqual([{ ...OWNER, sessionId: SESSION, type: 'ready' }])
@@ -210,8 +210,8 @@ describe('voice at the structured host mutation boundary', () => {
     )
     await rig.host.flushStreamedEvents(SESSION)
     const start = startParams()
-    expect((await rig.host.voice.start(CALLER, start)).ok).toBe(true)
-    expect((await rig.host.voice.stop(CALLER, stopParams())).ok).toBe(true)
+    expect((await rig.host.mutations.voice.start(CALLER, start)).ok).toBe(true)
+    expect((await rig.host.mutations.voice.stop(CALLER, stopParams())).ok).toBe(true)
     expect(cancelTurn).not.toHaveBeenCalled()
     const snapshot = await readTestHostJournal(rig.host, SESSION)
     expect(snapshot.submissions).toHaveLength(0)
@@ -239,10 +239,12 @@ describe('voice at the structured host mutation boundary', () => {
       throw new Error('Native start outcome is unknown.')
     })
     const params = startParams()
-    await expect(rig.host.voice.start(CALLER, params)).rejects.toThrow('outcome is unknown')
-    expect((await rig.host.voice.start(CALLER, params)).ok).toBe(false)
+    await expect(rig.host.mutations.voice.start(CALLER, params)).rejects.toThrow(
+      'outcome is unknown'
+    )
+    expect((await rig.host.mutations.voice.start(CALLER, params)).ok).toBe(false)
     await rig.restart()
-    expect((await rig.host.voice.start(CALLER, params)).ok).toBe(false)
+    expect((await rig.host.mutations.voice.start(CALLER, params)).ok).toBe(false)
     expect(startVoice).toHaveBeenCalledTimes(1)
   })
 
@@ -250,7 +252,7 @@ describe('voice at the structured host mutation boundary', () => {
     const intended = subscribe()
     const stranger = subscribe('another-caller')
     const otherWindow = subscribe(CALLER.callerKey, OWNER, 'other-renderer-connection')
-    expect((await rig.host.voice.start(CALLER, startParams())).ok).toBe(true)
+    expect((await rig.host.mutations.voice.start(CALLER, startParams())).ok).toBe(true)
     publish(OWNER, 'old-provider-generation')
     publish(OWNER, 'provider-generation', 99)
     publish({ ...OWNER, generation: 2 })
@@ -263,7 +265,7 @@ describe('voice at the structured host mutation boundary', () => {
     expect(otherWindow.events).toEqual([{ ...OWNER, sessionId: SESSION, type: 'ready' }])
     expect(
       (
-        await rig.host.voice.stop(
+        await rig.host.mutations.voice.stop(
           { ...CALLER, connectionId: 'other-renderer-connection' },
           stopParams()
         )
@@ -276,7 +278,7 @@ describe('voice at the structured host mutation boundary', () => {
   it('retains an idle provider while voice is active or unconfirmed and stops only that voice when its stream leaves', async () => {
     const ownerCaller = { ...CALLER, connectionId: 'first-document' }
     const reader = subscribe(CALLER.callerKey, OWNER, ownerCaller.connectionId)
-    expect((await rig.host.voice.start(ownerCaller, startParams())).ok).toBe(true)
+    expect((await rig.host.mutations.voice.start(ownerCaller, startParams())).ok).toBe(true)
     rig.clock.now += IDLE_MS + 1
     await sweepOnce(rig.host)
     expect(closeSession).not.toHaveBeenCalled()
@@ -294,14 +296,14 @@ describe('voice at the structured host mutation boundary', () => {
     const next = { voiceSessionId: 'new-attempt', generation: 2 }
     const reconnected = { ...CALLER, connectionId: 'next-document' }
     subscribe(CALLER.callerKey, next, reconnected.connectionId)
-    expect((await rig.host.voice.start(reconnected, startParams(next))).ok).toBe(false)
+    expect((await rig.host.mutations.voice.start(reconnected, startParams(next))).ok).toBe(false)
     expect(startVoice).toHaveBeenCalledTimes(1)
     expect(stopVoice).toHaveBeenCalledTimes(2)
     stopVoice.mockImplementation(async (owner) => {
       voiceLive = false
       return { voiceSessionId: owner.voiceSessionId, generation: owner.generation, state: 'off' }
     })
-    expect((await rig.host.voice.start(reconnected, startParams(next))).ok).toBe(true)
+    expect((await rig.host.mutations.voice.start(reconnected, startParams(next))).ok).toBe(true)
     expect(stopVoice).toHaveBeenLastCalledWith(expect.objectContaining(OWNER))
     expect(startVoice).toHaveBeenLastCalledWith(expect.objectContaining(next))
     expect(startVoice).toHaveBeenCalledTimes(2)
@@ -312,11 +314,11 @@ describe('voice at the structured host mutation boundary', () => {
 
   it('preserves an owned Live connection when another subscribed window tries to replace it', async () => {
     const reader = subscribe()
-    expect((await rig.host.voice.start(CALLER, startParams())).ok).toBe(true)
+    expect((await rig.host.mutations.voice.start(CALLER, startParams())).ok).toBe(true)
     const next = { voiceSessionId: 'new-attempt', generation: 2 }
     const otherWindow = { ...CALLER, connectionId: 'another-window' }
     const other = subscribe(CALLER.callerKey, next, otherWindow.connectionId)
-    expect((await rig.host.voice.start(otherWindow, startParams(next))).ok).toBe(false)
+    expect((await rig.host.mutations.voice.start(otherWindow, startParams(next))).ok).toBe(false)
     expect(startVoice).toHaveBeenCalledTimes(1)
     expect(stopVoice).not.toHaveBeenCalled()
     publish()

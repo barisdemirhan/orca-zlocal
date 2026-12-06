@@ -1,3 +1,4 @@
+import { relayedWslHostCall } from '../relayed-wsl/relayed-wsl-host-calls'
 import { manuallyDisconnectedResponse } from '../requests/runtime-environment-call-failure'
 import { ipcMain } from 'electron'
 import { resolveEnvironment } from '../../../../shared/remote-runtime/host-store/runtime-environment-store'
@@ -92,7 +93,8 @@ function registerPassiveCallHandler(
     async (event, args: WindowCallArgs): Promise<RuntimeRpcResponse<unknown>> =>
       isTeammateViewSelector(args.selector)
         ? answerTeammateViewCall(args, isHostWindowDocument(event))
-        : // A shared agent's share answers first, before its host is resolved (an ended one isn't).
+        : (relayedWslHostCall(getUserDataPath(), args) ??
+          // A shared agent's share answers first, before its host is resolved (an ended one isn't).
           answerSharedHostFirst(args.selector, args.method, args.params, (method, params) =>
             callFromWindow(
               getUserDataPath,
@@ -101,6 +103,6 @@ function registerPassiveCallHandler(
               settingsReader,
               readDesktopConnectorAccount
             )
-          )
+          ))
   )
 }
