@@ -3,7 +3,6 @@ import type { AgentChatPermissionChoice } from '../../../../shared/agent-launch/
 import type { AgentSessionJournalIdentity } from '../../../../shared/agent-session/journal/agent-session-journal-identity'
 import type { AgentSessionExecutionLocation } from '../../../../shared/agent-session/lifecycle/agent-session-record'
 import type { StructuredAgentSessionAdapter as Adapter } from './structured-agent-session-adapter'
-import { routeStructuredAgentSessionPluginUi } from './structured-agent-session-plugin-ui-adapter'
 import type { StructuredAgentSessionAcquisitionReceipt } from '../startup/structured-agent-session-startup-attempt-contract'
 import type {
   StructuredAgentRegistration,
@@ -117,8 +116,6 @@ export class StructuredAgentSessionAdapterRouter implements Adapter {
     }
   }
 
-  readonly pluginUi = routeStructuredAgentSessionPluginUi((id) => this.liveOwnerOrNull(id))
-
   renameProviderSession: NonNullable<Adapter['renameProviderSession']> = (input) =>
     this.capabilityOwner(
       input.record.sessionId,
@@ -208,6 +205,8 @@ export class StructuredAgentSessionAdapterRouter implements Adapter {
   readCommands: NonNullable<Adapter['readCommands']> = (sessionId) =>
     this.liveOwnerOrNull(sessionId)?.readCommands?.(sessionId)
 
+  agyQuotaLaunch: NonNullable<Adapter['agyQuotaLaunch']> = (id, fence, turnItemId) =>
+    this.liveOwnerOrNull(id)?.agyQuotaLaunch?.(id, fence, turnItemId)
   atRestCommands: StructuredAgentSessionAtRestCommands = {
     read: (record) =>
       this.agents.registration(record.provider)?.adapter.atRestCommands?.read(record),

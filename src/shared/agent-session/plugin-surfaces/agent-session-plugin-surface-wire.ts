@@ -128,3 +128,8 @@ export const AGENT_SESSION_PLUGIN_SURFACES_RESET: AgentSessionPluginSurfaceUpdat
   pane: null,
   band: null
 }
+
+/** The event-sink hook a structured provider uses to publish plugin surfaces. */
+export type AgentSessionPluginSurfacePublisher = {
+  publishPluginSurfaces?: (update: AgentSessionPluginSurfaceUpdate) => void
+}

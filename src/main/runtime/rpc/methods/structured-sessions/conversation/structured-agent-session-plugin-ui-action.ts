@@ -6,6 +6,7 @@ export const STRUCTURED_AGENT_SESSION_PLUGIN_UI_ACTION_METHODS = [
   defineMethod({
     name: 'agentSession.pluginUiAction',
     permission: 'workspace',
+    share: 'not-shared',
     params: PluginUiActionParams,
     handler: async (params, ctx) => {
       const host = await requireInstalledStructuredHost(ctx, params.sessionId)

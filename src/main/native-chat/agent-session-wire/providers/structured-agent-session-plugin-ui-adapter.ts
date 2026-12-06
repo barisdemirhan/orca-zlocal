@@ -1,3 +1,4 @@
+import type { StructuredAgentRegistry } from './structured-agent-registry'
 import type { AgentSessionPluginClientCaller } from '../../../../shared/agent-session/plugin-surfaces/agent-session-plugin-client-wire'
 import type { AgentSessionPluginUiAction } from '../../../../shared/agent-session/plugin-surfaces/agent-session-plugin-surface-wire'
 
@@ -8,12 +9,10 @@ export type StructuredAgentSessionPluginUiAdapter = {
   callClient: AgentSessionPluginClientCaller
 }
 
-/** Routes mod surface calls to the session's live provider adapter. */
-export function routeStructuredAgentSessionPluginUi(
-  liveOwner: (sessionId: string) => { pluginUi?: StructuredAgentSessionPluginUiAdapter } | null
-): StructuredAgentSessionPluginUiAdapter {
-  return {
-    act: async (id, action) => liveOwner(id)?.pluginUi?.act(id, action),
-    callClient: async (id, call) => (await liveOwner(id)?.pluginUi?.callClient(id, call)) ?? null
-  }
+/** A session's mod surfaces belong to its provider's adapter, which acts only while it holds the session. */
+export function structuredAgentSessionPluginUi(
+  agents: Pick<StructuredAgentRegistry, 'registration'>,
+  provider: string | null | undefined
+): StructuredAgentSessionPluginUiAdapter | undefined {
+  return provider ? agents.registration(provider)?.adapter.pluginUi : undefined
 }
