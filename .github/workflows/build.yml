@@ -121,7 +121,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -147,7 +147,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: node config/scripts/electron-installation/platform-layout/install-electron-package-binary.mjs
-      - name: Test shard ${{ matrix.shard }}/4
+      - name: Test shard ${{ matrix.shard }}/8
         env:
           ORCA_BACKGROUND_LAUNCH: '1'
           SHARD: ${{ matrix.shard }}
@@ -157,7 +157,7 @@ jobs:
           node config/scripts/workspace-package-build/build-workspace-packages.mjs
           node config/scripts/native-build/node-addons/ensure-native-runtime.mjs --runtime=node
           if node config/scripts/test-runtime/execution-policy/run-vitest.mjs run --config config/vitest.config.ts \
-            --shard="$SHARD/4" --maxWorkers=4 2>&1 | tee "$RUNNER_TEMP/vitest.log"; then exit 0; fi
+            --shard="$SHARD/8" --maxWorkers=4 2>&1 | tee "$RUNNER_TEMP/vitest.log"; then exit 0; fi
           "$RUNNER_TEMP/compare-with-base.sh" tests "$RUNNER_TEMP/vitest.log"
 
   javascript:
