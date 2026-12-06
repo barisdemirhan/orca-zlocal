@@ -1,6 +1,6 @@
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
-import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
+import { readIpcErrorMessage } from '@/runtime/errors/ipc-error'
 
 export function notifyProjectGroupOnOtherHost(): void {
   toast.error(
@@ -14,19 +14,10 @@ export function notifyProjectGroupOnOtherHost(): void {
   )
 }
 
-/** Why only paired computers: they can drop mid-move, and without a word the project just stays put. */
-export function notifyProjectGroupMoveFailed(
-  projectHostId: ExecutionHostId,
-  error?: unknown
-): void {
-  if (projectHostId === 'local') {
-    return
-  }
-  const reason = error instanceof Error ? error.message.trim() : ''
-  toast.error(
-    translate('auto.store.slices.repos.moveToGroupOtherHost', 'Could not move project to group'),
-    reason ? { description: reason } : undefined
-  )
+export function notifyProjectMoveFailed(error?: unknown): void {
+  toast.error(translate('auto.store.slices.repos.moveProjectFailed', 'Could not move project'), {
+    description: readIpcErrorMessage(error)
+  })
 }
 
 export function notifyProjectGroupHostUnreachable(): void {

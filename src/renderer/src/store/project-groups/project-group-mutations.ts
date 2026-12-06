@@ -210,20 +210,25 @@ export function createProjectGroupMutationActions(
       }
     },
 
-    moveProjectToGroup: async (project, groupId, order) => {
+    moveProjectToGroup: async (project, groupId, order, options) => {
+      const fail = (notify: () => void): false => {
+        if (options?.errorFeedback !== 'silent') {
+          notify()
+        }
+        return false
+      }
       try {
         const repo = get().repos.find((candidate) => isSameRepoRow(candidate, project))
         const repoHostId = repo ? getRepoExecutionHostId(repo) : null
         const target = repoHostId ? ipcOrRuntimeTargetForHostId(repoHostId) : null
         if (!repo || !repoHostId || !target) {
-          return false
+          return fail(moveNotices.notifyProjectMoveFailed)
         }
         const hostGroupId = groupId
           ? await resolveProjectGroupForHost({ groupId, repoHostId, target })
           : null
         if (groupId && !hostGroupId) {
-          moveNotices.notifyProjectGroupHostUnreachable()
-          return false
+          return fail(moveNotices.notifyProjectGroupHostUnreachable)
         }
         if (hostGroupId && repo.projectGroupId === hostGroupId && order === undefined) {
           return true
@@ -251,7 +256,7 @@ export function createProjectGroupMutationActions(
                 )
               ).repo
         if (!moved) {
-          return false
+          return fail(moveNotices.notifyProjectMoveFailed)
         }
         const ownedMoved = adoptFromEndpoint(target, { kind: 'repo', row: moved })
         const movedHostId = getRepoExecutionHostId(ownedMoved)
@@ -271,14 +276,12 @@ export function createProjectGroupMutationActions(
         })
         // Why: hosts store an unknown group id as "no group" and still return the row (#13699).
         if (hostGroupId && (moved.projectGroupId ?? null) !== hostGroupId) {
-          moveNotices.notifyProjectGroupOnOtherHost()
-          return false
+          return fail(moveNotices.notifyProjectGroupOnOtherHost)
         }
         return true
       } catch (err) {
         console.error('Failed to move repo to group:', err)
-        moveNotices.notifyProjectGroupMoveFailed(getRepoExecutionHostId(project), err)
-        return false
+        return fail(() => moveNotices.notifyProjectMoveFailed(err))
       }
     }
   }
