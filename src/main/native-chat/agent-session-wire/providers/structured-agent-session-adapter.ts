@@ -10,7 +10,7 @@ import type { StructuredAgentSessionConversationCopyInput } from './structured-a
 import type { CodexAccountUsageRead } from '../../../rate-limits/providers/codex/codex-rpc-rate-limit-mapper'
 import type { StructuredAgentSessionAdmitFreshInput } from '../delivery/structured-agent-session-input-admission'
 import type { AiVaultConversationCopy } from '../../../../shared/ai-vault/resume/ai-vault-resume-preparation'
-import type { StructuredAgentSessionAdapterControls } from './structured-agent-session-adapter-account'
+import type { StructuredAgentSessionAdapterControls as AdapterControls } from './structured-agent-session-adapter-account'
 import type {
   AgentSessionRewindFork,
   AgentSessionRewindSupport
@@ -71,6 +71,8 @@ export type StructuredAgentSessionCommandRun = {
   running: AgentJournalTurnItem
   /** Only agents declaring `compactInstructions` receive this. */
   instructions?: string
+  /** Orca compacts an idle chat on its own. */
+  idle?: true
 }
 
 /** Commands may answer in place without echoing provider items. */
@@ -170,8 +172,6 @@ export type StructuredAgentSessionSetOptionInput = {
   /** Stop/close/quit aborts cannot wait for hung option writes; self-bounded adapters may ignore the signal. */
   signal?: AbortSignal
 }
-
-type AdapterControls = StructuredAgentSessionAdapterControls
 
 export type StructuredAgentSessionAdapter = AdapterControls & {
   readAccountUsage?(record: AgentSessionRecord, signal: AbortSignal): Promise<CodexAccountUsageRead>

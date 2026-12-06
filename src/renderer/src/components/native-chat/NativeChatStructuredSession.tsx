@@ -48,6 +48,7 @@ import { useNativeChatBotHome } from './NativeChatBotHomeScope'
 import { useNativeChatPaneFork } from '@/components/native-chat/messages/actions/use-native-chat-fork'
 import { NativeChatPluginTranscript } from './plugin-surfaces/NativeChatPluginFrame'
 import { useNativeChatPluginPromptFill } from './plugin-surfaces/use-native-chat-plugin-prompt-fill'
+import { NativeChatRewindDialogHost } from '@/components/native-chat/messages/actions/NativeChatRewindDialog'
 import { structuredAgentLabel } from '@/lib/agent-session/launch/structured-agent-session-launch-label'
 import { useNativeChatStructuredComposerTransport } from '@/components/native-chat/composer/submit/use-native-chat-structured-composer-transport'
 import { useNativeChatHarnessSwitch } from '@/components/native-chat/session/options/structured/use-native-chat-harness-switch'
@@ -104,7 +105,6 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
   const hostSendGate = useNativeChatHostSendGate(props.target, activeAgent, hostOutage)
   const hostHeld = hostSendGate.sendBlockedReason !== null
   const submits = useSubmitReveal(controller, provisionalLaunch.retry, hostHeld, focusComposer)
-  const workerApprovalParty = nativeChatWorkerApprovalParty(activeProps)
   const promptResponse = useStructuredPromptResponseHold(submits.respond)
   const needsFailureFacts =
     submits.queuedMessages.cards.some((card) => card.state === 'returned') ||
@@ -267,9 +267,18 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
           key={prompt ? `${prompt.itemId}:${prompt.revision}` : undefined}
           prompt={prompt}
           promptResponse={promptResponse}
+          declineReply={{ send: transport.send, sessionId: props.sessionId, agentLabel }}
           onCancel={() => cancelStructuredPrompt(controller, prompt)}
           shouldFocus={!promptsUnanswerable && props.isVisible && props.isFocusedGroup}
           answerInputRef={questionAnswerInputRef}
+          attachTo={{
+            target: props.target,
+            paneKey,
+            tabId: props.tabId,
+            worktreeId: ownerWorktreeId ?? undefined,
+            sessionId: props.sessionId,
+            runtimeEnvironmentId: transport.runtimeEnvironmentId
+          }}
         />
       )}
       {nativeChatStructuredAsyncQuestion(activeProps, controller, session, transport, submits)}
@@ -346,7 +355,7 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
                       <NativeChatOrcaStopContext.Provider value={continuation.view}>
                         <NativeChatHostSetupContext.Provider value={setup}>
                           <NativeChatWorkerApprovalTimeline
-                            party={workerApprovalParty}
+                            party={nativeChatWorkerApprovalParty(activeProps)}
                             target={props.target}
                           >
                             {(timedRows) => (
@@ -388,6 +397,7 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
             </NativeChatPluginTranscript>
           </NativeChatSubagentSheetLayer>
           {handOff.dialog}
+          <NativeChatRewindDialogHost controller={controller.rewind.dialogController} />
         </NativeChatSurface>
       </NativeChatSlackMirrorContext.Provider>
     </NativeChatAntigravityAuthProvider>
