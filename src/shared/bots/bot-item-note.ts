@@ -32,6 +32,7 @@ export type BotItemNoteChange =
       ask?: { id: string; questions: BotItemAsk['questions'] }
       /** Null for an ordinary comment, absent on older journal rows. */
       answerTo?: string | null
+      question?: { id: string; text: string }
     }
   /** `names`: each new link's short name, read against the item's links when the note was made. */
   | { event: 'linked'; refs: string[]; names?: Record<string, string> }
