@@ -13,7 +13,7 @@ import type {
 } from '../../shared/remote-runtime/rpc/runtime-rpc-envelope'
 import type { ClientHostedBrowserRowsEvent } from '../../shared/browser/client-hosting/client-hosted-browser-rows'
 import { TERMINAL_FIT_RESTORE_DEADLINE_MS } from '../../shared/terminal/viewport/terminal-fit-restore-deadline'
-import { DESKTOP_RENDERER_RUNTIME_CLIENT_CAPABILITIES } from './runtime-client/desktop-renderer-runtime-capabilities'
+import { rendererCapabilities } from './runtime-client/renderer-agent-hub-capabilities'
 import { RpcDispatcher } from '../runtime/rpc/dispatcher'
 import { DESKTOP_RPC_CALLER } from '../runtime/rpc/callers/rpc-caller-identity'
 import { ORCHESTRATION_CONTRACT_VERSION } from '../../shared/orchestration/orchestration-runtime-capabilities'
@@ -23,6 +23,7 @@ import {
 } from '../runtime/rpc/methods/eager-rpc-method-registry'
 import { DesktopRuntimeSenderLifecycle } from './runtime-client/desktop-runtime-sender-lifecycle'
 import { publishMobileProjectSections } from '../runtime/sidebar-inputs/catalog/mobile-project-sections-snapshot'
+import { setTeammateViewHost } from './runtime-environments/teammate-view/teammate-view-channel'
 import { ensureBundledMobileWebBundleCheckedAsync } from '../runtime/rpc/methods/mobile-delivery/bundled-mobile-web-bundle'
 import { warmGitBashAvailabilityWithin } from '../pty/shell-startup/git-bash'
 import { MACHINE_NAME_PUBLISH_WAIT_MS } from '../runtime/hosts/platform-probe/runtime-machine-name'
@@ -34,34 +35,6 @@ function boundTerminalFitRestore(pending: Promise<boolean>): Promise<boolean> {
     timer.unref?.()
   })
   return Promise.race([pending, deadline]).finally(() => clearTimeout(timer))
-}
-
-import {
-  AGENT_HUB_REQUESTS_CAPABILITY,
-  AGENT_HUB_GATES_CAPABILITY
-} from '../../shared/agent-hub-capabilities'
-import { isTrustedUIRenderer } from './ui'
-
-function rendererCapabilities(
-  runtime: OrcaRuntimeService,
-  sender: Electron.WebContents,
-  args: { method: string; params?: unknown }
-): readonly string[] {
-  const consumingHub =
-    args.method === 'agentHub.respond' ||
-    args.method === 'orchestration.gateResolveByUser' ||
-    (args.method === 'runtime.clientEvents.subscribe' &&
-      typeof args.params === 'object' &&
-      args.params !== null &&
-      'agentHub' in args.params &&
-      args.params.agentHub === true)
-  return consumingHub && isTrustedUIRenderer(sender) && runtime.isAgentHubEnabled()
-    ? [
-        ...DESKTOP_RENDERER_RUNTIME_CLIENT_CAPABILITIES,
-        AGENT_HUB_REQUESTS_CAPABILITY,
-        AGENT_HUB_GATES_CAPABILITY
-      ]
-    : DESKTOP_RENDERER_RUNTIME_CLIENT_CAPABILITIES
 }
 
 export function registerRuntimeHandlers(runtime: OrcaRuntimeService): void {
@@ -148,6 +121,8 @@ export function registerRuntimeHandlers(runtime: OrcaRuntimeService): void {
     methods: EAGER_RPC_METHODS,
     lazyGroups: DEFAULT_LAZY_RPC_METHOD_GROUPS
   })
+  // The window's views of teammates' workspaces are answered by the same dispatcher.
+  setTeammateViewHost({ runtime, dispatcher })
 
   ipcMain.handle(
     'runtime:call',

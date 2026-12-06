@@ -2,7 +2,8 @@ import { agentHubOrbAccessRank } from './agent-hub-orb-permission-settings'
 import { normalizeAgentHubOrbSettings } from '../../../shared/agent-hub-orb-settings'
 import type { RuntimeStore } from '../../runtime/construction/runtime-store-contract'
 import type { AgentHubOrbBotChats } from './agent-hub-orb-bot-session'
-import { AgentHubOrbSessionManager, type OrbRuntime } from './agent-hub-orb-session-manager'
+import { AgentHubOrbSessionManager } from './agent-hub-orb-session-manager'
+import type { OrbRuntime } from './agent-hub-orb-runtime'
 
 /** The runtime's Orb: stops its chat when the saved access narrows or Agent Hub turns off. */
 export function createAgentHubOrbSessionManager(

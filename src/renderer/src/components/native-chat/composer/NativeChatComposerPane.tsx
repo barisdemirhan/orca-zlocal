@@ -12,7 +12,6 @@ import { useNativeChatDraftEvents } from './editor/use-native-chat-draft-events'
 import { useNativeChatComposerRecall } from '../drafts/use-native-chat-composer-recall'
 import { useNativeChatLaunchDraftAdoption } from '../drafts/use-native-chat-launch-draft-adoption'
 import { useNativeChatComposerMentions } from '../native-chat-composer-room'
-import { useNativeChatRoomSend } from '../native-chat-room-send'
 import { NativeChatComposerRoomProvider } from '../NativeChatComposerRoomProvider'
 import { NativeChatComposerField } from './editor/NativeChatComposerField'
 import { useNativeChatComposerAttachments } from '../attachments/chips/use-native-chat-composer-attachments'
@@ -225,27 +224,24 @@ export const NativeChatComposerPane = forwardRef<
   const workspace = { terminalTabId, structuredTransport, isWorking }
   usePublishAgentHubMirrorSettings(workspace, sessionOptions, contextUsageSummary)
 
-  const sendStructured = useNativeChatRoomSend(
-    useNativeChatStructuredComposerSend({
-      agent,
-      draftScopeKey,
-      imageAttachments,
-      structuredTransport,
-      isComposing: imeEnterGesture.isComposing,
-      clearSkillOrigin,
-      setDraft,
-      setCaret
-    })
-  )
+  // What every send does to the box once it takes the draft.
+  const draftEdits = { setDraft, setCaret, clearSkillOrigin }
+  const sendStructured = useNativeChatStructuredComposerSend({
+    agent,
+    draftScopeKey,
+    imageAttachments,
+    structuredTransport,
+    isComposing: imeEnterGesture.isComposing,
+    classifySend,
+    ...draftEdits
+  })
 
   const ptyCommandRouting = {
     ...ptyCommandTarget,
     ...sessionOptions.ptyCommandRouting,
     answerCommandLocally,
     trackPendingSend,
-    setDraft,
-    setCaret,
-    clearSkillOrigin,
+    ...draftEdits,
     clearImageAttachments,
     setNotice
   }

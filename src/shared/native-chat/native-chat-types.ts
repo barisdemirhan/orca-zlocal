@@ -1,5 +1,5 @@
-import type { NativeChatSpokenProvenance } from './transcript/native-chat-spoken-provenance'
 import type { BotTidyUpNote } from '../bots/bot-tidy-up'
+import type { LookAroundOffNote, TidyUpOffNote } from '../bots/bot-look-around-off-note'
 import type { TookOverNotice } from './took-over-notice'
 import type {
   NativeChatBotCardFields,
@@ -39,7 +39,7 @@ import type { WaitEnding } from '../automation-once'
 import type { BotAutomationFacts } from '../bots/bot-automation-rows'
 import type { AgentMessageSource } from '../agent-session/journal/agent-session-message-source'
 import type { ConnectorMessageAsker } from '../connector-message-asker'
-import type { OtherPersonTypist } from '../agent-session/journal/agent-journal-typed-by'
+import type { PersonTypist } from '../agent-session/journal/agent-journal-typed-by'
 import type { BotItemNoteItem, BotItemNoteView } from '../bots/bot-item-note'
 import type { BotContextNote } from '../bots/bot-context-note'
 import type { AutomationResultNote } from '../bots/bot-automation-result-note'
@@ -93,6 +93,10 @@ export type NativeChatTextBlock = {
   botContext?: BotContextNote
   /** A tidy-up changed the bot's memory: the line offers its summary. */
   tidyUp?: BotTidyUpNote
+  /** Failed looks turned Look around off: the line says how many. */
+  lookAroundOff?: LookAroundOffNote
+  /** Failed tidy-ups turned Tidy-up off: the line says how many and the last error. */
+  tidyUpOff?: TidyUpOffNote
 } & NativeChatBotCardFields
 
 /** Tool arguments remain unknown because provider shapes differ; renderers preview the serialized payload. */
@@ -245,10 +249,7 @@ export type NativeChatBlock =
   | NativeChatSubagentBlock
   | NativeChatBackgroundTaskBlock
 
-export type { NativeChatSpokenProvenance } from './transcript/native-chat-spoken-provenance'
-
-/** A transcript row. Structured rows carry the journal row's producer linkage, so
- *  "who said this" survives the projection; terminal-backed rows carry none. */
+/** Structured rows preserve journal producer linkage; terminal-backed rows omit it. */
 export type NativeChatMessage = AgentJournalProducerLinkage & {
   /** Client projection: this answer preceded a goal check grouped into its goal row. */
   goalCheckAnswer?: true
@@ -289,12 +290,12 @@ export type NativeChatMessage = AgentJournalProducerLinkage & {
   command?: { name: string }
   /** On a user-role message another agent sent through Orca: who, as the journal recorded it. */
   from?: AgentMessageSource
-  /** Present only for a provider's committed spoken transcript. */
-  spoken?: NativeChatSpokenProvenance
+  spoken?: { provider: string; threadId: string; realtimeSessionId: string; itemId: string }
   /** On a user-role message Orca delivered from a connector: who asked and where, for its tag. */
   asker?: ConnectorMessageAsker
-  /** On a person's message typed by someone other than the host's owner, on their paired computer. */
-  typedByOther?: OtherPersonTypist
+  /** On a person's message typed on a paired computer under a named account; drawn only when that is
+   *  not the viewer (`typistOtherThanViewer`). */
+  typist?: PersonTypist
   /** Owning bot preserved when an item-mail card was edited before sending. */
   itemOwner?: BotItemOwner
   /** What the chat draws in place of its text, which stays the readable form copy and titles use:
@@ -340,17 +341,13 @@ export type NativeChatMessage = AgentJournalProducerLinkage & {
   unsent?: true
   /** This client's send, made while the chat read Stopping, that the host has not recorded yet. */
   sentWhileStopping?: true
-  /** This client's send the host has not recorded, which only the user's Retry sends again: the
-   *  host holds nothing for it, so it never waits behind a turn. */
+  /** Unrecorded client send awaiting explicit Retry; host holds nothing, so it cannot wait behind a turn. */
   awaitsRetry?: true
-  /** A send a Stop took back (its submission withdrawn): no rail tick, as the conversation
-   *  outline the host serves leaves it out. */
+  /** Withdrawn sends have no rail tick because the host conversation outline excludes them. */
   stoppedBeforeStart?: true
-  /** Set only by the structured projection, on rows the journal holds, and ranks
-   *  them ahead of time. Terminal-backed messages never carry it, and worker reads strip it. */
+  /** Structured journal ordering outranks timestamps; terminal transcripts omit it and worker reads strip it. */
   journalPosition?: AgentJournalPosition
-  /** Set only by the tool fold, on a row that absorbed later tool rows: the newest
-   *  absorbed row's journal position. The row still sorts by its own. */
+  /** Newest absorbed tool row’s position; the folded row still sorts by its own position. */
   foldedJournalPosition?: AgentJournalPosition
   /** Private presentation row; raw host messages never publish this fold-only marker. */
   unpairedToolResults?: true

@@ -95,7 +95,11 @@ export async function commitAgentHubOrbSessionCreate(input: {
   caller: StructuredAgentSessionCaller
   prepared: PreparedStructuredAgentSessionCreate
 }): Promise<AgentHubOrbSession> {
-  const result = await commitStructuredAgentSessionCreate({ ...input, activate: false })
+  const result = await commitStructuredAgentSessionCreate({
+    ...input,
+    activate: false,
+    person: 'owner'
+  })
   if (result.ok) {
     return {
       sessionId: result.value.sessionId,
@@ -111,6 +115,7 @@ export async function commitAgentHubOrbSessionCreate(input: {
     tab
   ) {
     await input.runtime.publishStructuredAgentSessionTab({
+      person: 'owner',
       workspaceId: tab.workspaceId,
       sessionId: record.sessionId,
       agent: tab.agent,

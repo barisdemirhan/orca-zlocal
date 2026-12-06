@@ -19,7 +19,7 @@ export async function closeAgentHubOrbSession(
       const outcome = await runtime.closeMobileSessionTab(
         `id:${FLOATING_TERMINAL_WORKTREE_ID}`,
         `agent-session:${current.sessionId}`,
-        { reason: 'user' }
+        { person: 'owner', reason: 'user' }
       )
       if (
         outcome.refused ||
@@ -37,6 +37,7 @@ export async function closeAgentHubOrbSession(
         if (isStructuredAgentId(agent)) {
           await host.setSessionTabVisibility(current.sessionId, true, tabId)
           await runtime.publishStructuredAgentSessionTab({
+            person: 'owner',
             workspaceId: FLOATING_TERMINAL_WORKTREE_ID,
             sessionId: current.sessionId,
             agent,

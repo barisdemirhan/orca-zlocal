@@ -32,6 +32,7 @@ export async function resumeAgentHubOrbSession(input: {
       }
       const revealed = await host.revealSession(previous.sessionId)
       await runtime.publishStructuredAgentSessionTab({
+        person: 'owner',
         workspaceId: revealed.workspaceId,
         sessionId: revealed.sessionId,
         agent: revealed.agent,

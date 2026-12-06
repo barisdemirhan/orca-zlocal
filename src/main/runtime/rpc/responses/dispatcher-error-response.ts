@@ -14,6 +14,7 @@ import { AgentHubError } from '../../agent-hub/agent-hub-error'
 import { OrchestrationError } from '../../orchestration/orchestration-error'
 import { errorResponse, mapEmulatorError, mapRuntimeError } from './rpc-response'
 import { PluginHookDeniedError } from '../../../plugins/hooks/plugin-hook-dispatch'
+import { withEffectFreeRefusal } from './effect-free-refusal'
 
 export function invalidArgumentResponse(
   request: RpcRequest,
@@ -36,6 +37,10 @@ export function mapDispatcherError(
   meta: RpcEnvelopeMeta,
   error: unknown
 ): RpcResponse {
+  return withEffectFreeRefusal(request, error, mapErrorByKind(request, meta, error))
+}
+
+function mapErrorByKind(request: RpcRequest, meta: RpcEnvelopeMeta, error: unknown): RpcResponse {
   if (
     error instanceof AgentHubError ||
     (error instanceof OrchestrationError && request.method.startsWith('orchestration.gate'))

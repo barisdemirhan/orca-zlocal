@@ -1,6 +1,6 @@
 import { useContext, useMemo } from 'react'
-import { ListTodo, SquareTerminal } from 'lucide-react'
-import { AgentTypeIcon } from '@/components/agent/icons/agent-type-icon'
+import { NativeChatBotFindUnfoldedContext } from '../../viewport/find/native-chat-find-query'
+import { ListTodo } from 'lucide-react'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { useBotItemOwnerName } from '@/lib/bot-item-owner-name'
 import type { RuntimeFileOperationArgs } from '@/runtime/files/runtime-file-client-types'
@@ -17,7 +17,6 @@ import {
   agentMessageCanCopy,
   agentMessageWaitingQueuedId,
   agentMessageHeadingNamesRecipient,
-  agentMessageSenderIsSelfNamed,
   type AgentMessageHeading
 } from '../../../../../../shared/agent-session/view/messages/agent-message-presentation'
 import {
@@ -33,11 +32,7 @@ import {
 } from '../../../../../../shared/orchestration/workers/worker-activity-badge'
 import { NativeChatAgentMessageSenderNames } from '../agent-senders/NativeChatAgentMessageSenders'
 import { useAgentMessageSenderView } from '../agent-senders/native-chat-agent-message-sender-view'
-import {
-  useAgentMessageSenderBot,
-  useAgentMessageSenderName
-} from '../agent-senders/native-chat-agent-message-sender-label'
-import { BotAvatar, CarriedBotAvatar } from '@/components/bots/BotAvatar'
+import { useAgentMessageSenderName } from '../agent-senders/native-chat-agent-message-sender-label'
 import { useNativeChatVisualOwner } from '../../media/visuals/native-chat-visual-owner'
 import { useNativeChatWorkers } from '../../native-chat-workers-context'
 import { NativeChatMarkdown } from '../../markdown/NativeChatMarkdown'
@@ -57,8 +52,8 @@ import {
   agentMessageRowFallback,
   agentMessageRowRecipientName
 } from './agent-message-row-lead'
-import { AgentHubOrbComposerContext } from '../../../agent-hub/agent-hub-orb-composer'
-import { AgentHubOrbBotMessage } from '../../../agent-hub/AgentHubOrbBotMessage'
+import { useNativeChatOrbBotMessage } from './NativeChatOrbBotMessage'
+import { AgentMessageAvatar } from './NativeChatAgentMessageAvatar'
 import { NativeChatWaitingAgentMailActions } from '../../queue/NativeChatWaitingAgentMailActions'
 
 /** The one word drawn before the name for a start, a hand-off or a task; a plain message draws none. */
@@ -97,9 +92,10 @@ export function NativeChatAgentMessageCard(props: AgentMessageCardProps): React.
   const owner = useNativeChatVisualOwner()
   const worktreeId = owner?.worktreeId ?? runtimeContext?.worktreeId ?? null
   const target = owner?.target ?? runtimeContext?.target
+  const unfoldedForFind = useContext(NativeChatBotFindUnfoldedContext)
   const folded = useMemo(
-    () => foldedMailCard(message.blocks, from, message.shortened),
-    [message.blocks, from, message.shortened]
+    () => (unfoldedForFind ? null : foldedMailCard(message.blocks, from, message.shortened)),
+    [message.blocks, from, message.shortened, unfoldedForFind]
   )
   if (folded) {
     return (
@@ -142,6 +138,7 @@ function SingleAgentMessageCard({
   // Mail from several senders resolves each by its own address, as the sender names do.
   const senderDispatchId = shown.length > 1 ? undefined : dispatchId
   const canCopy = agentMessageCanCopy(text)
+  const unfoldedForFind = useContext(NativeChatBotFindUnfoldedContext)
   const merged = message.mergedEvents ?? []
   const hasImages = message.blocks.some((block) => block.type === 'image-ref')
   const expandable = canCopy || merged.length > 0 || hasImages
@@ -162,21 +159,18 @@ function SingleAgentMessageCard({
   // Not taken by the agent yet: dimmed, with no time, until its delivered row replaces it in place.
   const waiting = message.queued === true
   const waitingId = agentMessageWaitingQueuedId(message)
-  const inOrb = useContext(AgentHubOrbComposerContext) !== null
-  const senderBot = useAgentMessageSenderBot(sender, worktreeId, target, dispatchId)
-  if (inOrb && (senderBot || (sender?.bot && sender.host))) {
-    return (
-      <AgentHubOrbBotMessage
-        messageId={message.id}
-        name={label}
-        bot={senderBot}
-        carried={senderBot ? null : { avatar: sender?.botAvatar ?? null }}
-        subject={items[0]?.title ?? null}
-        host={sender?.host ?? null}
-        timestamp={message.timestamp}
-        text={text}
-      />
-    )
+  const orbBotMessage = useNativeChatOrbBotMessage({
+    sender,
+    worktreeId,
+    target,
+    dispatchId,
+    message,
+    label,
+    subject: items[0]?.title ?? null,
+    text
+  })
+  if (orbBotMessage) {
+    return orbBotMessage
   }
   const badge = worker
     ? worker.state === 'failed'
@@ -276,6 +270,7 @@ function SingleAgentMessageCard({
       }
       preview={preview.line}
       more={
+        (unfoldedForFind && canCopy) ||
         preview.more ||
         merged.length > 0 ||
         hasImages ||
@@ -373,34 +368,27 @@ function MergedAgentMessage({
   )
 }
 
-const BOT_TILE = 'size-3.5 rounded-sm border-0 text-3xs'
-
-function AgentMessageAvatar({
-  dispatchId,
-  sender,
-  agentType,
-  worktreeId,
-  target
+/** The mark an agent's message row draws for its sender, on its own: a bot fold row's newest sender. */
+export function NativeChatAgentMessageMark({
+  message,
+  from
 }: {
-  dispatchId?: string
-  sender: AgentMessageSource['senders'][number] | undefined
-  agentType: ReturnType<typeof useAgentMessageSenderView>['agentType']
-  worktreeId: string | null
-  target?: RuntimeClientTarget
+  message: NativeChatMessage
+  from: AgentMessageSource
 }): React.JSX.Element {
-  const bot = useAgentMessageSenderBot(sender, worktreeId, target, dispatchId)
-  return bot ? (
-    <BotAvatar bot={bot} className={BOT_TILE} />
-  ) : sender?.bot && sender.host ? (
-    // A paired computer's agent, which this computer's catalog doesn't hold.
-    <CarriedBotAvatar
-      name={sender.name ?? ''}
-      avatar={sender.botAvatar ?? null}
-      className={BOT_TILE}
+  const owner = useNativeChatVisualOwner()
+  const worktreeId = owner?.worktreeId ?? null
+  const worker = agentMessageSessionWorker(message, useNativeChatWorkers())
+  const sender = agentMessagePrimarySender(from)
+  const dispatchId = message.agentStartDispatchId ?? worker?.dispatchId
+  const view = useAgentMessageSenderView(sender, worktreeId, owner?.target, dispatchId)
+  return (
+    <AgentMessageAvatar
+      sender={sender}
+      dispatchId={dispatchId}
+      agentType={worker?.agent ?? view.agentType}
+      worktreeId={worktreeId}
+      target={owner?.target}
     />
-  ) : !agentType && agentMessageSenderIsSelfNamed(sender) ? (
-    <SquareTerminal className="size-3.5 text-muted-foreground" aria-hidden />
-  ) : (
-    <AgentTypeIcon agentType={agentType} size={14} />
   )
 }

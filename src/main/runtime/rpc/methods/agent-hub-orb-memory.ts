@@ -21,6 +21,7 @@ export const AGENT_HUB_ORB_MEMORY_METHODS = [
   defineMethod({
     name: 'agentHub.orb.remember',
     permission: 'workspace',
+    share: 'not-shared',
     params: AgentHubOrbRememberParams,
     handler: async (params, ctx) => {
       const { caller, target } = resolveAgentHubPanes(params, ctx)

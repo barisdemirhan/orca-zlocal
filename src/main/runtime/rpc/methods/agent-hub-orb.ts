@@ -22,6 +22,7 @@ export const AGENT_HUB_ORB_METHODS = [
   defineMethod({
     name: 'agentHub.orb.close',
     permission: 'workspace',
+    share: 'not-shared',
     params: null,
     handler: async (_params, ctx) => {
       await orbFor(ctx, true).close()
@@ -31,12 +32,14 @@ export const AGENT_HUB_ORB_METHODS = [
   defineMethod({
     name: 'agentHub.orb.open',
     permission: 'workspace',
+    share: 'not-shared',
     params: AgentHubOrbOpenParamsSchema,
     handler: (params, ctx) => orbFor(ctx).open(params)
   }),
   defineMethod({
     name: 'agentHub.orb.current',
     permission: 'workspace',
+    share: 'not-shared',
     params: null,
     handler: async (_params, ctx) => {
       const orb = orbFor(ctx)
@@ -47,12 +50,14 @@ export const AGENT_HUB_ORB_METHODS = [
   defineMethod({
     name: 'agentHub.orb.list',
     permission: 'workspace',
+    share: 'not-shared',
     params: AgentHubOrbListParamsSchema,
     handler: (params, ctx) => orbFor(ctx).list(params.limit)
   }),
   defineMethod({
     name: 'agentHub.orb.releaseOperation',
     permission: 'workspace',
+    share: 'not-shared',
     params: AgentHubOrbReleaseOperationParamsSchema,
     handler: (params, ctx) => {
       if (ctx.caller?.kind !== 'desktop' && ctx.caller?.kind !== 'paired-device') {

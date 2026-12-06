@@ -30,6 +30,7 @@ export const AGENT_HUB_METHODS = [
   defineMethod({
     name: 'agentHub.notify',
     permission: 'workspace',
+    share: 'not-shared',
     params: AgentHubNotifyParams,
     handler: (params, ctx) => {
       const { caller, target } = resolveAgentHubPanes(params, ctx)
@@ -44,6 +45,7 @@ export const AGENT_HUB_METHODS = [
   defineMethod({
     name: 'agentHub.peek',
     permission: 'workspace',
+    share: 'not-shared',
     params: AgentHubPeekParams,
     handler: (params, ctx) => {
       const { caller, target } = resolveAgentHubPanes(params, ctx, 'peek')
@@ -58,6 +60,7 @@ export const AGENT_HUB_METHODS = [
   defineMethod({
     name: 'agentHub.peekControl',
     permission: 'workspace',
+    share: 'not-shared',
     params: AgentHubPeekControlParams,
     handler: (params, ctx) => {
       // Peek is one view per desktop, so it is not addressed through another terminal.
@@ -73,6 +76,7 @@ export const AGENT_HUB_METHODS = [
   defineMethod({
     name: 'agentHub.ask',
     permission: 'workspace',
+    share: 'not-shared',
     params: AgentHubAskParams,
     handler: (params, ctx) => {
       const { caller, target } = resolveAgentHubPanes(params, ctx)
@@ -108,6 +112,7 @@ export const AGENT_HUB_METHODS = [
   defineMethod({
     name: 'agentHub.progress',
     permission: 'workspace',
+    share: 'not-shared',
     params: AgentHubProgressParams,
     handler: (params, ctx) => {
       const { caller, target } = resolveAgentHubPanes(params, ctx)
@@ -121,6 +126,7 @@ export const AGENT_HUB_METHODS = [
   defineMethod({
     name: 'agentHub.presence',
     permission: 'workspace',
+    share: 'not-shared',
     params: AgentHubPresenceParams,
     handler: (params, ctx) => {
       const { caller, target } = resolveAgentHubPanes(params, ctx)
@@ -130,6 +136,7 @@ export const AGENT_HUB_METHODS = [
   defineMethod({
     name: 'agentHub.status',
     permission: 'workspace',
+    share: 'not-shared',
     params: AgentHubStatusParams,
     handler: (params, ctx) => {
       const { caller, target } = resolveAgentHubPanes(params, ctx)
@@ -139,6 +146,7 @@ export const AGENT_HUB_METHODS = [
   defineMethod({
     name: 'agentHub.mirror',
     permission: 'workspace',
+    share: 'not-shared',
     params: AgentHubMirrorParams,
     handler: (params, ctx) => {
       const { caller, target } = resolveAgentHubPanes(params, ctx, 'mirror')
@@ -164,6 +172,7 @@ export const AGENT_HUB_METHODS = [
   defineMethod({
     name: 'agentHub.card',
     permission: 'workspace',
+    share: 'not-shared',
     params: AgentHubCardParams,
     handler: async (params, ctx) => {
       // Why: the card is always the caller's own; --terminal never retargets it.
@@ -195,6 +204,7 @@ export const AGENT_HUB_METHODS = [
   defineMethod({
     name: 'agentHub.arrange',
     permission: 'workspace',
+    share: 'not-shared',
     params: AgentHubArrangeParams,
     handler: (params, ctx) => {
       const { caller, target } = resolveAgentHubPanes(params, ctx, 'arrange')
@@ -209,6 +219,7 @@ export const AGENT_HUB_METHODS = [
   defineMethod({
     name: 'agentHub.canvas',
     permission: 'workspace',
+    share: 'not-shared',
     params: AgentHubCanvasParams,
     handler: (params, ctx) => {
       const { caller, target } = resolveAgentHubPanes(params, ctx, 'canvas')
@@ -223,6 +234,7 @@ export const AGENT_HUB_METHODS = [
   defineMethod({
     name: 'agentHub.respond',
     permission: 'workspace',
+    share: 'not-shared',
     params: AgentHubRespondParams,
     handler: (params, ctx) => {
       const desktop = agentHubDesktopId(ctx)
@@ -238,6 +250,7 @@ export const AGENT_HUB_METHODS = [
   defineMethod({
     name: 'agentHub.questions',
     permission: 'workspace',
+    share: 'not-shared',
     params: AgentHubQuestionsParams,
     handler: async (_params, ctx): Promise<AgentHubQuestionsResult> => {
       const { hostScope } = await ctx.runtime.listTerminals(undefined, 1, {
@@ -253,6 +266,7 @@ export const AGENT_HUB_METHODS = [
   defineMethod({
     name: 'agentHub.answer',
     permission: 'workspace',
+    share: 'not-shared',
     params: AgentHubAnswerParams,
     handler: (params, ctx): Promise<AgentHubAnswerResult> =>
       ctx.runtime.agentHubQuestions.answer(

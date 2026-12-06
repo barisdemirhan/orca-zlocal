@@ -21,7 +21,7 @@ import { isStructuredAgentId } from '../../../shared/agent-session/lifecycle/pro
 import type { AgentSessionRecord } from '../../../shared/agent-session/lifecycle/agent-session-record'
 import { getStructuredAgentSessionHost } from '../../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import type { StructuredAgentSessionHost } from '../../native-chat/agent-session-wire/host/structured-agent-session-host'
-import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
+import type { OrbRuntime } from './agent-hub-orb-runtime'
 import { AgentHubError } from '../../runtime/agent-hub/agent-hub-error'
 import { closeAgentHubOrbSession } from './agent-hub-orb-session-close'
 import {
@@ -49,17 +49,6 @@ import {
 } from './agent-hub-orb-settings-transition'
 
 const caller = { callerKey: 'trusted-local:agent-hub-orb' }
-export type OrbRuntime = Pick<
-  OrcaRuntimeService,
-  | 'isAgentHubEnabled'
-  | 'ensureStructuredAgentSessionHost'
-  | 'resolveStructuredAgentSessionCreateIntent'
-  | 'getAgentProviderSessionRows'
-  | 'resolveStructuredAgentSessionLocalWorkspacePath'
-  | 'getStructuredAgentCliSourceRoute'
-  | 'publishStructuredAgentSessionTab'
-  | 'closeMobileSessionTab'
-> & { agentHub: Pick<OrcaRuntimeService['agentHub'], 'snapshot'> }
 
 export class AgentHubOrbSessionManager {
   private opening: Promise<AgentHubOrbSession> | null = null

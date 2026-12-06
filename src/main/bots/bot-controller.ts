@@ -1,3 +1,4 @@
+import { BotShareNameChanges } from './bot-share-name-changes'
 import {
   type BotAllocationCheckpoint,
   type BotEdit,
@@ -5,14 +6,14 @@ import {
   persistBotStore,
   requireBotStore,
   requireDeletableBot,
-  requireStoredBot,
-  saveBotChatSession
+  requireStoredBot
 } from './bot-controller-store'
 // The bots on this computer, each homed in a folder workspace of the hidden Bots project group.
 import { BOT_IMPORT_REPLY_FILE } from '../../shared/bots/bot-import'
 import { join } from 'node:path'
 import { BOT_AVATAR_FILE, type BotPictureRevision, isUploadAvatar } from '../../shared/bot-avatar'
-import { type Bot, botFolderName } from '../../shared/bot-types'
+import type { Bot } from '../../shared/bot-types'
+import { botFolderName } from '../../shared/bots/bot-folder-name'
 import { assertBotNameFree, freeBotName } from './bot-free-name'
 import { areHostBotsEnabled, assertHostBotsEnabled } from './bot-team-policy'
 import { type BotRosterEntry, botRosterFields, soulSpecialty } from '../../shared/bot-roster'
@@ -36,6 +37,7 @@ import { allocateBotHome, makeBotsHome } from './bot-home-workspace'
 import { newBotRecord } from './bot-new-record'
 import type { BotControllerDependencies } from './bot-controller-dependencies'
 export type { BotControllerDependencies } from './bot-controller-dependencies'
+import { withBotHome, type BotHomeOf } from '../../shared/bots/bot-home-of'
 
 /** Where a new bot came from, kept on its record. */
 export type BotOrigin = Partial<Pick<Bot, 'sharedFrom' | 'templateId'>>
@@ -48,6 +50,9 @@ export class BotController {
   readonly memory: BotMemoryRecord
   /** The drawn Slack icons of colored or dressed mascots, kept in Orca's app data. */
   readonly slackIcons: BotSlackIcons
+
+  /** Fires when a teammate Home's title changes (bot-share-name-changes.ts). */
+  readonly shareNames = new BotShareNameChanges()
 
   constructor(private readonly deps: BotControllerDependencies) {
     this.memory = hostBotMemoryRecord(deps.filesystem)
@@ -197,10 +202,9 @@ export class BotController {
       const updated: Bot = { ...applyBotUpdates(bot, updates), updatedAt: Date.now() }
       // Any picture, color or outfit choice counts, even one that sets the same value again. Every other edit
       // keeps the highest revision seen, so rewriting bot.json from a record that lost it can't lower it.
-      const revision = bot.avatarRevision ?? 0
       if (pictureChoice) {
         delete updated.generatedOverMascot
-        updated.avatarRevision = revision + 1
+        updated.avatarRevision = (bot.avatarRevision ?? 0) + 1
       }
       const next = stampBotLinkOwners(bot, updated, () => this.deps.accountUserId?.() ?? null)
       if (home.known || pictureChoice) {
@@ -210,6 +214,7 @@ export class BotController {
         store.updateFolderWorkspace(bot.folderWorkspaceId, { name: next.name })
       }
       store.saveBot(next)
+      this.shareNames.saved(bot, next)
       this.deps.notifyBotsWritten(next.name !== bot.name)
       if (next.agent !== bot.agent) {
         this.deps.botAgentChanged?.(next)
@@ -255,14 +260,22 @@ export class BotController {
     )
   }
 
-  /** Not a user edit: the Chat module names which session is the bot's Chat. */
-  setChatSession(botId: string, chatSessionId: string): Promise<Bot> {
+  /** Not a user edit: the Chat module names which session is that person's Home Chat. Throws
+   *  bot_not_shared, writing nothing, once a teammate's share is gone. */
+  setHome(botId: string, of: BotHomeOf, sessionId: string): Promise<Bot> {
     return this.serialize(async () => {
-      const next = await saveBotChatSession(
-        requireBotStore(this.deps.getStore()),
-        botId,
-        chatSessionId
-      )
+      const store = requireBotStore(this.deps.getStore())
+      const bot = requireStoredBot(store, botId)
+      const next: Bot = { ...bot, ...withBotHome(bot, of, sessionId), updatedAt: Date.now() }
+      store.saveBot(next)
+      // Recovery must find the same Home when its kickoff outlived a lost reply or restart.
+      if (bot.remoteOfferKickoff && bot.firstRun) {
+        await persistBotStore(store).catch((error: unknown) => {
+          store.saveBot(bot)
+          throw error
+        })
+      }
+      this.shareNames.saved(bot, next)
       this.deps.notifyBotsWritten(false)
       return next
     })
@@ -313,7 +326,7 @@ export class BotController {
       }
       store.removeBot(bot)
       await persistBotStore(store)
-      this.deps.forgetBot?.(bot.id)
+      await this.deps.forgetBot?.(bot.id)
       this.deps.notifyBotsWritten(true)
       return { deleted: true }
     })

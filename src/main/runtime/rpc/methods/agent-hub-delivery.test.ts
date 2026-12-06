@@ -74,7 +74,7 @@ afterEach(async () => {
   ledger.dispose()
 })
 
-function subscribe(desktop: string, capable = true, local = false, params?: unknown) {
+async function subscribe(desktop: string, capable = true, local = false, params?: unknown) {
   const controller = new AbortController()
   const received: unknown[] = []
   const ctx: RpcContext = {
@@ -91,12 +91,13 @@ function subscribe(desktop: string, capable = true, local = false, params?: unkn
     (event) => received.push(event)
   )
   active.push({ controller, done })
+  await new Promise<void>((resolve) => setImmediate(resolve))
   return { received, ctx, controller, done }
 }
 
 describe('Agent Hub runtime boundary', () => {
   it('delivers an Orb question to the desktop Inbox and sends the human answer back over the waiting CLI request', async () => {
-    const desktop = subscribe('local', true, true)
+    const desktop = await subscribe('local', true, true)
     const ask = AGENT_HUB_METHODS.find((method) => method.name === 'agentHub.ask')
     const respond = AGENT_HUB_METHODS.find((method) => method.name === 'agentHub.respond')
     if (!ask || !respond) {
@@ -146,7 +147,7 @@ describe('Agent Hub runtime boundary', () => {
   )
 
   it('carries an Orb mirror add into a named card and returns where the tab landed', async () => {
-    const desktop = subscribe('local', true, true)
+    const desktop = await subscribe('local', true, true)
     const mirror = AGENT_HUB_METHODS.find((method) => method.name === 'agentHub.mirror')
     const respond = AGENT_HUB_METHODS.find((method) => method.name === 'agentHub.respond')
     if (!mirror || !respond) {
@@ -213,15 +214,15 @@ describe('Agent Hub runtime boundary', () => {
     ).toThrow('Caller does not identify a pane on this host')
   })
   it('delivers requests and responses over the same stream for local and paired desktops, filtering older peers', async () => {
-    const local = subscribe('local', true, true)
-    const remote = subscribe('remote')
-    const legacy = subscribe('legacy', false)
+    const local = await subscribe('local', true, true)
+    const remote = await subscribe('remote')
+    const legacy = await subscribe('legacy', false)
     const notify = AGENT_HUB_METHODS.find((method) => method.name === 'agentHub.notify')
     const respond = AGENT_HUB_METHODS.find((method) => method.name === 'agentHub.respond')
     if (!notify || !respond) {
       throw new Error('Missing methods')
     }
-    const result = await notify.handler(
+    const result = (await notify.handler(
       {
         callerTerminalHandle: caller.terminalHandle,
         text: 'Ready',
@@ -230,7 +231,7 @@ describe('Agent Hub runtime boundary', () => {
         links: []
       },
       { runtime }
-    )
+    )) as { requestId: string }
     const expected = {
       type: 'agentHub',
       event: expect.objectContaining({ kind: 'notify', requestId: result.requestId, caller })
@@ -256,7 +257,7 @@ describe('Agent Hub runtime boundary', () => {
   })
 
   it('restores the ledger on subscribe and removes desktop authority on abort', async () => {
-    const first = subscribe('first')
+    const first = await subscribe('first')
     const notify = ledger.notify(caller, caller, {
       text: 'Ready',
       level: 'info',
@@ -264,7 +265,7 @@ describe('Agent Hub runtime boundary', () => {
       links: []
     })
     ledger.updateProgress(caller, caller, 'Building')
-    const reconnected = subscribe('reconnected')
+    const reconnected = await subscribe('reconnected')
     expect(reconnected.received[0]).toMatchObject({
       type: 'ready',
       snapshot: {
@@ -286,9 +287,9 @@ describe('Agent Hub runtime boundary', () => {
   })
 
   it('does not keep desktop authority alive through a generic stream after the hub consumer stops', async () => {
-    const generic = subscribe('desktop', true, false, { agentHub: false })
+    const generic = await subscribe('desktop', true, false, { agentHub: false })
     expect(generic.received[0]).not.toHaveProperty('snapshot.agentHub')
-    const consumer = subscribe('desktop', true, false, { agentHub: true })
+    const consumer = await subscribe('desktop', true, false, { agentHub: true })
     const notified = ledger.notify(caller, caller, {
       text: 'Ready',
       level: 'info',
@@ -307,8 +308,8 @@ describe('Agent Hub runtime boundary', () => {
     )
   })
 
-  it('does not let CLI callers or phones claim desktop responder authority', () => {
-    subscribe('desktop')
+  it('does not let CLI callers or phones claim desktop responder authority', async () => {
+    await subscribe('desktop')
     const { requestId } = ledger.notify(caller, caller, {
       text: 'Ready',
       level: 'info',
@@ -348,8 +349,8 @@ describe('Agent Hub runtime boundary', () => {
     })
   })
 
-  it('still broadcasts ordinary client events to older peers', () => {
-    const legacy = subscribe('legacy', false)
+  it('still broadcasts ordinary client events to older peers', async () => {
+    const legacy = await subscribe('legacy', false)
     const event: RuntimeClientEvent = { type: 'reposChanged' }
     bus.emit(event)
     expect(legacy.received.at(-1)).toEqual(event)
@@ -357,8 +358,8 @@ describe('Agent Hub runtime boundary', () => {
 
   it.each([undefined, null])(
     'admits legacy client-event subscriptions with %s params',
-    (params) => {
-      const legacy = subscribe('legacy', false, false, params)
+    async (params) => {
+      const legacy = await subscribe('legacy', false, false, params)
       expect(legacy.received[0]).toMatchObject({ type: 'ready', snapshot: { sshStates: [] } })
       expect(legacy.received[0]).not.toHaveProperty('snapshot.agentHub')
     }

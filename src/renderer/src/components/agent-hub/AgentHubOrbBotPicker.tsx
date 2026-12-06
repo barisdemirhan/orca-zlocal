@@ -53,7 +53,7 @@ function PickerRow({
             fallback={description}
             unread={false}
             now={now}
-            disconnected={offline}
+            down={details.down ?? undefined}
           />
         </span>
       )}

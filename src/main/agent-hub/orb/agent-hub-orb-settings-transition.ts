@@ -52,6 +52,7 @@ export async function replaceAgentHubOrbSession<T>(
         const revealed = await host.revealSession(current.sessionId)
         await host.setSessionTabVisibility(current.sessionId, true, current.tabId)
         await runtime.publishStructuredAgentSessionTab({
+          person: 'owner',
           workspaceId: revealed.workspaceId,
           sessionId: revealed.sessionId,
           agent: revealed.agent,

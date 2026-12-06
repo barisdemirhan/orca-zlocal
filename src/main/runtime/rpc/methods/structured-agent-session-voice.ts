@@ -39,6 +39,7 @@ export const STRUCTURED_AGENT_SESSION_VOICE_METHODS = [
   defineMethod({
     name: 'agentSession.appendVoiceText',
     permission: 'workspace',
+    share: 'not-shared',
     params: AppendVoiceTextParams,
     handler: async (params, ctx) => {
       requireVoiceClient(ctx)
@@ -49,6 +50,7 @@ export const STRUCTURED_AGENT_SESSION_VOICE_METHODS = [
   defineMethod({
     name: 'agentSession.voiceCapability',
     permission: 'workspace',
+    share: 'not-shared',
     params: VoiceCapabilityParams,
     handler: async (params, ctx) => {
       if (ctx.caller?.kind === 'paired-device') {
@@ -68,6 +70,7 @@ export const STRUCTURED_AGENT_SESSION_VOICE_METHODS = [
   defineMethod({
     name: 'agentSession.startVoice',
     permission: 'workspace',
+    share: 'not-shared',
     params: StartVoiceParams,
     handler: async (params, ctx) => {
       requireVoiceClient(ctx)
@@ -78,6 +81,7 @@ export const STRUCTURED_AGENT_SESSION_VOICE_METHODS = [
   defineMethod({
     name: 'agentSession.stopVoice',
     permission: 'workspace',
+    share: 'not-shared',
     params: StopVoiceParams,
     handler: async (params, ctx) => {
       requireVoiceClient(ctx)
@@ -87,6 +91,7 @@ export const STRUCTURED_AGENT_SESSION_VOICE_METHODS = [
   defineStreamingMethod({
     name: 'agentSession.subscribeVoice',
     permission: 'workspace',
+    share: 'not-shared',
     params: SubscribeVoiceParams,
     handler: async (params, ctx, emit) => {
       requireVoiceClient(ctx)

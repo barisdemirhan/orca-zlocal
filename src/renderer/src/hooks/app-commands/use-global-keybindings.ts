@@ -13,10 +13,7 @@ import {
 } from '@/lib/plugins/commands/plugin-command-keybindings'
 import { shouldMinimizeFloatingWorkspacePanelOnCloseShortcut } from '@/components/floating-terminal/workspace/floating-workspace-terminal-actions'
 import { showTerminalShortcutCaptureNotification } from '@/lib/notifications/terminal-shortcut-capture-notification'
-import {
-  folderRelativePathToIncludeGlob,
-  selectedExplorerFolderRelativePath
-} from '../../components/right-sidebar/file-explorer/content-search/file-search-include-pattern'
+import { selectedExplorerFolderIncludeGlob } from '../../components/right-sidebar/file-explorer/content-search/file-search-include-pattern'
 import { usePluginCommands } from '@/store/plugins/catalog/plugin-contribution-catalog'
 import { useAppStore } from '../../store/index'
 import { keybindingMatchesAction } from '../../../../shared/keybindings/matching'
@@ -147,18 +144,22 @@ export function useGlobalKeybindings(args: {
 
       if (matchShortcut('sidebar.search.toggle') && canRevealRightSidebar) {
         // Find in Folder uses the selected folder as an include pattern.
-        const selectedFolder = selectedExplorerFolderRelativePath(document.activeElement)
-        const includePattern =
-          selectedFolder !== null && activeWorktreeId
-            ? folderRelativePathToIncludeGlob(selectedFolder)
-            : null
-        const query = includePattern === null ? getSelectedTextForFileSearch() : null
-        if (includePattern !== null || query) {
+        const includePattern = selectedExplorerFolderIncludeGlob(document.activeElement)
+        if (includePattern !== null && activeWorktreeId) {
           input.preventDefault()
           notifyTerminalCapture('sidebar.search.toggle')
-          const search = includePattern !== null ? { includePattern } : { query: query ?? '' }
           runBuiltInOrReplacement('sidebar.search.toggle', () =>
-            actions.showRightSidebarSearch(search)
+            actions.showRightSidebarSearch({ includePattern })
+          )
+          return
+        }
+
+        const selectedText = getSelectedTextForFileSearch()
+        if (selectedText) {
+          input.preventDefault()
+          notifyTerminalCapture('sidebar.search.toggle')
+          runBuiltInOrReplacement('sidebar.search.toggle', () =>
+            actions.showRightSidebarSearch({ query: selectedText })
           )
           return
         }

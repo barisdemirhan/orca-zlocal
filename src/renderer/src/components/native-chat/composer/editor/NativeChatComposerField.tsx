@@ -1,25 +1,21 @@
 import { NativeChatPromptEditor } from './NativeChatPromptEditor'
 import { notifyNativeChatComposerState } from '../focus/native-chat-composer-mount'
 import type { NativeChatComposerInput } from './native-chat-composer-input'
-import { useCallback, useContext, useLayoutEffect, useMemo, useRef } from 'react'
+import { useCallback, useId, useLayoutEffect, useMemo, useRef } from 'react'
 import { flushSync } from 'react-dom'
 import { cn } from '@/lib/class-names'
 import { NativeChatComposerMenus } from '../pickers/NativeChatComposerMenus'
 import { NativeChatComposerActions } from '../controls/NativeChatComposerActions'
 import { NativeChatComposerNotices } from '../controls/NativeChatComposerNotices'
+import { NativeChatReplyStrip } from '../reply/NativeChatReplyStrip'
 import { NativeChatImageAttachmentPreview } from '../../attachments/chips/NativeChatImageAttachmentPreview'
 import { useNativeChatComposerDraftUnsaved } from '../../drafts/use-native-chat-draft-unsaved'
 import { useNativeChatComposerGlow } from '../../native-chat-composer-glow'
 import { nativeChatComposerPlaceholder } from '../controls/native-chat-composer-placeholder'
 import { useTranslate } from '@/i18n/use-translate'
 import { useLatestHandler } from '@/lib/use-latest-handler'
-import {
-  AgentHubOrbComposerContext,
-  useAgentHubOrbComposerDictation
-} from '../../../agent-hub/agent-hub-orb-composer'
+import { useNativeChatOrbComposerField } from './use-native-chat-orb-composer-field'
 import { AgentHubOrbComposerDictationOverlay } from '../../../agent-hub/AgentHubOrbComposerDictationOverlay'
-import { useAgentHubOrbVoiceContext } from '../../../agent-hub/agent-hub-orb-voice-context'
-import { agentHubOrbVoiceNotice } from '../../../agent-hub/agent-hub-orb-voice-state'
 import type { NativeChatComposerFieldProps } from '../../native-chat-composer-field-props'
 import { imeComposedSegment } from '@/lib/text-input/ime/ime-composed-segment'
 import {
@@ -95,12 +91,12 @@ export function NativeChatComposerField({
   workspaceFooter,
   sideChat
 }: NativeChatComposerFieldProps): React.JSX.Element {
-  const orbTabId = useContext(AgentHubOrbComposerContext)
-  const { phase: dictationPhase } = useAgentHubOrbComposerDictation()
-  const dictationLocked = dictationPhase !== null
-  const voice = useAgentHubOrbVoiceContext()
-  const voiceHoldsInput = voice.controller !== null && !voice.snapshot.textMode
+  const { orbTabId, dictationLocked, voiceHoldsInput, voiceNotice } =
+    useNativeChatOrbComposerField()
   const t = useTranslate()
+  // Save is disabled and so never focused: the box names why too, so Enter doing nothing is explained.
+  const saveReasonId = useId()
+  const saveReason = editSession && sendButtonDisabled ? editSession.saveBlockedReason : undefined
   const draftNotSaved = useNativeChatComposerDraftUnsaved(draftScopeKey)
   const glowing = useNativeChatComposerGlow(draftScopeKey)
   const optionCount =
@@ -258,9 +254,9 @@ export function NativeChatComposerField({
             )}
             className="mb-1.5"
           />
-          {orbTabId && agentHubOrbVoiceNotice(voice.snapshot) ? (
+          {voiceNotice ? (
             <p role="status" className="mb-1.5 text-xs text-chat-foreground-faint">
-              {agentHubOrbVoiceNotice(voice.snapshot)}
+              {voiceNotice}
             </p>
           ) : null}
           {joinedCard}
@@ -288,6 +284,7 @@ export function NativeChatComposerField({
               inert={dictationLocked}
               data-native-chat-dictation-lock={dictationLocked || undefined}
             >
+              <NativeChatReplyStrip scopeKey={draftScopeKey} agent={agent} onDone={focusComposer} />
               {imageAttachments.length > 0 ? (
                 <div className="mb-2 flex flex-wrap gap-2 px-1 pt-1.5">
                   {imageAttachments.map((attachment, index) => (
@@ -320,6 +317,7 @@ export function NativeChatComposerField({
                   onSelect={editorSelect}
                   aria-expanded={autocomplete.mode !== 'none'}
                   aria-controls={autocomplete.mode !== 'none' ? pickerListboxId : undefined}
+                  aria-describedby={saveReason ? saveReasonId : undefined}
                   aria-activedescendant={
                     optionCount > 0
                       ? `${pickerListboxId}-option-${Math.min(activeSuggestion, optionCount - 1)}`
@@ -383,6 +381,7 @@ export function NativeChatComposerField({
                   attachDisabled={attachDisabled}
                   dictationDisabled={dictationDisabled}
                   sendDisabled={sendButtonDisabled}
+                  saveReasonId={saveReasonId}
                   sendBlockedReason={sendBlockedReason}
                   draftNotSaved={draftNotSaved}
                   isWorking={isWorking}

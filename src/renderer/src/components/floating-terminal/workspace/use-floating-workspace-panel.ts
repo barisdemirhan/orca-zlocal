@@ -13,7 +13,10 @@ import {
 import { createFloatingWorkspaceTourInteractionSnapshot } from '@/components/floating-terminal/workspace/floating-workspace-tour-interaction-snapshot'
 import { persistFloatingTerminalPanelOpen } from '../state/floating-terminal-panel-view-state'
 import { useAppStore } from '../../../store/index'
-import { selectFloatingVisibleTabCount } from '../../../store/workspaces/floating/floating-workspace-panel-selector'
+import {
+  selectFloatingVisibleTabCount,
+  selectFloatingWorkspaceEnabled
+} from '../../../store/workspaces/floating/floating-workspace-panel-selector'
 import { useAgentHubOrbPanel } from '../../agent-hub/agent-hub-orb-panel-store'
 
 export type FloatingWorkspacePanelState = ReturnType<typeof useFloatingWorkspacePanel>
@@ -28,7 +31,8 @@ export function useFloatingWorkspacePanel() {
     recordFeatureInteractionForTour: boolean
   } | null>(null)
 
-  const enabled = useAppStore((s) => s.settings?.floatingTerminalEnabled === true)
+  const enabled = useAppStore(selectFloatingWorkspaceEnabled)
+  const enabledInSettings = useAppStore((s) => s.settings?.floatingTerminalEnabled === true)
   // Unhydrated null settings are not a user disable; wait for the atomic settings replacement.
   const settingsHydrated = useAppStore((s) => s.settings != null)
   const triggerLocation = useAppStore(
@@ -96,11 +100,11 @@ export function useFloatingWorkspacePanel() {
       }
       setOpen(resolvedOpen)
       // Persist only an enabled panel; an unhydrated flag must not overwrite restored open state.
-      if (enabled) {
+      if (enabledInSettings) {
         persistFloatingTerminalPanelOpen(resolvedOpen)
       }
     },
-    [enabled, open, setOpen, rememberReturnFocus, restoreReturnFocus]
+    [enabledInSettings, open, setOpen, rememberReturnFocus, restoreReturnFocus]
   )
 
   const openMaximized = useCallback((): void => {
@@ -126,8 +130,11 @@ export function useFloatingWorkspacePanel() {
     }
   }, [settingsHydrated, enabled, setOpenWithFocus])
 
-  const shouldMountPanel = (enabled && (open || visibleTabCount > 0)) || orbNeedsPanel
-  const showToggleButton = enabled && (triggerLocation === 'floating-button' || !statusBarVisible)
+  const shouldMountPanel =
+    (enabled && (open || (enabledInSettings && visibleTabCount > 0))) || orbNeedsPanel
+  // The status bar has no launcher when the saved setting is off.
+  const showToggleButton =
+    enabled && (!enabledInSettings || triggerLocation === 'floating-button' || !statusBarVisible)
   // Stable identity lets memoized root surfaces skip the App render each workspace switch causes.
   return useMemo(
     () => ({

@@ -1,3 +1,4 @@
+import { typistOtherThanViewer } from '../../../../shared/agent-session/journal/agent-journal-typed-by'
 import type { NativeChatMessage } from '../../../../shared/native-chat/native-chat-types'
 
 export type AgentHubMirrorInboundKind = 'agent' | 'connector' | 'person' | 'automation'
@@ -37,8 +38,9 @@ function inboundOf(message: NativeChatMessage): AgentHubMirrorInboundRow | null 
   if (message.asker) {
     return { ...base, kind: 'connector', sender: message.asker.name ?? message.asker.source }
   }
-  if (message.typedByOther) {
-    return { ...base, kind: 'person', sender: message.typedByOther.name }
+  const typist = typistOtherThanViewer(message.typist, null)
+  if (typist) {
+    return { ...base, kind: 'person', sender: typist.name }
   }
   if (message.automationRun) {
     return { ...base, kind: 'automation', sender: message.automationRun.automation.name }

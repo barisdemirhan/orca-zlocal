@@ -25,7 +25,9 @@ import type {
 import type { VerifyAndAddRuntimeEnvironmentResult } from '../../../shared/remote-runtime/pairing/remote-pairing-verification'
 import type {
   BrowserClientHostPlacementPreparationRequest,
-  BrowserClientHostPlacementPreparation
+  BrowserClientHostPlacementPreparation,
+  BrowserClientHostViewer,
+  BrowserClientHostViewerChangedEvent
 } from '../../../shared/browser/client-hosting/browser-client-host-placement'
 import type { RemoteRuntimeSharedConnectionDiagnostics } from '../../../shared/remote-runtime/control/remote-runtime-shared-control-types'
 import type { WslOrcadAccountNotAppliedEvent } from '../../../shared/remote-runtime/wsl-hosts/wsl-orcad-account-notice'
@@ -125,6 +127,8 @@ export type RuntimeApi = {
       selector: string
       pairingCode: string
     }) => Promise<VerifyAndAddRuntimeEnvironmentResult>
+    /** Names the paired server hosting the agent of a teammate view this window opens. */
+    bindTeammateView: (args: { view: string; environmentId: string }) => Promise<void>
     resolve: (args: { selector: string }) => Promise<PublicKnownRuntimeEnvironment>
     remove: (args: { selector: string }) => Promise<RuntimeEnvironmentRemoval>
     disconnect: (args: {
@@ -155,6 +159,11 @@ export type RuntimeApi = {
     prepareBrowserClientHostPlacement: (
       args: BrowserClientHostPlacementPreparationRequest
     ) => Promise<BrowserClientHostPlacementPreparation>
+    // Absent in the web client, which hosts no browser pages.
+    browserClientHostViewer?: (environmentId: string) => Promise<BrowserClientHostViewer | null>
+    onBrowserClientHostViewerChanged?: (
+      callback: (event: BrowserClientHostViewerChangedEvent) => void
+    ) => () => void
     // Resume/online events advance only pending shared-control reconnect timers.
     retryConnectionsNow?: () => Promise<void>
     call: (args: {

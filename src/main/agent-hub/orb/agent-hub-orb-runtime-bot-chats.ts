@@ -30,8 +30,8 @@ export function runtimeAgentHubOrbBotChats(
         createDeps: () => botShareCreateDeps(runtime()),
         getSettings
       }),
-    ensureChat: (botId) => runtimeBotChats(runtime()).ensure(botId),
-    resetChat: (botId) => runtimeBotChats(runtime()).reset(botId),
+    ensureChat: (botId) => runtimeBotChats(runtime()).ensure(botId, 'owner'),
+    resetChat: (botId) => runtimeBotChats(runtime()).reset(botId, 'owner'),
     closeChat: (sessionId) => closeBotSession(runtime(), sessionId),
     earlierChats: async (bot) =>
       (await readBotChatTree(runtimeBotChatTreeHost(runtime()), { botId: bot.id })).chats

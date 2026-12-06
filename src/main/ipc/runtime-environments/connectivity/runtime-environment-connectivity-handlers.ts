@@ -1,5 +1,12 @@
-import { desktopChatCreationHistory } from '../../../runtime/client/navigation/desktop-chat-creation-history'
+import { withTestRelayReach } from '../../../../shared/remote-runtime/pairing/runtime-relay-endpoint'
+import { clearRelayDialHolds } from '../connections/runtime-environment-relay-link'
 import { ipcMain } from 'electron'
+import {
+  bindPairedTeammateView,
+  clearPairedTeammateViews
+} from '../../../../shared/remote-runtime/pairing/paired-teammate-views'
+import { onTeamSharingSwitched, teamSharingOn } from '../../../bots/team-share/team-sharing-switch'
+import { desktopChatCreationHistory } from '../../../runtime/client/navigation/desktop-chat-creation-history'
 import {
   addEnvironmentFromPairingCode,
   listEnvironments,
@@ -22,7 +29,13 @@ import {
   registerRuntimeEnvironmentRemoveHandler,
   type ConnectivityHandlerOptions
 } from './runtime-environment-remove-handler'
+import { sharedHostEndedAnswer } from '../requests/runtime-environment-shared-hosts'
 import { getRuntimeEnvironmentStatus } from '../status/runtime-environment-status-probe'
+import {
+  answerTeammateViewStatus,
+  isHostWindowDocument
+} from '../teammate-view/teammate-view-channel'
+import { isTeammateViewSelector } from '../../../bots/team-share/teammate-view-caller'
 import { noteRuntimeEnvironmentConnectRequested } from '../pairing/runtime-environment-pairing-refusal-registry'
 import { publicRuntimeEnvironmentWithHostKey } from '../catalog/runtime-environment-host-key'
 import { clearSshCredentialDeclinedForEnvironment } from '../../../ssh/authentication/ssh-credential-decline'
@@ -36,11 +49,19 @@ import {
   isGatedOffWslHost
 } from '../../../wsl/host-lifecycle/wsl-host-gate'
 
+let stopPairedTeammateViewSwitch: (() => void) | null = null
+
 export function registerRuntimeEnvironmentConnectivityHandlers({
   store,
   getUserDataPath,
   invalidateTransport
 }: ConnectivityHandlerOptions): void {
+  stopPairedTeammateViewSwitch?.()
+  stopPairedTeammateViewSwitch = onTeamSharingSwitched((on) => {
+    if (!on) {
+      clearPairedTeammateViews()
+    }
+  })
   ipcMain.handle('runtimeEnvironments:desktopCreatedChatIds', () =>
     desktopChatCreationHistory(getUserDataPath()).sessionIds()
   )
@@ -61,7 +82,10 @@ export function registerRuntimeEnvironmentConnectivityHandlers({
       args: { name: string; pairingCode: string }
     ): Promise<{ environment: PublicKnownRuntimeEnvironment }> => {
       // An unverified code must not replace a working pairing.
-      const environment = await addEnvironmentFromPairingCode(getUserDataPath(), args)
+      const environment = await addEnvironmentFromPairingCode(getUserDataPath(), {
+        ...args,
+        pairingCode: withTestRelayReach(args.pairingCode)
+      })
       clearRuntimeEnvironmentManualDisconnect(environment.id)
       return { environment: redactRuntimeEnvironment(environment) }
     }
@@ -78,6 +102,14 @@ export function registerRuntimeEnvironmentConnectivityHandlers({
         )
       }
       return result
+    }
+  )
+  ipcMain.handle(
+    'runtimeEnvironments:bindTeammateView',
+    (_event, args: { view: unknown; environmentId: unknown }) => {
+      if (teamSharingOn()) {
+        bindPairedTeammateView(args.view, args.environmentId)
+      }
     }
   )
   ipcMain.handle('runtimeEnvironments:resolve', async (_event, args: { selector: string }) =>
@@ -102,13 +134,22 @@ export function registerRuntimeEnvironmentConnectivityHandlers({
   ipcMain.handle(
     'runtimeEnvironments:connect',
     async (
-      _event,
+      event,
       args: { selector: string; timeoutMs?: number }
     ): Promise<RuntimeRpcResponse<RuntimeStatus>> => {
+      if (isTeammateViewSelector(args.selector)) {
+        return answerTeammateViewStatus(args.selector, isHostWindowDocument(event))
+      }
+      // An ended share answers as one, before its host is resolved (it no longer resolves).
+      const ended = await sharedHostEndedAnswer(args.selector, 'status.get')
+      if (ended && !ended.ok) {
+        return ended
+      }
       const environment = await resolveEnvironment(getUserDataPath(), args.selector)
       assertWslHostReachable(environment)
       clearRuntimeEnvironmentManualDisconnect(environment.id)
       noteRuntimeEnvironmentConnectRequested(environment.id)
+      clearRelayDialHolds(environment.id)
       clearSshCredentialDeclinedForEnvironment(environment)
       await liftSshUserDisconnectForEnvironment(environment)
       await connectThroughOwningService(environment)

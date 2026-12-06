@@ -2,6 +2,7 @@ import type { Bot } from '../../shared/bot-types'
 import type { FolderWorkspace } from '../../shared/folder-workspaces/folder-workspace-types'
 import type { RuntimeStore } from '../runtime/construction/runtime-store-contract'
 import type { BotHomeFilesystem } from './bot-home'
+import type { BotsHomeCreateInput } from './bot-home-workspace'
 
 export type BotControllerDependencies = {
   getStore: () => RuntimeStore | null
@@ -9,12 +10,7 @@ export type BotControllerDependencies = {
    *  or removed with it, which the project catalog also announces. */
   notifyBotsWritten: (catalogChanged: boolean) => void
   /** The project-group controller's own create, so path checks match any folder workspace's. */
-  createFolderWorkspace: (input: {
-    projectGroupId: string
-    name: string
-    folderPath: string
-    createdWithAgent: Bot['agent']
-  }) => Promise<FolderWorkspace>
+  createFolderWorkspace: (input: BotsHomeCreateInput) => Promise<FolderWorkspace>
   /** Ends the work held in the workspace (terminals, agent status) before it is forgotten. */
   deleteFolderWorkspace: (folderWorkspaceId: string) => Promise<unknown>
   /** Removes the automations that run as the bot, as their own delete does. */
@@ -29,6 +25,7 @@ export type BotControllerDependencies = {
   filesystem: BotHomeFilesystem
   /** The Orca account signed in now, recorded on the links a bot gets. */
   accountUserId?: () => string | null
-  /** Drops what this host keeps for a bot outside its record (its Look around), once it is deleted. */
-  forgetBot?: (botId: string) => void
+  /** Drops what this host keeps for a bot outside its record (its Look around), once it is deleted;
+   *  the delete answers after it, so teammates' devices are ended by then. */
+  forgetBot?: (botId: string) => Promise<void>
 }

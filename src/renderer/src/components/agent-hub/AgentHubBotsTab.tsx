@@ -76,7 +76,11 @@ export function AgentHubBotsTab({ onClose }: { onClose: () => void }): React.JSX
     () => getHostKeyedBotSidebarEntries(bots, groups, homes),
     [bots, groups, homes]
   )
-  const savedHomes = useMemo(() => saved.map((entry) => entry.home), [saved])
+  const savedHomes = useMemo(
+    () =>
+      saved.map((entry) => ({ home: entry.home, bot: entry.kind === 'bot' ? entry.bot : null })),
+    [saved]
+  )
   const savedHomeWorkers = useBotHomeWorkers(savedHomes)
   const entries = useBotSidebarArrangement(saved, savedHomeWorkers, NO_SLEEPING_FILTER)
   const needsList = useAgentHubBotNeedsList()

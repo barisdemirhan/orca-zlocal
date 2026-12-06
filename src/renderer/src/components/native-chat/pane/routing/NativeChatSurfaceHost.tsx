@@ -127,7 +127,7 @@ function resolveShownEntries(
   return { entries, needsOwnerInputs, tabIndexes }
 }
 
-const NativeChatSurfaceSlot = memo(function NativeChatSurfaceSlot({
+export const NativeChatSurfaceSlot = memo(function NativeChatSurfaceSlot({
   entry
 }: {
   entry: ShownNativeChatSurfaceEntry
@@ -335,7 +335,9 @@ export const NativeChatSurfaceHost = memo(function NativeChatSurfaceHost({
     useShallow((state) =>
       externalIds.flatMap((id) => {
         const workspace = chatWorkspaceByTabId(state.unifiedTabsByWorktree, id)
-        if (!workspace || workspace === FLOATING_TERMINAL_WORKTREE_ID) return []
+        if (!workspace || workspace === FLOATING_TERMINAL_WORKTREE_ID) {
+          return []
+        }
         const tab = structuredChatTabById(state.unifiedTabsByWorktree, workspace, id)
         return tab && isStructuredAgentSessionTab(tab) ? [tab] : []
       })
@@ -345,13 +347,17 @@ export const NativeChatSurfaceHost = memo(function NativeChatSurfaceHost({
     useShallow((state) => externalTabs.map((tab) => structuredAgentSessionOwnerForTab(state, tab)))
   )
   const shownEntries = useMemo(() => {
-    if (externalTabs.length === 0) return workspaceEntries
+    if (externalTabs.length === 0) {
+      return workspaceEntries
+    }
     const entries = [...workspaceEntries]
     for (const [i, tab] of externalTabs.entries()) {
       const owner = owners[i]
-      if (!owner) continue
+      if (!owner) {
+        continue
+      }
       const index = entries.findIndex((entry) => entry.tab.id === tab.id && entry.owner === owner)
-      if (index >= 0) {
+      if (index !== -1) {
         entries[index] = { ...entries[index]!, external: true }
       } else {
         entries.push({

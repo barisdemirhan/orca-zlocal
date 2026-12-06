@@ -1,5 +1,6 @@
 import { OrchestrationError } from '../../../../orchestration/orchestration-error'
 import { defineOrchestrationMethod } from '../access/orchestration-method-access'
+import { startingDispatchCreator } from '../runs/dispatch-creator'
 import { gateCreateAccess, gateResolveAccess, inspectedRunAccess } from '../access/run-access-rules'
 import type {
   DecisionGateRow,
@@ -44,9 +45,10 @@ export const ORCHESTRATION_GATE_METHODS = [
   defineOrchestrationMethod({
     name: 'orchestration.run',
     permission: 'workspace',
+    share: 'not-shared',
     params: RunParams,
     access: { kind: 'localOnly', targets: {} },
-    handler: (params, { runtime }) => {
+    handler: (params, { runtime, orchestrationCaller, callerScope }) => {
       const db = runtime.getOrchestrationDb()
 
       const existing = db.getActiveCoordinatorRun()
@@ -68,7 +70,9 @@ export const ORCHESTRATION_GATE_METHODS = [
       const run = db.createCoordinatorRun({
         spec: params.spec,
         coordinatorHandle,
-        pollIntervalMs: params.pollIntervalMs
+        pollIntervalMs: params.pollIntervalMs,
+        starter: startingDispatchCreator(runtime, params.from, orchestrationCaller, callerScope)
+          .starter
       })
 
       // Do not await the loop; results persist for taskList/runStatus.
@@ -85,6 +89,7 @@ export const ORCHESTRATION_GATE_METHODS = [
   defineOrchestrationMethod({
     name: 'orchestration.runStop',
     permission: 'workspace',
+    share: 'not-shared',
     params: RunStopParams,
     access: { kind: 'localOnly', targets: {} },
     handler: (_params, { runtime }) => {
@@ -106,6 +111,7 @@ export const ORCHESTRATION_GATE_METHODS = [
   defineOrchestrationMethod({
     name: 'orchestration.gateCreate',
     permission: 'workspace',
+    share: 'not-shared',
     params: GateCreateParams,
     access: {
       kind: 'localOnly',
@@ -127,6 +133,7 @@ export const ORCHESTRATION_GATE_METHODS = [
   defineOrchestrationMethod({
     name: 'orchestration.gateResolve',
     permission: 'workspace',
+    share: 'not-shared',
     params: GateResolveParams,
     access: {
       kind: 'writes',
@@ -147,6 +154,7 @@ export const ORCHESTRATION_GATE_METHODS = [
   defineOrchestrationMethod({
     name: 'orchestration.gateResolveByUser',
     permission: 'workspace',
+    share: 'not-shared',
     params: GateResolveByUserParams,
     access: { kind: 'localOnly', targets: {} },
     handler: (params, ctx) => {
@@ -179,6 +187,7 @@ export const ORCHESTRATION_GATE_METHODS = [
   defineOrchestrationMethod({
     name: 'orchestration.gateList',
     permission: 'workspace',
+    share: 'not-shared',
     params: GateListParams,
     access: {
       kind: 'reads',

@@ -32,6 +32,7 @@ export const BOT_WORK_METHODS = [
   defineMethod({
     name: 'bots.work.list',
     permission: 'workspace',
+    share: 'not-shared',
     params: BotWorkList,
     handler: async (params, context): Promise<BotWorkListResult> => {
       const bot = botOf(params, context)
@@ -42,6 +43,7 @@ export const BOT_WORK_METHODS = [
   defineMethod({
     name: 'bots.work.forget',
     permission: 'workspace',
+    share: 'not-shared',
     params: BotWorkForget,
     handler: async (params, context) => {
       const caller = callerOf(params.callerSessionId, context)

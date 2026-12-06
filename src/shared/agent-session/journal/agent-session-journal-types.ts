@@ -15,11 +15,8 @@ import type { UnreadAgentSessionFailureFact } from '../failures/agent-session-fa
 import type { AgentSessionFailureRowWords } from '../failures/agent-session-failure-words'
 import type { AgentSessionQuestionAnswer } from '../requests/prompts/agent-session-question-answer'
 import type { NativeChatToolMetadata } from '../../native-chat/tools/native-chat-tool-identity'
-import type {
-  NativeChatBlock,
-  NativeChatRole,
-  NativeChatSpokenProvenance
-} from '../../native-chat/native-chat-types'
+import type { NativeChatBlock, NativeChatRole } from '../../native-chat/native-chat-types'
+import type { NativeChatSpokenProvenance } from '../../native-chat/transcript/native-chat-spoken-provenance'
 import type { AgentMessageSource } from './agent-session-message-source'
 import type { AgentSessionExecutionOptions } from '../options/protocol/agent-session-execution-options'
 import type { AgentJournalOrcaCardItem } from '../../agent-journal-orca-card-items'
