@@ -8,7 +8,7 @@ import {
   parseExecutionHostId,
   type ExecutionHostId
 } from '../../../../../../shared/execution-host/execution-host'
-import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
+import type { SectionHeaderRowContext } from './section-header-row-context'
 import { getCrossHostProjectGroupMembers } from '../../../../../../shared/sidebar-list/sections/cross-host-project-group-merge'
 
 const hasStatusEntry = (entry: unknown): boolean => entry !== undefined
@@ -53,12 +53,12 @@ function MemberHostMarks({ hostIds }: { hostIds: ExecutionHostId[] }): React.JSX
 /** One host mark per member of a header that spans several hosts. */
 export function CrossHostProjectGroupHostMarks({
   groupId,
-  projectGroups
+  ctx
 }: {
   groupId: string | undefined
-  projectGroups: readonly ProjectGroup[]
+  ctx: Pick<SectionHeaderRowContext, 'projectGroups'>
 }): React.JSX.Element | null {
-  const members = groupId ? getCrossHostProjectGroupMembers(projectGroups, groupId) : []
+  const members = groupId ? getCrossHostProjectGroupMembers(ctx.projectGroups, groupId) : []
   if (members.length <= 1) {
     return null
   }
