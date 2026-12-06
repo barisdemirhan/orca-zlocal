@@ -33415,6 +33415,7 @@
       "ungrouped": "Ungrouped",
       "unknownProject": "Unknown",
       "noMatchHint": "Try a project, group, branch or agent name",
+      "noMatchStateHint": "A state filter is on too. Choose All to search every state.",
       "sortManualHint": "Workspaces in the order you arranged them in the sidebar.",
       "sortLabel": "Sort: {{value0}}",
       "sortBy": "Sort by",

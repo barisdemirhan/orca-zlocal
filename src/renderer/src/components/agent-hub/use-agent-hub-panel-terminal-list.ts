@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import type { AgentHubTab } from './agent-hub-keys'
 import { useAgentHubPanelListState } from './agent-hub-panel-list-state'
-import { useAgentHubStateCounts, type AgentHubStateCounts } from './agent-hub-state-filter'
+import type { AgentHubStateCounts } from './agent-hub-state-filter'
 import { agentOnlyAgentHubTree, type AgentHubGroupNode } from './agent-hub-terminal-tree'
 import type { AgentHubTreeOrder } from './agent-hub-terminal-tree-sort'
 import { isAgentHubTreeNarrowed } from './agent-hub-terminal-tree-view'
@@ -18,6 +18,8 @@ import { useHeldAgentHubTree } from './use-held-agent-hub-tree'
 export type AgentHubPanelTerminals = {
   agentCount: number
   filteredTree: readonly AgentHubGroupNode[]
+  /** Rows the search and filters leave, when they narrow the list. */
+  shownCount: number | null
   narrowed: boolean
   foldAgentsList: boolean
   stateCounts: AgentHubStateCounts
@@ -44,8 +46,7 @@ export function useAgentHubPanelTerminalList(
   const tallies = useMemo(() => tallyAgentHubBotChats(botSplit.botGroup), [botSplit])
   const foldAgentsList = foldIdleAgents && tab === 'agents'
   const shownTree = tab === 'agents' ? agentTree : tree
-  const stateCounts = useAgentHubStateCounts(shownTree, windowFilter, hostFilter.rowTest)
-  const sortedTree = useAgentHubSortedTree(
+  const { tree: sortedTree, stateCounts } = useAgentHubSortedTree(
     shownTree,
     query,
     treeOrder,
@@ -63,15 +64,17 @@ export function useAgentHubPanelTerminalList(
     sortedTree,
     `${tab}\u0000${treeOrder.sortBy}\u0000${query}\u0000${windowFilter}\u0000${hostFilter.value}\u0000${unreadOnly}\u0000${botStartedOnly}\u0000${stateFilter}\u0000${sortByHost}`
   )
+  const narrowed = isAgentHubTreeNarrowed(
+    query,
+    windowFilter,
+    hostFilter.value,
+    unreadOnly || botStartedOnly || stateFilter !== 'all'
+  )
   return {
     agentCount: agentTree.reduce((total, group) => total + group.rowCount, 0),
     filteredTree,
-    narrowed: isAgentHubTreeNarrowed(
-      query,
-      windowFilter,
-      hostFilter.value,
-      unreadOnly || botStartedOnly || stateFilter !== 'all'
-    ),
+    shownCount: narrowed ? filteredTree.reduce((total, group) => total + group.rowCount, 0) : null,
+    narrowed,
     foldAgentsList,
     stateCounts,
     botTallies: tab === 'agents' && !showBotChatsInAgents ? tallies : null

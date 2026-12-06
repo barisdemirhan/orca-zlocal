@@ -67,6 +67,7 @@ export function AgentHubPanelTerminalList({
     <AgentHubTerminalTree
       groups={list.filteredTree}
       totalCount={totalCount}
+      shownCount={list.shownCount}
       query={query}
       onQueryChange={(value) => change({ query: value })}
       searchRef={searchRef}

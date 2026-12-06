@@ -31971,6 +31971,7 @@
       "ungrouped": "未分组",
       "unknownProject": "未知",
       "noMatchHint": "试试项目、分组、分支或智能体名称",
+      "noMatchStateHint": "状态筛选也已开启。选择“全部”即可搜索所有状态。",
       "sortManualHint": "按你在侧边栏中排列的顺序显示工作区。",
       "sortLabel": "排序：{{value0}}",
       "sortBy": "排序方式",

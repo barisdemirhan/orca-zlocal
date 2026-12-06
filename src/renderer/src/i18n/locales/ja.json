@@ -31372,6 +31372,7 @@
       "ungrouped": "グループなし",
       "unknownProject": "不明",
       "noMatchHint": "プロジェクト、グループ、ブランチ、Agent の名前で検索",
+      "noMatchStateHint": "状態フィルターも有効です。すべての状態を検索するには「すべて」を選んでください。",
       "sortManualHint": "サイドバーで並べた順にワークスペースを表示します。",
       "sortLabel": "並び順: {{value0}}",
       "sortBy": "並び替え",

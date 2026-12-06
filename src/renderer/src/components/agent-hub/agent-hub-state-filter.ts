@@ -1,13 +1,7 @@
-import { useMemo } from 'react'
 import { agentHubIndicatorKind } from './agent-hub-lists'
-import { useAgentHubSleepingTargetTest } from './agent-hub-pane-sleep'
-import { AGENT_HUB_SLEEPING_GROUP, groupAgentHubSleepingRows } from './agent-hub-sleeping-groups'
+import { AGENT_HUB_SLEEPING_GROUP } from './agent-hub-sleeping-groups'
 import type { AgentHubGroupNode, AgentHubTerminalRow } from './agent-hub-terminal-tree'
 import { agentHubRowIsIdleAgent } from './agent-hub-tree-bot-groups'
-import {
-  useAgentHubWindowFilterRowTest,
-  type AgentHubWindowFilter
-} from './agent-hub-window-filter'
 
 export type AgentHubStateFilter = 'all' | 'ask' | 'work' | 'done' | 'idle' | 'sleep'
 export const AGENT_HUB_STATE_FILTERS: readonly AgentHubStateFilter[] = [
@@ -48,45 +42,35 @@ export function applyAgentHubStateGroupFilter(
   return groups.filter((group) => (group.key === AGENT_HUB_SLEEPING_GROUP) === (filter === 'sleep'))
 }
 
-function tally(rows: readonly AgentHubTerminalRow[], into: AgentHubStateCounts, sleeping: boolean) {
+function tally(
+  rows: readonly AgentHubTerminalRow[],
+  into: AgentHubStateCounts,
+  sleeping: boolean,
+  counts: (row: AgentHubTerminalRow) => boolean
+) {
   for (const row of rows) {
-    if (sleeping) {
-      into.sleep++
-    } else {
-      const state = rowState(row)
-      if (state) {
-        into[state]++
-      }
+    const state = counts(row) ? (sleeping ? 'sleep' : rowState(row)) : null
+    if (state) {
+      into[state]++
     }
-    tally(row.children, into, sleeping)
+    tally(row.children, into, sleeping, counts)
   }
 }
 
-/** Counts over the host- and placement-filtered tree, before search and the chips themselves. */
-export function useAgentHubStateCounts(
-  tree: readonly AgentHubGroupNode[],
-  windowFilter: AgentHubWindowFilter,
-  hostTest?: (row: AgentHubTerminalRow) => boolean
+/**
+ * Chip counts over a tree already narrowed by the search and the other filters, so a chip's
+ * count is what choosing it shows. `counts` leaves out rows kept only as a path.
+ */
+export function tallyAgentHubStates(
+  groups: readonly AgentHubGroupNode[],
+  counts: (row: AgentHubTerminalRow) => boolean = () => true
 ): AgentHubStateCounts {
-  const isSleeping = useAgentHubSleepingTargetTest()
-  const windowTest = useAgentHubWindowFilterRowTest(windowFilter)
-  return useMemo(() => {
-    const counts: AgentHubStateCounts = { ask: 0, work: 0, done: 0, idle: 0, sleep: 0 }
-    const keep = (row: AgentHubTerminalRow): boolean =>
-      (!windowTest || windowTest(row)) && (!hostTest || hostTest(row))
-    for (const group of groupAgentHubSleepingRows(tree, isSleeping)) {
-      const sleeping = group.key === AGENT_HUB_SLEEPING_GROUP
-      for (const workspace of group.workspaces) {
-        tally(flattenKept(workspace.rows, keep), counts, sleeping)
-      }
+  const into: AgentHubStateCounts = { ask: 0, work: 0, done: 0, idle: 0, sleep: 0 }
+  for (const group of groups) {
+    const sleeping = group.key === AGENT_HUB_SLEEPING_GROUP
+    for (const workspace of group.workspaces) {
+      tally(workspace.rows, into, sleeping, counts)
     }
-    return counts
-  }, [tree, isSleeping, windowTest, hostTest])
-}
-
-function flattenKept(
-  rows: readonly AgentHubTerminalRow[],
-  keep: (row: AgentHubTerminalRow) => boolean
-): AgentHubTerminalRow[] {
-  return rows.filter(keep).map((row) => ({ ...row, children: row.children.filter(keep) }))
+  }
+  return into
 }

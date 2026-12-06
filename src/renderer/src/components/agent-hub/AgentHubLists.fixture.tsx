@@ -30,7 +30,7 @@ import { AgentHubStateChips } from './AgentHubStateChips'
 import {
   applyAgentHubStateGroupFilter,
   agentHubRowMatchesState,
-  useAgentHubStateCounts,
+  tallyAgentHubStates,
   type AgentHubStateFilter
 } from './agent-hub-state-filter'
 import { agentHubIndicatorKind } from './agent-hub-lists'
@@ -163,9 +163,9 @@ function Tree({
   const grouped = sleeping
     ? groupAgentHubSleepingRows(base, (target) => target.tab.id === SLEEPING_TAB)
     : base
-  const counts = useAgentHubStateCounts(base, 'any')
-  const stated = applyAgentHubStateGroupFilter(grouped, stateFilter)
-  const matched = filterAgentHubTerminalTree(stated, query)
+  const searched = filterAgentHubTerminalTree(grouped, query)
+  const counts = tallyAgentHubStates(searched)
+  const matched = applyAgentHubStateGroupFilter(searched, stateFilter)
   const sorted = sortAgentHubTerminalTree(
     stateFilter === 'all' || stateFilter === 'sleep'
       ? matched

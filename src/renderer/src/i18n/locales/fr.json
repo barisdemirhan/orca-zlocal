@@ -32297,6 +32297,7 @@
       "ungrouped": "Sans groupe",
       "unknownProject": "Inconnu",
       "noMatchHint": "Essayez un nom de projet, de groupe, de branche ou d’agent",
+      "noMatchStateHint": "Un filtre d’état est aussi actif. Choisissez Tous pour chercher dans tous les états.",
       "sortManualHint": "Espaces de travail dans l’ordre choisi dans la barre latérale.",
       "sortLabel": "Tri : {{value0}}",
       "sortBy": "Trier par",

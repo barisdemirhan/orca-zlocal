@@ -32307,6 +32307,7 @@
       "ungrouped": "Sin grupo",
       "unknownProject": "Desconocido",
       "noMatchHint": "Prueba un nombre de proyecto, grupo, rama o agente",
+      "noMatchStateHint": "También hay un filtro de estado activo. Elige Todos para buscar en todos los estados.",
       "sortManualHint": "Espacios de trabajo en el orden de la barra lateral.",
       "sortLabel": "Orden: {{value0}}",
       "sortBy": "Ordenar por",

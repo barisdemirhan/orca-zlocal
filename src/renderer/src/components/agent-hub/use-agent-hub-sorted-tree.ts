@@ -10,6 +10,8 @@ import {
 import {
   agentHubRowMatchesState,
   applyAgentHubStateGroupFilter,
+  tallyAgentHubStates,
+  type AgentHubStateCounts,
   type AgentHubStateFilter
 } from './agent-hub-state-filter'
 import { sortAgentHubWorkspacesByHost } from './agent-hub-tree-host-sort'
@@ -29,14 +31,21 @@ export type AgentHubTreeExtras = {
   foldIdle?: { openKeys: ReadonlySet<string> } | null
 }
 
+type RowTest = (row: AgentHubTerminalRow) => boolean
+
+function allOf(tests: readonly (RowTest | undefined)[]): RowTest | undefined {
+  const kept = tests.filter((test) => test !== undefined)
+  return kept.length === 0 ? undefined : (row) => kept.every((test) => test(row))
+}
+
 export function useAgentHubSortedTree(
   tree: readonly AgentHubGroupNode[],
   query: string,
   order: AgentHubTreeOrder,
   filter: AgentHubWindowFilter,
-  hostTest?: (row: AgentHubTerminalRow) => boolean,
+  hostTest?: RowTest,
   extras: AgentHubTreeExtras = {}
-): AgentHubGroupNode[] {
+): { tree: AgentHubGroupNode[]; stateCounts: AgentHubStateCounts } {
   const isSleeping = useAgentHubSleepingTargetTest()
   const windowTest = useAgentHubWindowFilterRowTest(filter)
   const {
@@ -46,34 +55,51 @@ export function useAgentHubSortedTree(
     sortByHost = false,
     foldIdle = null
   } = extras
-  const rowTest = useMemo(() => {
-    const tests = [
-      windowTest,
-      hostTest,
-      unreadOnly ? (row: AgentHubTerminalRow) => row.thread?.unread === true : undefined,
-      botStartedOnly ? (row: AgentHubTerminalRow) => row.bot !== undefined : undefined,
-      stateFilter !== 'all' && stateFilter !== 'sleep'
-        ? (row: AgentHubTerminalRow) => agentHubRowMatchesState(row, stateFilter)
-        : undefined
-    ].filter((test) => test !== undefined)
-    return tests.length === 0 ? undefined : (row: AgentHubTerminalRow) => tests.every((t) => t(row))
-  }, [windowTest, hostTest, unreadOnly, botStartedOnly, stateFilter])
+  // Everything but the state chip; the chips are counted after it.
+  const baseTest = useMemo(
+    () =>
+      allOf([
+        windowTest,
+        hostTest,
+        unreadOnly ? (row) => row.thread?.unread === true : undefined,
+        botStartedOnly ? (row) => row.bot !== undefined : undefined
+      ]),
+    [windowTest, hostTest, unreadOnly, botStartedOnly]
+  )
+  const rowTest = useMemo(
+    () =>
+      allOf([
+        baseTest,
+        stateFilter !== 'all' && stateFilter !== 'sleep'
+          ? (row) => agentHubRowMatchesState(row, stateFilter)
+          : undefined
+      ]),
+    [baseTest, stateFilter]
+  )
   // A search or filter shows every match, so nothing folds then.
   const narrowed = query.trim() !== '' || rowTest !== undefined || stateFilter !== 'all'
   const openKeys = foldIdle?.openKeys
-  return useMemo(() => {
-    const grouped = applyAgentHubStateGroupFilter(
-      groupAgentHubSleepingRows(tree, isSleeping),
-      stateFilter
-    )
-    const matched = filterAgentHubTerminalTree(grouped, query)
+  const matched = useMemo(
+    () => filterAgentHubTerminalTree(groupAgentHubSleepingRows(tree, isSleeping), query),
+    [tree, isSleeping, query]
+  )
+  const stateCounts = useMemo(
+    () =>
+      baseTest
+        ? tallyAgentHubStates(filterAgentHubTerminalTreeRows(matched, baseTest), baseTest)
+        : tallyAgentHubStates(matched),
+    [matched, baseTest]
+  )
+  const sortedTree = useMemo(() => {
+    const stated = applyAgentHubStateGroupFilter(matched, stateFilter)
     const ordered = sortAgentHubTerminalTree(
-      rowTest ? filterAgentHubTerminalTreeRows(matched, rowTest) : matched,
+      rowTest ? filterAgentHubTerminalTreeRows(stated, rowTest) : stated,
       order
     )
     const sorted = sortByHost ? sortAgentHubWorkspacesByHost(ordered) : ordered
     return openKeys && !narrowed
       ? foldAgentHubIdleRows(sorted, openKeys, agentHubRowIsIdleAgent)
       : sorted
-  }, [tree, query, order, isSleeping, rowTest, openKeys, narrowed, sortByHost, stateFilter])
+  }, [matched, stateFilter, rowTest, order, sortByHost, openKeys, narrowed])
+  return { tree: sortedTree, stateCounts }
 }

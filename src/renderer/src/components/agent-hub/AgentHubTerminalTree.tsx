@@ -28,6 +28,7 @@ import { isAgentHubGroupCollapsed, isAgentHubTreeNarrowed } from './agent-hub-te
 export function AgentHubTerminalTree({
   groups,
   totalCount,
+  shownCount = null,
   query,
   onQueryChange,
   searchRef,
@@ -68,6 +69,8 @@ export function AgentHubTerminalTree({
   groups: readonly AgentHubGroupNode[]
   renderWorkspaceAction?: (workspace: AgentHubWorkspaceNode) => React.ReactNode
   totalCount: number
+  /** What the search and filters leave, shown as "shown/total" beside the search. */
+  shownCount?: number | null
   emptyLabel?: string
   /** Sits under the search row, inside the sticky header. */
   filterBar?: React.ReactNode
@@ -166,7 +169,9 @@ export function AgentHubTerminalTree({
               }
               className="min-w-0 flex-1 bg-transparent text-[13px] text-foreground outline-none placeholder:text-muted-foreground/70"
             />
-            <HubKeys keys={[String(totalCount)]} />
+            <HubKeys
+              keys={[shownCount === null ? String(totalCount) : `${shownCount}/${totalCount}`]}
+            />
           </label>
           {windowFilter ? (
             <AgentHubWindowFilterMenu
@@ -205,10 +210,15 @@ export function AgentHubTerminalTree({
           </b>
           {trimmedQuery ? (
             <span>
-              {translate(
-                'agentHub.terminals.noMatchHint',
-                'Try a project, group, branch or agent name'
-              )}
+              {stateFiltered
+                ? translate(
+                    'agentHub.terminals.noMatchStateHint',
+                    'A state filter is on too. Choose All to search every state.'
+                  )
+                : translate(
+                    'agentHub.terminals.noMatchHint',
+                    'Try a project, group, branch or agent name'
+                  )}
             </span>
           ) : null}
         </div>
