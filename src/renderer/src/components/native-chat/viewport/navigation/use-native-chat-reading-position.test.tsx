@@ -272,7 +272,8 @@ it.each(['Activity hide', 'unmount'])(
     expect(chat.reader()).toBe(hidden ? reader : null)
     expect(chat.disconnected).toHaveBeenCalledOnce()
     if (hidden) {
-      expect(reader?.style.display).toBe('none')
+      // Activity hides the topmost host node, which may wrap the reader.
+      expect(reader?.closest('[style*="display: none"]')).not.toBeNull()
     }
     expect(bookmark('a')).toBe(bookmarks.a)
     expect(bookmark('b')).toBe(bookmarks.b)
