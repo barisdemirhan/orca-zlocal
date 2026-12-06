@@ -24,6 +24,7 @@ vi.mock('./use-native-chat-async-questions', () => ({
   useNativeChatAsyncQuestions: () => ({
     prompt: shown,
     answerPending: false,
+    heldSteers: [],
     dismiss: () => {},
     hideAnswered: (ids: readonly string[]) => {
       if (shown?.occurrenceIds?.some((id) => ids.includes(id))) {

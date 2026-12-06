@@ -74,16 +74,17 @@ export function NativeChatStructuredAsyncQuestion({
     KEPT_PROMPT_VIEWS
   )
   const queuedTexts = useMemo(() => queuedCards?.map((card) => card.text), [queuedCards])
-  const { prompt, dismiss, hideAnswered, ownerKey, answerPending } = useNativeChatAsyncQuestions({
-    paneKey,
-    sourceKey,
-    sourceScope,
-    viewKey: paneKey,
-    messages: session.messages,
-    settled: session.readPhase === 'ready' && !blocked,
-    queuedTexts,
-    skip
-  })
+  const { prompt, dismiss, hideAnswered, ownerKey, answerPending, heldSteers } =
+    useNativeChatAsyncQuestions({
+      paneKey,
+      sourceKey,
+      sourceScope,
+      viewKey: paneKey,
+      messages: session.messages,
+      settled: session.readPhase === 'ready' && !blocked,
+      queuedTexts,
+      skip
+    })
   // A send's evidence is its own row or submission, never a streamed reply's text.
   const structure = projectionBesideStreamedText(session.messages)
   const clientMessageId = operation?.clientMessageId
@@ -100,9 +101,14 @@ export function NativeChatStructuredAsyncQuestion({
     }
     setOperation(null)
   }, [dispatch, hideAnswered, operation, setOperation])
+  // A held steer is its queue card: withdrawn before its handoff, it gives its answer back.
+  const answerCards = useMemo(
+    () => (heldSteers.length > 0 ? [...(queuedCards ?? []), ...heldSteers] : queuedCards),
+    [queuedCards, heldSteers]
+  )
   const givenBack = useNativeChatAnswerGivenBack([operation, setOperation], {
     submissions,
-    queuedCards,
+    queuedCards: answerCards,
     working
   })
   if (!prompt) {
