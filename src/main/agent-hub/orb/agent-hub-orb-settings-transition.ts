@@ -6,6 +6,7 @@ import type { AgentHubLedger } from '../../runtime/agent-hub/agent-hub-ledger'
 import { AgentHubError } from '../../runtime/agent-hub/agent-hub-error'
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 import { closeAgentHubOrbSession } from './agent-hub-orb-session-close'
+import { HOST_STATE_PERSON } from '../../bots/team-share/teammate-rules'
 
 type OrbSettings = ReturnType<typeof normalizeAgentHubOrbSettings>
 
@@ -52,7 +53,7 @@ export async function replaceAgentHubOrbSession<T>(
         const revealed = await host.revealSession(current.sessionId)
         await host.setSessionTabVisibility(current.sessionId, true, current.tabId)
         await runtime.publishStructuredAgentSessionTab({
-          person: 'owner',
+          person: HOST_STATE_PERSON,
           workspaceId: revealed.workspaceId,
           sessionId: revealed.sessionId,
           agent: revealed.agent,

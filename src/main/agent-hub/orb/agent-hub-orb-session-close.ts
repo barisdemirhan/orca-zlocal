@@ -6,6 +6,7 @@ import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 import { AgentHubError } from '../../runtime/agent-hub/agent-hub-error'
 import { structuredSessionCloseSettled } from '../../runtime/orchestration/terminal-authority/structured-sessions/structured-worker-authority'
 import { readOrbOperations } from '../../runtime/agent-hub/agent-hub-orb-operations'
+import { HOST_STATE_PERSON } from '../../bots/team-share/teammate-rules'
 
 export async function closeAgentHubOrbSession(
   runtime: Pick<OrcaRuntimeService, 'closeMobileSessionTab' | 'publishStructuredAgentSessionTab'>,
@@ -19,7 +20,7 @@ export async function closeAgentHubOrbSession(
       const outcome = await runtime.closeMobileSessionTab(
         `id:${FLOATING_TERMINAL_WORKTREE_ID}`,
         `agent-session:${current.sessionId}`,
-        { person: 'owner', reason: 'user' }
+        { person: HOST_STATE_PERSON, reason: 'user' }
       )
       if (
         outcome.refused ||
@@ -37,7 +38,7 @@ export async function closeAgentHubOrbSession(
         if (isStructuredAgentId(agent)) {
           await host.setSessionTabVisibility(current.sessionId, true, tabId)
           await runtime.publishStructuredAgentSessionTab({
-            person: 'owner',
+            person: HOST_STATE_PERSON,
             workspaceId: FLOATING_TERMINAL_WORKTREE_ID,
             sessionId: current.sessionId,
             agent,

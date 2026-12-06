@@ -4,6 +4,7 @@ import type { AgentSessionRecord } from '../../../shared/agent-session/lifecycle
 import type { StructuredAgentSessionHost } from '../../native-chat/agent-session-wire/host/structured-agent-session-host'
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 import { replaceAgentHubOrbSession } from './agent-hub-orb-settings-transition'
+import { HOST_STATE_PERSON } from '../../bots/team-share/teammate-rules'
 
 /** Reveals a past Orb chat as the current one. Why the mode rewrite: the saved approvals bound
  *  every Orb chat, so a resumed one restarts under them instead of the ones it was created with. */
@@ -32,7 +33,7 @@ export async function resumeAgentHubOrbSession(input: {
       }
       const revealed = await host.revealSession(previous.sessionId)
       await runtime.publishStructuredAgentSessionTab({
-        person: 'owner',
+        person: HOST_STATE_PERSON,
         workspaceId: revealed.workspaceId,
         sessionId: revealed.sessionId,
         agent: revealed.agent,

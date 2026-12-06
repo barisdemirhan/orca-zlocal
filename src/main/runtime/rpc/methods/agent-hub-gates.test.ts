@@ -37,7 +37,7 @@ afterEach(async () => {
   state.runtime.agentHub.dispose()
   harness.cleanup()
 })
-function subscribe(gates: boolean, requests = true) {
+async function subscribe(gates: boolean, requests = true) {
   const stop = new AbortController()
   const received: unknown[] = []
   const done = CLIENT_EVENT_METHODS[0].handler(
@@ -54,6 +54,8 @@ function subscribe(gates: boolean, requests = true) {
     (event) => received.push(event)
   )
   streams.push({ stop, done })
+  // The stream listens after an await, so its ready snapshot lands on a later microtask.
+  await vi.waitFor(() => expect(received).not.toHaveLength(0))
   return received
 }
 function createGate() {
@@ -146,10 +148,10 @@ it.each([{ kind: 'desktop' }, { kind: 'paired-device', deviceId: 'remote-desktop
   }
 )
 
-it('publishes persisted create, resolve and timeout changes, restoring only pending gates to capable desktops', () => {
-  const capable = subscribe(true)
-  const old = subscribe(false)
-  const unaware = subscribe(false, false)
+it('publishes persisted create, resolve and timeout changes, restoring only pending gates to capable desktops', async () => {
+  const capable = await subscribe(true)
+  const old = await subscribe(false)
+  const unaware = await subscribe(false, false)
   const gate = createGate()
   const open = readAgentHubDelivery(capable.at(-1))
   expect(open).toMatchObject({
@@ -162,12 +164,12 @@ it('publishes persisted create, resolve and timeout changes, restoring only pend
   })
   expect(old).toHaveLength(1)
   expect(unaware).toHaveLength(1)
-  const reconnected = subscribe(true)
+  const reconnected = await subscribe(true)
   expect(readAgentHubDelivery(reconnected[0])).toMatchObject({
     kind: 'snapshot',
     snapshot: { requests: [expect.objectContaining({ gateId: gate.id })] }
   })
-  expect(readAgentHubDelivery(subscribe(false)[0])).toMatchObject({
+  expect(readAgentHubDelivery((await subscribe(false))[0])).toMatchObject({
     kind: 'snapshot',
     snapshot: { requests: [] }
   })
@@ -187,15 +189,15 @@ it('publishes persisted create, resolve and timeout changes, restoring only pend
   const count = capable.length
   state.db.timeoutGate(timed.id)
   expect(capable).toHaveLength(count)
-  expect(readAgentHubDelivery(subscribe(true)[0])).toMatchObject({
+  expect(readAgentHubDelivery((await subscribe(true))[0])).toMatchObject({
     kind: 'snapshot',
     snapshot: { requests: [] }
   })
   expect(old).toHaveLength(1)
 })
 
-it('does not publish a gate whose task transition rolled back', () => {
-  const received = subscribe(true)
+it('does not publish a gate whose task transition rolled back', async () => {
+  const received = await subscribe(true)
   state.db.db.exec(
     "CREATE TRIGGER refuse_gate BEFORE UPDATE ON tasks WHEN NEW.status = 'blocked' BEGIN SELECT RAISE(ABORT, 'refused'); END;"
   )
@@ -312,8 +314,8 @@ it('permits paired desktops, refusing CLI, phone, wrong-run and empty-answer req
   })
 })
 
-it('projects the requesting worker pane and agent when its dispatch is known', () => {
-  const received = subscribe(true)
+it('projects the requesting worker pane and agent when its dispatch is known', async () => {
+  const received = await subscribe(true)
   const task = state.db.createTask({ spec: 'worker decision' })
   createRootDispatch(state.db, task.id, 'term_worker', 'tab_worker:leaf_worker')
   vi.spyOn(state.runtime, 'getAgentHubCaller').mockReturnValue({

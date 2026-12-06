@@ -21,6 +21,7 @@ import {
 } from '../../runtime/rpc/methods/structured-sessions/creation/structured-agent-session-create'
 import { sendAgentHubOrbOpeningPrompt } from './agent-hub-orb-opening-prompt-send'
 import { isAgentHubOrbDirectory } from './agent-hub-orb-directory'
+import { HOST_STATE_PERSON } from '../../bots/team-share/teammate-rules'
 
 // Provider-prefixed, underscore-only suffix: the shape the host accepts for a chat it adopts.
 function createOrbSessionId(agent: StructuredAgentId): string {
@@ -98,7 +99,7 @@ export async function commitAgentHubOrbSessionCreate(input: {
   const result = await commitStructuredAgentSessionCreate({
     ...input,
     activate: false,
-    person: 'owner'
+    person: HOST_STATE_PERSON
   })
   if (result.ok) {
     return {
@@ -115,7 +116,7 @@ export async function commitAgentHubOrbSessionCreate(input: {
     tab
   ) {
     await input.runtime.publishStructuredAgentSessionTab({
-      person: 'owner',
+      person: HOST_STATE_PERSON,
       workspaceId: tab.workspaceId,
       sessionId: record.sessionId,
       agent: tab.agent,

@@ -114,6 +114,7 @@ describe('local Agent Hub capability admission', () => {
       // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: mocked dispatch uses only the experiment getter and sender cleanup; every other runtime access would fail.
       registerRuntimeHandlers({
         cleanupSubscriptionsForConnection: vi.fn(),
+        onBotsWritten: vi.fn(() => () => {}),
         isAgentHubEnabled: () => enabled
       } as never)
       invoke('runtime:subscribe', {
@@ -137,6 +138,7 @@ describe('local Agent Hub capability admission', () => {
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: mocked dispatch uses only the experiment getter and sender cleanup.
     registerRuntimeHandlers({
       cleanupSubscriptionsForConnection: vi.fn(),
+      onBotsWritten: vi.fn(() => () => {}),
       isAgentHubEnabled: () => true
     } as never)
     invoke('runtime:subscribe', {
@@ -149,6 +151,7 @@ describe('local Agent Hub capability admission', () => {
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: mocked dispatch only reads capability admission and sender cleanup from this runtime.
     registerRuntimeHandlers({
       cleanupSubscriptionsForConnection: vi.fn(),
+      onBotsWritten: vi.fn(() => () => {}),
       isAgentHubEnabled: () => true
     } as never)
     const envelope = { orchestrationContractVersion: 1, orchestrationRequestId: 'gate-answer' }
