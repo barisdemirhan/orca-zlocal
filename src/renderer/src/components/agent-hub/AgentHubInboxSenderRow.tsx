@@ -85,7 +85,7 @@ export function AgentHubInboxSenderRow({
             </span>
             <AgentHubInboxTime since={entry.since} now={context.now} />
           </button>
-          <span className="hidden group-hover/head:flex group-focus-within/head:flex">
+          <span className="hidden group-hover/head:flex group-focus-within/head:flex has-[[data-state=open]]:flex">
             <AgentHubInboxMoreMenu
               items={menu}
               label={translate('agentHub.inbox.senderMenu', '{{name}} menu', { name: sender.name })}
