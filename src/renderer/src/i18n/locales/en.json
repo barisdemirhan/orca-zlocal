@@ -33701,7 +33701,11 @@
       "showBotChats": "Show bot chats in Agents",
       "showBotChatsCopy": "When off, one line at the end of the list opens Bots instead.",
       "workStrip": "Work strip",
-      "workStripCopy": "A thin line on a mirror showing what the agent is doing right now."
+      "workStripCopy": "A thin line on a mirror showing what the agent is doing right now.",
+      "layout": "Layout",
+      "layoutClassic": "Classic",
+      "layoutCopy": "List: one list split by state, the selected agent beside it. Classic: the tabbed hub.",
+      "layoutList": "List"
     },
     "requests": {
       "decisionGate": "Decision gate",
@@ -34084,6 +34088,59 @@
       "label": "Filter by state",
       "sleep": "Sleeping",
       "work": "Working"
+    },
+    "list": {
+      "back": "List",
+      "calmBody": "Agents that ask will show up here.",
+      "calmTitle": "Nobody needs you",
+      "classicLayout": "Classic layout",
+      "clearFilters": "Clear filters",
+      "close": "Close",
+      "goToTerminal": "Go to terminal",
+      "goToWorktree": "Go to worktree",
+      "lastUpdate": "Last update",
+      "mirror": "Mirror",
+      "more": "More",
+      "nobodyNeedsYou": "Nobody needs you",
+      "noMatch": "No match for “{{query}}”",
+      "open": "Open",
+      "openChat": "Open chat",
+      "pickRow": "Pick a row",
+      "request": "Request",
+      "reset": "Reset",
+      "results_one": "{{count}} result",
+      "results_other": "{{count}} results",
+      "searchLabel": "Search agents",
+      "searchPlaceholder": "Search agents, projects, #number",
+      "section": {
+        "ask": "Needs you",
+        "sleep": "Sleeping",
+        "wait": "Idle",
+        "work": "Working"
+      },
+      "shell": "Shell",
+      "showMore_one": "Show {{count}} more",
+      "showMore_other": "Show {{count}} more",
+      "showShells": "Show shell terminals",
+      "sleepingNote": "Sleeping. Waking keeps where it left off.",
+      "stateAsk": "Needs you",
+      "stateSleep": "Sleeping",
+      "stateUnread": "Done · unread",
+      "stateWork": "Working",
+      "view": "View",
+      "worker": "worker",
+      "workers_one": "Workers {{count}}",
+      "workers_other": "Workers {{count}}",
+      "computer": {
+        "all": "All computers"
+      },
+      "computerLabel": "Computer",
+      "show": {
+        "agents": "Agents",
+        "all": "All",
+        "bots": "Bots"
+      },
+      "showLabel": "Show"
     }
   }
 }

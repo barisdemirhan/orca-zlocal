@@ -4,6 +4,8 @@ import { normalizeAgentHubTerminalSort } from '../../../../shared/agent-hub-sett
 import { STATUS_BAR_CONTEXT_MENU_EXEMPT_PROPS } from '../status-bar/composition/status-bar-context-menu-policy'
 import type { AgentPaneThread } from '../activity/threads/activity-thread-types'
 import { AgentHubPanel, type AgentHubOpenRequest } from './AgentHubPanel'
+import { AgentHubListPanel } from './AgentHubListPanel'
+import { useAgentHubSurfaceSetting } from './use-agent-hub-surface-setting'
 import type { AgentHubPopoverOffsets } from './use-agent-hub-canvas-welcome'
 import type { AgentHubTab } from './agent-hub-keys'
 import type { AgentHubLineage } from './agent-hub-lineage'
@@ -53,12 +55,36 @@ function AgentHubPopoverBody({
   onClose,
   requestPresentationOf
 }: AgentHubPopoverBodyProps): React.JSX.Element {
-  const tree = useAgentHubTerminalTree(threads, includeShells, lineage.parentOf)
+  const layout = useAgentHubSurfaceSetting('agentHubPanelLayout')
+  const listShells = useAgentHubSurfaceSetting('agentHubListShowShells')
+  const tree = useAgentHubTerminalTree(
+    threads,
+    layout === 'list' ? listShells : includeShells,
+    lineage.parentOf
+  )
   const sortBy = useAppStore((s) => normalizeAgentHubTerminalSort(s.settings?.agentHubTerminalSort))
   const treeOrder = useAgentHubTreeOrder(tree, sortBy)
   const updateSettings = useAppStore((s) => s.updateSettings)
   const acknowledgeAgents = useAppStore((s) => s.acknowledgeAgents)
   const terminalCount = tree.reduce((total, group) => total + group.rowCount, 0)
+  if (layout === 'list') {
+    return (
+      <AgentHubListPanel
+        key={request.seq}
+        lists={lists}
+        inbox={inbox}
+        tree={tree}
+        locationOf={locationOf}
+        rootRef={rootRef}
+        onJump={onJump}
+        onPopout={onPopout}
+        onMarkRead={acknowledgeAgents}
+        onClose={onClose}
+        initialPaneKey={request.paneKey}
+        requestPresentationOf={requestPresentationOf}
+      />
+    )
+  }
   return (
     <AgentHubPanel
       // Why the seq key: a dock button or alert reopens on its own tab and card.
@@ -115,6 +141,7 @@ export function AgentHubPopoverContent({
   /** What had focus before the hub opened; cleared when the hub hands focus elsewhere. */
   restoreFocusRef: React.RefObject<HTMLElement | null>
 }): React.JSX.Element {
+  const listLayout = useAgentHubSurfaceSetting('agentHubPanelLayout') === 'list'
   return (
     <PopoverContent
       side={side}
@@ -124,7 +151,7 @@ export function AgentHubPopoverContent({
       {...STATUS_BAR_CONTEXT_MENU_EXEMPT_PROPS}
       collisionPadding={{ top: 8, bottom: 32, left: 8, right: 8 }}
       surface="panel"
-      className="w-188 max-w-[calc(100vw-2rem)]"
+      className={listLayout ? 'w-240 max-w-[calc(100vw-2rem)]' : 'w-188 max-w-[calc(100vw-2rem)]'}
       data-agent-hub-panel
       onOpenAutoFocus={(event) => {
         // Why: the panel root owns the arrow/number keys, so it takes focus, not the first button.

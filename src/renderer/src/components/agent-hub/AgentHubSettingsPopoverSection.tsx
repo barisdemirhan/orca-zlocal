@@ -38,6 +38,19 @@ export function AgentHubSettingsPopoverSection({
         className="pt-2"
         title={translate('auto.components.settings.ExperimentalPane.agentHub.popover', 'Popover')}
       />
+      <SurfaceChoiceRow
+        settingKey="agentHubPanelLayout"
+        label={translate('agentHub.settings.layout', 'Layout')}
+        description={translate(
+          'agentHub.settings.layoutCopy',
+          'List: one list split by state, the selected agent beside it. Classic: the tabbed hub.'
+        )}
+        options={[
+          { value: 'list', label: translate('agentHub.settings.layoutList', 'List') },
+          { value: 'classic', label: translate('agentHub.settings.layoutClassic', 'Classic') }
+        ]}
+        updateSettings={updateSettings}
+      />
       <SettingsRow
         label={translate(
           'auto.components.settings.ExperimentalPane.agentHub.defaultTab',
