@@ -1262,7 +1262,9 @@
     "workspacePorts.probePage",
     "worktree.persistSortOrder",
     "worktree.releaseBotHome",
-    "worktree.resolveCallerParent"
+    "worktree.resolveCallerParent",
+    "agentSession.pluginUiAction",
+    "agentSession.pluginUiClient"
   ],
   "hostWindow": {
     "refused": ["terminal.reveal"],
