@@ -2,6 +2,7 @@
 import { act, cleanup, renderHook } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { useFloatingWorkspacePanel } from '../floating-terminal/workspace/use-floating-workspace-panel'
+import type * as FloatingWorkspacePanelSelector from '@/store/workspaces/floating/floating-workspace-panel-selector'
 import { closeAgentHubOrbPanel, showAgentHubOrbPanel } from './agent-hub-orb-panel-store'
 
 vi.mock('@/store', async () => {
@@ -15,9 +16,13 @@ vi.mock('@/store', async () => {
     }))
   }
 })
-vi.mock('@/store/workspaces/floating/floating-workspace-panel-selector', () => ({
-  selectFloatingVisibleTabCount: () => 1
-}))
+vi.mock(
+  '@/store/workspaces/floating/floating-workspace-panel-selector',
+  async (importOriginal) => ({
+    ...(await importOriginal<typeof FloatingWorkspacePanelSelector>()),
+    selectFloatingVisibleTabCount: () => 1
+  })
+)
 afterEach(() => {
   cleanup()
   closeAgentHubOrbPanel()
