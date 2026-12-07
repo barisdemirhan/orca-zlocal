@@ -28,6 +28,14 @@ import {
   SharedBotsPhoneProvisionParams
 } from '../bots/bot-share-phone'
 import {
+  BotChatAutoArchive,
+  BotChatDeleteConfirm,
+  BotChatDeleteOffer,
+  BotChatHandoff,
+  BotChatManage,
+  BotChatTidy
+} from '../bots/chat-manage/bot-chat-manage-params'
+import {
   BrowserClientFileChannelAbortParams,
   BrowserClientFileChannelBeginParams,
   BrowserClientFileChannelReadParams,
@@ -1401,10 +1409,16 @@ export const RPC_PARAMS_BY_METHOD = {
   'bots.chat.reset': BotChatReset,
   'bots.chatTree': BotChatTreeRead,
   'bots.chats': BotChats,
+  'bots.chats.autoArchive': BotChatAutoArchive,
+  'bots.chats.deleteConfirmed': BotChatDeleteConfirm,
+  'bots.chats.deleteOffer': BotChatDeleteOffer,
+  'bots.chats.handoff': BotChatHandoff,
+  'bots.chats.manage': BotChatManage,
   'bots.chats.open': BotChatOpen,
   'bots.chats.own': BotChatsOwn,
   'bots.chats.search': BotChatSearch,
   'bots.chats.seen': BotChatsSeen,
+  'bots.chats.tidy': BotChatTidy,
   'bots.chats.unseen': null,
   'bots.composio.add': ComposioBot,
   'bots.composio.app': ComposioApp,
