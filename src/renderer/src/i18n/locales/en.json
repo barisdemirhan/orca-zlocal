@@ -32033,7 +32033,8 @@
       "archive": "Archive",
       "unarchive": "Unarchive",
       "archived": "Archived",
-      "tagFilter": "Filter by tag"
+      "tagFilter": "Filter by tag",
+      "pinned": "Pinned"
     },
     "cloudSignIn": {
       "automationScheduledOnly": "Runs on its schedule only: its events are paused while signed out of Orca",

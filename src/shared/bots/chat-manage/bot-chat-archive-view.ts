@@ -10,7 +10,10 @@ export function splitArchivedBotChats<T extends BotChatMeta & { origin: string }
   const tags = [...new Set(chats.flatMap((chat) => chat.tags ?? []))].toSorted()
   const picked = tag === null ? chats : chats.filter((chat) => chat.tags?.includes(tag))
   return {
-    active: picked.filter((chat) => !botChatArchived(chat, now)),
+    // Pinned chats lead, each group keeping the order it came in.
+    active: picked
+      .filter((chat) => !botChatArchived(chat, now))
+      .toSorted((a, b) => Number(b.pinnedAt !== undefined) - Number(a.pinnedAt !== undefined)),
     archived: picked.filter((chat) => botChatArchived(chat, now)),
     tags
   }

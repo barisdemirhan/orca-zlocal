@@ -1,6 +1,6 @@
 // The Chats tab's tag filter and its collapsed "Archived" section; apart from the panel so it can go alone.
 import React, { useState } from 'react'
-import { ChevronRight } from 'lucide-react'
+import { ChevronRight, Pin } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -66,5 +66,16 @@ export function BotChatsArchived<T extends { chatId: string }>({
         ? chats.map((chat) => <React.Fragment key={chat.chatId}>{renderChat(chat)}</React.Fragment>)
         : null}
     </div>
+  )
+}
+
+/** A small pin beside a pinned chat's title. */
+export function BotChatPinMark({ pinnedAt }: { pinnedAt?: number }): React.JSX.Element | null {
+  const t = useTranslate()
+  return pinnedAt === undefined ? null : (
+    <Pin
+      aria-label={t('bots.chats.pinned', 'Pinned')}
+      className="size-3 shrink-0 text-muted-foreground"
+    />
   )
 }
