@@ -1,7 +1,7 @@
 // A bot chat row's menu, the same from its ⋯ and a right-click, in the Chats tab and the sidebar:
 // Open, then Delete chat (stopping it when it runs), off with the reason while it can't go. The live
 // Home, where the agent's mail and connectors land, has no Delete.
-import type React from 'react'
+import React, { useState } from 'react'
 import { ArrowUpRight, Ellipsis, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -26,6 +26,11 @@ import {
   useOrcaChatDeleteHostReason
 } from '@/lib/agent-session/chat-deletion/orca-chat-delete'
 import type { Bot } from '../../../../shared/bot-types'
+import {
+  BotChatManageDialog,
+  BotChatManageItems,
+  type BotChatManageDialogKind
+} from './BotChatManage'
 import { botChatOffersDelete, type BotChatTreeChat } from '../../../../shared/bots/bot-chat-tree'
 
 type MenuKind = 'dropdown' | 'context'
@@ -34,12 +39,14 @@ function BotChatMenuItems({
   bot,
   chat,
   kind,
-  onOpen
+  onOpen,
+  onDialog
 }: {
   bot: Bot
   chat: BotChatTreeChat
   kind: MenuKind
   onOpen: () => void
+  onDialog: (dialog: BotChatManageDialogKind) => void
 }): React.JSX.Element {
   const t = useTranslate()
   const deleteChat = useDeleteOrcaChat()
@@ -53,6 +60,8 @@ function BotChatMenuItems({
         <ArrowUpRight className="size-3.5" />
         {t('bots.chats.open', 'Open')}
       </Item>
+      <Separator />
+      <BotChatManageItems bot={bot} chat={chat} kind={kind} onDialog={onDialog} />
       {botChatOffersDelete(chat) ? (
         <>
           <Separator />
@@ -112,16 +121,26 @@ export function BotChatContextMenu({
   onOpen: () => void
   children: React.ReactElement
 }): React.JSX.Element {
+  const [dialog, setDialog] = useState<BotChatManageDialogKind | null>(null)
   if (!botChatHasMenu(chat)) {
     return children
   }
   return (
-    <ContextMenu>
-      <ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
-      <ContextMenuContent className="w-44">
-        <BotChatMenuItems bot={bot} chat={chat} kind="context" onOpen={onOpen} />
-      </ContextMenuContent>
-    </ContextMenu>
+    <>
+      <ContextMenu>
+        <ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
+        <ContextMenuContent className="w-48">
+          <BotChatMenuItems
+            bot={bot}
+            chat={chat}
+            kind="context"
+            onOpen={onOpen}
+            onDialog={setDialog}
+          />
+        </ContextMenuContent>
+      </ContextMenu>
+      <BotChatManageDialog bot={bot} chat={chat} dialog={dialog} onClose={() => setDialog(null)} />
+    </>
   )
 }
 
@@ -138,42 +157,52 @@ export function BotChatMoreButton({
   className?: string
 }): React.JSX.Element | null {
   const t = useTranslate()
+  const [dialog, setDialog] = useState<BotChatManageDialogKind | null>(null)
   if (!botChatHasMenu(chat)) {
     return null
   }
   return (
-    <DropdownMenu modal={false}>
-      {/* Shown on hover, focus or while open. */}
-      <span
-        data-chat-menu=""
-        className={cn(
-          'opacity-0 group-hover/bot-chat:opacity-100 focus-within:opacity-100 has-[[data-state=open]]:opacity-100',
-          className
-        )}
-      >
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="ghost-on-accent"
-            size="icon-xs"
-            aria-label={t('bots.chats.actions', 'Chat actions')}
-            // Positioned, so it sits over a row's own full-size button.
-            className="relative"
-            onClick={(event) => event.stopPropagation()}
-            onKeyDown={(event) => event.stopPropagation()}
-          >
-            <Ellipsis />
-          </Button>
-        </DropdownMenuTrigger>
-      </span>
-      {/* React bubbles portal events to the row, which would open the chat on a menu pick. */}
-      <DropdownMenuContent
-        align="end"
-        className="w-44"
-        onClick={(event) => event.stopPropagation()}
-        onKeyDown={(event) => event.stopPropagation()}
-      >
-        <BotChatMenuItems bot={bot} chat={chat} kind="dropdown" onOpen={onOpen} />
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <>
+      <DropdownMenu modal={false}>
+        {/* Shown on hover, focus or while open. */}
+        <span
+          data-chat-menu=""
+          className={cn(
+            'opacity-0 group-hover/bot-chat:opacity-100 focus-within:opacity-100 has-[[data-state=open]]:opacity-100',
+            className
+          )}
+        >
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="ghost-on-accent"
+              size="icon-xs"
+              aria-label={t('bots.chats.actions', 'Chat actions')}
+              // Positioned, so it sits over a row's own full-size button.
+              className="relative"
+              onClick={(event) => event.stopPropagation()}
+              onKeyDown={(event) => event.stopPropagation()}
+            >
+              <Ellipsis />
+            </Button>
+          </DropdownMenuTrigger>
+        </span>
+        {/* React bubbles portal events to the row, which would open the chat on a menu pick. */}
+        <DropdownMenuContent
+          align="end"
+          className="w-48"
+          onClick={(event) => event.stopPropagation()}
+          onKeyDown={(event) => event.stopPropagation()}
+        >
+          <BotChatMenuItems
+            bot={bot}
+            chat={chat}
+            kind="dropdown"
+            onOpen={onOpen}
+            onDialog={setDialog}
+          />
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <BotChatManageDialog bot={bot} chat={chat} dialog={dialog} onClose={() => setDialog(null)} />
+    </>
   )
 }

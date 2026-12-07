@@ -20,6 +20,8 @@ import {
 } from '../../../../shared/bots/use-bot-chat-search'
 import type { BotChatSearchResult } from '../../../../shared/bots/bot-chat-search'
 import { BotChatTreeGroup } from './BotChatTreeGroup'
+import { BotChatsArchived, BotChatTagFilter } from './BotChatsArchive'
+import { splitArchivedBotChats } from '../../../../shared/bots/chat-manage/bot-chat-archive-view'
 import {
   BotUsageLimitStopsContext,
   indexUsageLimitStops,
@@ -97,7 +99,13 @@ export function BotChatsTab({
   const pick = botPersonPick(entries, picked)
   const own = entries?.[0] !== undefined && sameBotPersonPick(pick, entries[0].pick)
   const pickName = entries && !own ? botPersonPickName(pick, entries) : null
-  const chats = useMemo(() => orderChatsTab(tree.chats), [tree.chats])
+  const ordered = useMemo(() => orderChatsTab(tree.chats), [tree.chats])
+  const [tag, setTag] = useState<string | null>(null)
+  const {
+    active: chats,
+    archived,
+    tags
+  } = useMemo(() => splitArchivedBotChats(ordered, tag), [ordered, tag])
   // Its home's chats and runs, and each listed worker's own workspace.
   const stopWorkspaces = useMemo(
     () => [
@@ -196,6 +204,7 @@ export function BotChatsTab({
             ) : null}
           </div>
         </div>
+        <BotChatTagFilter tags={tags} picked={tag} onPick={setTag} />
         <fieldset disabled={offline} className="contents">
           {chats.length === 0 && tree.state !== 'ready' ? (
             // A host still connecting has nothing to say yet: its chats are loading, not unreadable.
@@ -263,6 +272,22 @@ export function BotChatsTab({
               )}
             </p>
           ) : null}
+          {searching ? null : (
+            <BotChatsArchived
+              chats={archived}
+              renderChat={(chat) => (
+                <BotChatTreeGroup
+                  bot={bot}
+                  workspaceId={workspaceId}
+                  chat={chat}
+                  hidePerson={!entries || pick.kind !== 'everyone'}
+                  unfolded={unfolded.has(chat.chatId)}
+                  onFold={(open) => fold(chat.chatId, open)}
+                  loadMore={tree.loadMore}
+                />
+              )}
+            />
+          )}
           <BotChatPaging
             more={
               older > 0
