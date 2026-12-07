@@ -3,6 +3,7 @@
 // Answer in the transcript brings it back.
 import { useContext, useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/class-names'
 import { translate } from '@/i18n/i18n'
 import { useListedBotItemsNeedingOwner } from '@/lib/bot-catalog'
 import { useLatestHandler } from '@/lib/use-latest-handler'
@@ -70,11 +71,11 @@ export function NativeChatBotAskCard({
     return null
   }
   return (
-    <div className="px-3 pb-2">
+    <div className="px-3 pb-2 sm:px-4">
       <AgentHubBotAskView
         ask={ask}
         variant="card"
-        className={CARD_FILL}
+        className={cn('mx-auto w-full max-w-(--chat-content-max-width) min-w-0', CARD_FILL)}
         actions={
           <>
             <Button
