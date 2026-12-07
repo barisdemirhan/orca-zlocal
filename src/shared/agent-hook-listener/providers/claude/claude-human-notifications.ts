@@ -21,7 +21,7 @@ export type ClaudeHumanPromptContext = {
   permissionWithoutActiveTool?: boolean
 }
 
-/** Only visible notifications claim a wait; Elicitation hooks may be answered by another hook. */
+/** Notifications and MCP elicitations claim a wait; the elicitation's own result settles it. */
 export function normalizeClaudeHumanNotification(
   state: HookListenerState,
   eventName: unknown,
@@ -88,15 +88,19 @@ export function normalizeClaudeHumanNotification(
   if (isPostTool && toolUseId) {
     context.activeToolIds.delete(toolUseId)
   }
+  const lead = state.claudeLeadStateByPaneKey.get(paneKey)
   if (eventName === 'Elicitation') {
     const serverName = readString(payload, 'mcp_server_name')
     context.elicitation = serverName
       ? { serverName, elicitationId: readString(payload, 'elicitation_id') }
       : undefined
-    return null
+    if (lead?.state === 'waiting') {
+      return null
+    }
+    claimClaudeHumanWait(state, paneKey, 'elicitation_dialog', context, agentId, sessionId)
+    return buildClaudeCachedLeadStatusPayload(state, eventName, paneKey, payload)
   }
 
-  const lead = state.claudeLeadStateByPaneKey.get(paneKey)
   const wait = lead?.state === 'waiting' ? lead.waitingHumanPrompt : undefined
   if (isPostTool && !wait) {
     context.elicitation = undefined
@@ -109,32 +113,18 @@ export function normalizeClaudeHumanNotification(
         : type === 'elicitation_dialog' || type === 'url_dialog'
           ? 'elicitation_dialog'
           : null
-    if (!kind || lead?.state === 'waiting') {
+    // The elicitation already claimed this wait; its dialog only adds the visible message.
+    const showsOpenForm =
+      kind === 'elicitation_dialog' &&
+      wait?.kind === kind &&
+      lead?.waitingAgentId === agentId &&
+      wait.sessionId === sessionId
+    if (!kind || (lead?.state === 'waiting' && !showsOpenForm)) {
       return null
     }
-    if (agentId) {
-      upsertWorkingClaudeSubagent(
-        getOrCreateClaudeSubagentRoster(state, paneKey),
-        agentId,
-        {},
-        Date.now()
-      )
+    if (!showsOpenForm) {
+      claimClaudeHumanWait(state, paneKey, kind, context, agentId, sessionId)
     }
-    const activeTool =
-      context.activeToolIds.size === 1 ? context.activeToolIds.values().next().value : undefined
-    context.permissionWithoutActiveTool =
-      kind === 'permission_prompt' && context.activeToolIds.size === 0
-    setClaudeMainAgentTurnState(state, paneKey, {
-      state: 'waiting',
-      ...(agentId ? { waitingAgentId: agentId } : {}),
-      ...(kind === 'permission_prompt' && activeTool ? { waitingToolUseId: activeTool } : {}),
-      waitingHumanPrompt: {
-        kind,
-        sessionId,
-        ...(kind === 'elicitation_dialog' ? context.elicitation : {})
-      },
-      ...(lead ? { stateBeforeWait: lead } : {})
-    })
     resolveToolState(
       state,
       paneKey,
@@ -193,4 +183,38 @@ export function normalizeClaudeHumanNotification(
   setClaudeMainAgentTurnState(state, paneKey, lead?.stateBeforeWait ?? { state: 'working' })
   resolveToolState(state, paneKey, clearActiveToolFieldsUpdate(), { resetOnNewTurn: false })
   return buildClaudeCachedLeadStatusPayload(state, eventName, paneKey, payload)
+}
+
+function claimClaudeHumanWait(
+  state: HookListenerState,
+  paneKey: string,
+  kind: 'permission_prompt' | 'elicitation_dialog',
+  context: ClaudeHumanPromptContext,
+  agentId: string | undefined,
+  sessionId: string | undefined
+): void {
+  const lead = state.claudeLeadStateByPaneKey.get(paneKey)
+  if (agentId) {
+    upsertWorkingClaudeSubagent(
+      getOrCreateClaudeSubagentRoster(state, paneKey),
+      agentId,
+      {},
+      Date.now()
+    )
+  }
+  const activeTool =
+    context.activeToolIds.size === 1 ? context.activeToolIds.values().next().value : undefined
+  context.permissionWithoutActiveTool =
+    kind === 'permission_prompt' && context.activeToolIds.size === 0
+  setClaudeMainAgentTurnState(state, paneKey, {
+    state: 'waiting',
+    ...(agentId ? { waitingAgentId: agentId } : {}),
+    ...(kind === 'permission_prompt' && activeTool ? { waitingToolUseId: activeTool } : {}),
+    waitingHumanPrompt: {
+      kind,
+      sessionId,
+      ...(kind === 'elicitation_dialog' ? context.elicitation : {})
+    },
+    ...(lead ? { stateBeforeWait: lead } : {})
+  })
 }

@@ -57,7 +57,7 @@ describe('provider human notifications', () => {
     ).toBe('working')
   })
 
-  it('opens an MCP form only when visible and closes only on its server result', () => {
+  it('opens an MCP form wait on its elicitation and closes only on its server result', () => {
     const state = createHookListenerState()
     const post = (payload: Record<string, unknown>) =>
       normalizeAndAccept(state, 'claude', { session_id: 'session-a', ...payload })?.payload
@@ -67,9 +67,8 @@ describe('provider human notifications', () => {
         hook_event_name: 'Elicitation',
         mcp_server_name: 'forms',
         message: 'Choose an account'
-      })
-    ).toBeUndefined()
-    expect(state.lastStatusByPaneKey.get(PANE_KEY)?.payload.state).toBe('working')
+      })?.state
+    ).toBe('waiting')
     const notice = post({
       hook_event_name: 'Notification',
       notification_type: 'elicitation_dialog',
