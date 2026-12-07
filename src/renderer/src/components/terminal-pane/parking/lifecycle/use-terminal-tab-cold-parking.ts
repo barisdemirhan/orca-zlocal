@@ -71,8 +71,8 @@ export function useTerminalTabColdParking(args: {
   /** Keep hidden startup probes mounted for their first xterm fit. */
   shouldMeasureHiddenWorktree: boolean
   activityTerminalPortals: ActivityTerminalPortalTarget[]
-  /** Activation-deferred tabs need parked watchers; targeted restrictions stay bounded. */
-  activationDeferredMountTabIds?: ReadonlySet<string> | null
+  /** Tabs with no pane in this mount, so parked watchers observe them at once. */
+  parkedEquivalentMountTabIds?: ReadonlySet<string> | null
 }): ReadonlySet<string> {
   const {
     worktreeId,
@@ -84,7 +84,7 @@ export function useTerminalTabColdParking(args: {
     isForceParked = false,
     shouldMeasureHiddenWorktree,
     activityTerminalPortals,
-    activationDeferredMountTabIds
+    parkedEquivalentMountTabIds
   } = args
   const { tabIds: retainedTabIds, key: retainedTabIdsKey } =
     useTerminalMountRetentionMembership(worktreeId)
@@ -309,11 +309,9 @@ export function useTerminalTabColdParking(args: {
       ) {
         parked.add(terminalTab.id)
       }
-      // Why: activation-deferred tabs render no pane regardless of the park
-      // policy, so watchers must own their side effects immediately. Targeted
-      // restrictions do not enter this set or add a new eager watcher burst.
+      // Unmounted parked-equivalent tabs have no pane, so watchers must observe them now rather than after the park delay.
       if (
-        activationDeferredMountTabIds?.has(terminalTab.id) &&
+        parkedEquivalentMountTabIds?.has(terminalTab.id) &&
         !hasActivityTerminalPortal &&
         !retainedTabIds.has(terminalTab.id) &&
         canWatcherCoverParkedTerminalTab(parkingInputs.worktreeId, terminalTab)
@@ -329,7 +327,7 @@ export function useTerminalTabColdParking(args: {
     assignments,
     coldParkTerminalPanes,
     coldParkedTerminalTabIds,
-    activationDeferredMountTabIds,
+    parkedEquivalentMountTabIds,
     evictionExemptTerminalTabIds,
     isWorktreeActive,
     shouldMeasureHiddenWorktree,

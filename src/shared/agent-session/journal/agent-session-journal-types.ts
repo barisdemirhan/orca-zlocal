@@ -19,6 +19,7 @@ import type { NativeChatBlock, NativeChatRole } from '../../native-chat/native-c
 import type { NativeChatSpokenProvenance } from '../../native-chat/transcript/native-chat-spoken-provenance'
 import type { AgentMessageSource } from './agent-session-message-source'
 import type { AgentSessionExecutionOptions } from '../options/protocol/agent-session-execution-options'
+import type { StructuredAgentSessionTargetSelection } from '../requests/structured-agent-session-send-mutation'
 import type { AgentJournalOrcaCardItem } from '../../agent-journal-orca-card-items'
 export type {
   AgentJournalAgentHandoffItem,
@@ -408,6 +409,8 @@ export type AgentJournalSubmission = {
   /** Immutable choices captured on acceptance and applied when the agent is handed the message;
    *  absent on older submissions. The host's alone: clients ignore it. */
   options?: AgentSessionExecutionOptions
+  /** Target agent pick captured on acceptance and applied at handover; absent on older builds. */
+  targetSelection?: StructuredAgentSessionTargetSelection
 }
 /** Durable answer to "did my send land?", keyed by client message id. Only an
  *  `accepted` dispatch mints one, and it outlives the journal tail. */

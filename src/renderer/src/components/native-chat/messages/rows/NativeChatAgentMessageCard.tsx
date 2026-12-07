@@ -303,6 +303,7 @@ function SingleAgentMessageCard({
             <NativeChatTextAttachments
               content={textAttachmentContent ?? text}
               structured={textAttachmentContent !== undefined}
+              hideTokens={false}
               runtimeContext={runtimeContext}
               renderText={() => (
                 <NativeChatMarkdown

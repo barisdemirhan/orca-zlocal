@@ -33,21 +33,21 @@ export function useChatBotResolver(): () => { bot: Bot; inActive: boolean } | nu
 
 /** The item opens in the mirror's Activity tab when a mirror shows the chat, else in its Items tab;
  *  from another workspace, the bot's Home opens first. */
-export function useOpenChipItem(): (uid: string) => void {
+export function useOpenChipItem(): (uid: string, ownerBotId?: string) => void {
   const resolve = useChatBotResolver()
   const worktreeId = useChatWorktreeId()
   const mirror = useAgentHubChatDestination(useNativeChatVisualOwner()?.tabId ?? '')
-  return (uid) => {
+  return (uid, ownerBotId) => {
     const found = resolve()
     if (!found) {
       const group = botOfHomeWorkspace(readBotGroups(), worktreeId)
       if (group) {
         if (worktreeId === useAppStore.getState().activeWorktreeId) {
           closeAgentHubCanvas()
-          openBotItem(group, uid)
+          openBotItem(group, uid, ownerBotId)
         } else {
           void openBotGroup(group)
-            .then(() => openBotItem(group, uid))
+            .then(() => openBotItem(group, uid, ownerBotId))
             .catch((error: unknown) => toast.error(botErrorMessage(error)))
         }
       }

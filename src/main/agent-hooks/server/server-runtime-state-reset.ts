@@ -7,6 +7,7 @@ export abstract class AgentHookServerRuntimeStateReset extends AgentHookServerCl
     this.programStatusFacetRepublishes.clear()
     this.clearAllTranscriptPolls()
     this.claudeOwedNotificationExpiry.clearAll()
+    this.dshChildLivenessExpiry.clearAll()
     this.endpointDir = null
     this.endpointFilePathCache = null
     this.endpointFileWritten = false

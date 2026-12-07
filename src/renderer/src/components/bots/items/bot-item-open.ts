@@ -12,8 +12,9 @@ import type { Bot } from '../../../../../shared/bot-types'
 import type { BotItem } from '../../../../../shared/bots/bot-items'
 import { botItemPanel } from './bot-item-number-panel'
 
-/** Where an ask is meant to open: a mirror window's Activity tab; the right sidebar's panel when unnamed. */
-type Request = { bot: string; uid: string; surface: string | undefined }
+/** Where an ask is meant to open: a mirror window's Activity tab; the right sidebar's panel when unnamed.
+ *  `ownerBotId` names the member whose item it is when a group's panel opens it. */
+type Request = { bot: string; uid: string; surface: string | undefined; ownerBotId?: string }
 
 let request: Request | null = null
 const listeners = new Set<() => void>()
@@ -22,8 +23,8 @@ function announce(): void {
   listeners.forEach((listener) => listener())
 }
 
-export function openBotItem(bot: BotRef, uid: string): void {
-  request = { bot: botRefKey(bot), uid, surface: undefined }
+export function openBotItem(bot: BotRef, uid: string, ownerBotId?: string): void {
+  request = { bot: botRefKey(bot), uid, surface: undefined, ownerBotId }
   useAppStore.getState().setRightSidebarTab('bot-activity')
   useAppStore.getState().setRightSidebarOpen(true)
   announce()
@@ -70,7 +71,7 @@ export async function openBotItemNumber(
   if (page && !openPage(page)) {
     return 'missing'
   }
-  openBotItem(target.panel, shown.item.uid)
+  openBotItem(target.panel, shown.item.uid, shown.item.owner.botId)
   return 'opened'
 }
 
@@ -87,7 +88,7 @@ function subscribe(listener: () => void): () => void {
 /** Takes the ask for an item of `bot` meant for `surface`, once, and hands its uid to `open`. */
 export function useBotItemOpenRequest(
   bot: BotRef,
-  open: (uid: string) => void,
+  open: (uid: string, ownerBotId?: string) => void,
   surface?: string
 ): void {
   const pending = useSyncExternalStore(subscribe, () => request)
@@ -96,7 +97,7 @@ export function useBotItemOpenRequest(
     if (pending && pending.bot === key && pending.surface === surface && request === pending) {
       request = null
       announce()
-      open(pending.uid)
+      open(pending.uid, pending.ownerBotId)
     }
   }, [pending, key, surface, open])
 }
