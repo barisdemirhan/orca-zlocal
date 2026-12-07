@@ -13,6 +13,8 @@ import {
 } from './agent-hub-mirror-tab-actions'
 import { paneTargetFromTerminalRow } from './agent-hub-pane-target'
 import { AgentHubMirrorPickerBody } from './AgentHubMirrorPickerBody'
+import { newBotChatInMirrorTab } from './agent-hub-bot-mirror'
+import type { Bot } from '../../../../shared/bot-types'
 import { startAgentInAgentHubMirror } from './agent-hub-mirror-new-agent'
 import { AgentHubNewAgentDialog } from './AgentHubNewAgentDialog'
 import type { Worktree } from '../../../../shared/worktree/types'
@@ -58,6 +60,21 @@ export function AgentHubMirrorAddButton({
         setDialog({ worktree, agent })
       } else {
         setOpen(true)
+      }
+    })
+  }
+  const startBotChat = (bot: Bot, start: () => Promise<string>): void => {
+    if (launchingRef.current) {
+      return
+    }
+    launchingRef.current = true
+    setPending(true)
+    void newBotChatInMirrorTab(windowId, bot, start).then((added) => {
+      launchingRef.current = false
+      setPending(false)
+      if (added) {
+        addedRef.current = true
+        setOpen(false)
       }
     })
   }
@@ -132,6 +149,7 @@ export function AgentHubMirrorAddButton({
             windowId={windowId}
             pending={pending}
             onStart={startAgent}
+            onStartBotChat={startBotChat}
             onOpenNewAgent={(worktree) => {
               setDialog({ worktree, agent: null })
               setOpen(false)

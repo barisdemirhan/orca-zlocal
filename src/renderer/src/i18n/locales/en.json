@@ -33650,6 +33650,7 @@
     },
     "mirror": {
       "newAgent": "New agent",
+      "newChat": "New chat",
       "project": "Project",
       "workspace": "Workspace",
       "chooseProject": "Choose project",

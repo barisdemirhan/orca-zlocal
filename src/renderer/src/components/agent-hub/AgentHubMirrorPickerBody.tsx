@@ -24,6 +24,9 @@ import {
   agentHubMirrorWindows
 } from './agent-hub-mirror-membership'
 import { AgentHubMirrorNewAgent } from './AgentHubMirrorNewAgent'
+import { AgentHubMirrorNewBotChat } from './AgentHubMirrorNewBotChat'
+import { useAgentHubMirrorBotChat } from './agent-hub-mirror-bot-chat'
+import type { Bot } from '../../../../shared/bot-types'
 import { Button } from '@/components/ui/button'
 import { AgentHubPickerFilters } from './AgentHubPickerFilters'
 import { countAgentHubTreeRows, useAgentHubPickerFilters } from './use-agent-hub-picker-filters'
@@ -37,6 +40,7 @@ export function AgentHubMirrorPickerBody({
   pending,
   onStart,
   onOpenNewAgent,
+  onStartBotChat,
   threads,
   lineage,
   onAdd,
@@ -49,6 +53,7 @@ export function AgentHubMirrorPickerBody({
   pending: boolean
   onStart: (worktree: Worktree, agent: TuiAgent) => void
   onOpenNewAgent: (worktree: Worktree) => void
+  onStartBotChat: (bot: Bot, start: () => Promise<string>) => void
   threads: readonly AgentPaneThread[]
   lineage: AgentHubLineage
   onAdd: (row: AgentHubTerminalRow) => void
@@ -67,6 +72,26 @@ export function AgentHubMirrorPickerBody({
   const mirror = agentHubMirrorWindows(mirrors).find((entry) => entry.id === windowId)
   const homeWorktree =
     mirror && homeAgentHubMirrorTab(activeAgentHubMirrorTab(mirror)).target.worktree
+  const homeBotChat = useAgentHubMirrorBotChat(
+    mirror ? homeAgentHubMirrorTab(activeAgentHubMirrorTab(mirror)).target : null
+  )
+  const newAgentButton = homeWorktree ? (
+    homeBotChat ? (
+      <AgentHubMirrorNewBotChat
+        bot={homeBotChat.bot}
+        workspaceId={homeWorktree.id}
+        pending={pending}
+        onStartChat={onStartBotChat}
+      />
+    ) : (
+      <AgentHubMirrorNewAgent
+        worktree={homeWorktree}
+        pending={pending}
+        onStart={onStart}
+        onOpenDialog={onOpenNewAgent}
+      />
+    )
+  ) : null
   const parentOf = useMemo(
     () => availableAgentHubPickerParents(lineage.parentOf, threads, mirrors),
     [lineage.parentOf, threads, mirrors]
@@ -154,14 +179,7 @@ export function AgentHubMirrorPickerBody({
       }}
     >
       <div className="flex items-center justify-between gap-2 px-2.5 pt-2.5 pb-2.5">
-        {homeWorktree ? (
-          <AgentHubMirrorNewAgent
-            worktree={homeWorktree}
-            pending={pending}
-            onStart={onStart}
-            onOpenDialog={onOpenNewAgent}
-          />
-        ) : null}
+        {newAgentButton}
         <AgentHubTabSwitcher
           tabs={PICKER_SECTIONS.map((value) => ({
             value,
@@ -239,14 +257,7 @@ export function AgentHubMirrorPickerBody({
                   )}
                 </b>
                 <div className="flex items-center gap-2">
-                  {homeWorktree ? (
-                    <AgentHubMirrorNewAgent
-                      worktree={homeWorktree}
-                      pending={pending}
-                      onStart={onStart}
-                      onOpenDialog={onOpenNewAgent}
-                    />
-                  ) : null}
+                  {newAgentButton}
                   <Button type="button" variant="outline" size="xs" onClick={showAllFilters}>
                     {translate('agentHub.mirror.projectFilter.showAll', 'Show all')}
                   </Button>

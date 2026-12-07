@@ -16,7 +16,10 @@ import { revealAgentHubTargetInSidebar } from './agent-hub-sidebar-reveal'
 import { openAgentHubOrb } from './agent-hub-orb-open'
 import { openAgentHubOrbSideChat } from './agent-hub-orb-side-chat'
 import { popOutAgentHubTab } from './agent-hub-tab-popout'
-import { selectAgentHubMirrorFamilyMember } from './agent-hub-mirror-tab-actions'
+import {
+  addAgentHubMirrorTabWithFeedback,
+  selectAgentHubMirrorFamilyMember
+} from './agent-hub-mirror-tab-actions'
 
 function findPaneTarget(
   matches: (target: AgentHubPaneTarget) => boolean
@@ -125,6 +128,25 @@ export async function newBotChatInMirror(shown: AgentHubPaneTarget, bot: Bot): P
     await showBotChatInMirror(shown, bot, await startBotSession(bot, { agent: bot.agent }))
   } catch (error) {
     toast.error(botErrorMessage(error))
+  }
+}
+
+/** Starts one of the bot's chats and adds it as a new tab of the mirror; false when nothing was added. */
+export async function newBotChatInMirrorTab(
+  windowId: string,
+  bot: Bot,
+  start: () => Promise<string>
+): Promise<boolean> {
+  try {
+    const target = await resolveBotChatTarget(bot, await start())
+    if (!target) {
+      showChatOpenUnavailable()
+      return false
+    }
+    return addAgentHubMirrorTabWithFeedback(windowId, target).status === 'changed'
+  } catch (error) {
+    toast.error(botErrorMessage(error))
+    return false
   }
 }
 
