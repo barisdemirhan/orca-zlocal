@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- Why: the chat-mod-surfaces spread is one line over upstream's 300; it stays a one-line hook into this file. */
 import { useQueuedMessageEditTransport } from '../../queue/editing/use-queued-message-edit-transport'
 import { useNativeChatViewGuardRef } from '../../pane/ownership/native-chat-view-memory'
 import type { StructuredAgentSessionViewArgs } from './structured-agent-session-view-contract'
@@ -288,6 +289,7 @@ export function useStructuredAgentSession(args: StructuredAgentSessionViewArgs) 
     send,
     isWorking,
     queueSendsNext: transportState.queueSendsNext,
+    hostRunsTurn: transportState.isWorking,
     workingStartedAt: transportState.turnTiming.workingStartedAt,
     settledTurns: transportState.turnTiming.settledTurns,
     turnActivity: transportState.turnActivity,
