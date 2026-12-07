@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react'
 import { getWorktreeHostIdentity } from '../../../../shared/worktree/host-qualified-identity'
+import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
+import type { Worktree } from '../../../../shared/worktree/types'
 import type { AgentHubGroupNode, AgentHubTerminalRow } from './agent-hub-terminal-tree'
 import { useAgentHubHostLabels } from './use-agent-hub-host-labels'
 
@@ -14,6 +16,11 @@ export type AgentHubHostFilter = {
   rowTest: ((row: AgentHubTerminalRow) => boolean) | undefined
 }
 
+/** The machine a worktree runs on; the filter's key, so a host's many workspaces make one option. */
+export function agentHubHostKey(worktree: Pick<Worktree, 'hostId'>): string {
+  return worktree.hostId ?? LOCAL_EXECUTION_HOST_ID
+}
+
 function hostOptions(
   tree: readonly AgentHubGroupNode[],
   labels: ReadonlyMap<string, string> | undefined
@@ -24,8 +31,8 @@ function hostOptions(
   const options = new Map<string, string>()
   for (const group of tree) {
     for (const workspace of group.workspaces) {
-      const id = getWorktreeHostIdentity(workspace.worktree)
-      const label = labels.get(id)
+      const id = agentHubHostKey(workspace.worktree)
+      const label = labels.get(getWorktreeHostIdentity(workspace.worktree))
       if (label && !options.has(id)) {
         options.set(id, label)
       }
@@ -48,7 +55,7 @@ export function useAgentHubHostFilter(
     () =>
       value === null
         ? undefined
-        : (row: AgentHubTerminalRow) => getWorktreeHostIdentity(row.worktree) === value,
+        : (row: AgentHubTerminalRow) => agentHubHostKey(row.worktree) === value,
     [value]
   )
   const onChange = (host: string | null): void => {

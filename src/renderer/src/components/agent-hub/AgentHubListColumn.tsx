@@ -17,7 +17,7 @@ import { getWorktreeHostIdentity } from '../../../../shared/worktree/host-qualif
 import { AgentHubListRowView } from './AgentHubListRowView'
 import type { AgentHubInboxEntryContext } from './AgentHubInboxEntryView'
 import type { AgentHubListRow, AgentHubListSectionId } from './agent-hub-list-model'
-import type { AgentHubHostFilter } from './use-agent-hub-host-filter'
+import { agentHubHostKey, type AgentHubHostFilter } from './use-agent-hub-host-filter'
 import { useAgentHubSurfaceSetting } from './use-agent-hub-surface-setting'
 
 export type AgentHubListShow = 'all' | 'bots' | 'agents'
@@ -331,8 +331,14 @@ export function AgentHubListColumn({
   )
 }
 
-/** The machine's identity of a row's worktree, for the host filter. */
+/** The machine a row runs on, for the host filter. */
 export function agentHubListRowHost(row: AgentHubListRow): string | null {
+  const worktree = row.terminal?.worktree ?? row.thread?.worktree
+  return worktree ? agentHubHostKey(worktree) : null
+}
+
+/** The host-qualified identity of a row's worktree, which keys the host labels. */
+export function agentHubListRowWorktreeKey(row: AgentHubListRow): string | null {
   const worktree = row.terminal?.worktree ?? row.thread?.worktree
   return worktree ? getWorktreeHostIdentity(worktree) : null
 }

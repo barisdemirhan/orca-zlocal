@@ -6,7 +6,7 @@ import { isEditableTarget } from '@/lib/text-input/focus/editable-target'
 import { AgentHubListPane } from './AgentHubListPane'
 import {
   AgentHubListColumn,
-  agentHubListRowHost,
+  agentHubListRowWorktreeKey,
   type AgentHubListShow,
   type AgentHubShownSection
 } from './AgentHubListColumn'
@@ -353,7 +353,7 @@ export function AgentHubListPanel({
           onShow={setShow}
           host={hostFilter}
           hostLabelOf={(row) => {
-            const id = agentHubListRowHost(row)
+            const id = agentHubListRowWorktreeKey(row)
             return hostFilter.options.length >= 2 && id ? (hostLabels?.get(id) ?? null) : null
           }}
           filtersOn={filtersOn}
