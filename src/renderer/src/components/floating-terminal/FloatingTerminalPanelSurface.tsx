@@ -197,6 +197,7 @@ export function renderFloatingTerminalPanelSurface(
                   aria-hidden
                 />
                 <FloatingTerminalWindowControls
+                  open={open}
                   maximized={maximized}
                   onToggleMaximized={toggleMaximized}
                   onMinimize={() => onOpenChange(false)}

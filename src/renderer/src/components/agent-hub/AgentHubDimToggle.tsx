@@ -152,6 +152,8 @@ export function AgentHubDimBackdrop({ hidden }: { hidden: boolean }): React.JSX.
         if (mode === 'untilClick') {
           setFloatingWindowsSpotlit(false)
         } else if (mode === 'minimizeOnClick') {
+          // Why lift too: nothing left to send away must not leave a dim that eats every click.
+          setFloatingWindowsSpotlit(false)
           requestAgentHubMirrorsDock()
           // The floating workspace has no tray; it hides the way its status bar button hides it.
           if (document.querySelector('[data-floating-terminal-panel][aria-hidden="false"]')) {
