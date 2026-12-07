@@ -70,7 +70,16 @@ function BubbleBody({
   const { bot, subject } = lead.bot
   switch (subject.type) {
     case 'item':
-      return <AgentHubBotAskBody bot={bot} subject={subject} onLater={later} onSettled={settle} />
+      return (
+        <AgentHubBotAskBody
+          // Why keyed: a reused body would keep the previous item's ask (see AgentHubBotAskBlock).
+          key={subject.item.uid}
+          bot={bot}
+          subject={subject}
+          onLater={later}
+          onSettled={settle}
+        />
+      )
     case 'signin':
       return <AgentHubBotSignInBody bot={bot} subject={subject} onLater={later} />
     case 'access':
