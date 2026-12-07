@@ -77,7 +77,8 @@ export function getProjectHeaderDragFlags(
 ): {
   isDraggableRepoHeader: boolean
   isDraggingThis: boolean
-  isProjectGroupDropTarget: boolean
+  /** The highlight of a group header a dragged project would join, else false. */
+  projectGroupDropTargetClass: string | false
 } {
   const { draggingRepoId, dropProjectGroupId } = headerDrag.repoDrag.state
   const siblingCount =
@@ -95,7 +96,9 @@ export function getProjectHeaderDragFlags(
         (headerDrag.canReorderRepoHeaders && siblingCount > 1))
     ),
     isDraggingThis: draggingRepoId !== null && draggingRepoId === header.projectId,
-    isProjectGroupDropTarget:
-      header.projectGroupId !== undefined && dropProjectGroupId === header.projectGroupId
+    projectGroupDropTargetClass:
+      header.projectGroupId !== undefined &&
+      dropProjectGroupId === header.projectGroupId &&
+      'rounded-md bg-worktree-sidebar-accent ring-1 ring-worktree-sidebar-ring/40'
   }
 }
