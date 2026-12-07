@@ -11,6 +11,9 @@
     },
     "settings": {
       "inboxDefault": "Varsayılan gelen kutusu"
+    },
+    "mirror": {
+      "newChat": "Yeni sohbet"
     }
   },
   "agentLaunch": {

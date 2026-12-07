@@ -21,8 +21,11 @@ import { BotAgentAvatar } from '../bots/BotAgentAvatar'
 import { useConfirmNewHomeChat } from '../bots/bot-home-chat-confirm'
 import { botAgentLabel } from '../bots/bot-presentation'
 import { useSharedBotOwnerAgents } from '../bots/sharing/use-shared-bot-menu-reads'
-import { newWorkspaceHomeChat, resolveWorkspaceAction } from '../bots/workspace-agent-target'
-import { startBotSession } from '@/lib/bot-catalog'
+import {
+  newWorkspaceHomeChat,
+  resolveWorkspaceAction,
+  startWorkspaceAgentSession
+} from '../bots/workspace-agent-target'
 
 export function AgentHubMirrorNewBotChat({
   bot,
@@ -54,8 +57,12 @@ export function AgentHubMirrorNewBotChat({
       onStartChat(bot, () => newWorkspaceHomeChat(resolved.agent, resolved.workspaceId))
     }
   }
-  const sideChat = (agent: BotAgent): void =>
-    onStartChat(bot, () => startBotSession(bot, { agent }))
+  const sideChat = (agent: BotAgent): void => {
+    const resolved = resolveWorkspaceAction(bot, workspaceId)
+    onStartChat(bot, () =>
+      startWorkspaceAgentSession(resolved.agent, { agent }, resolved.workspaceId)
+    )
+  }
   return (
     <DropdownMenu modal={false} open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger asChild>
