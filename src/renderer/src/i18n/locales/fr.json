@@ -32149,6 +32149,11 @@
     "unavailable": "Attendez que la conversation soit prête avant d’envoyer les messages en attente.",
     "working": "Attendez que l’agent ait terminé avant d’envoyer les messages en attente."
   },
+  "workspaceCleanup": {
+    "removal": {
+      "replacementCheckoutKept": "Ce dossier a été conservé car un nouveau checkout l’utilise désormais"
+    }
+  },
   "agentHub": {
     "bots": {
       "ask": {

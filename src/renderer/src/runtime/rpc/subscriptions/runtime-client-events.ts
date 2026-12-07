@@ -104,7 +104,11 @@ function handleRuntimeClientEventResponse(
     ) {
       emitProviderAccountOrderChanged(toRuntimeExecutionHostId(environmentId))
     }
-    if (Array.isArray(message.keys) && message.keys.includes('automaticAccountSwitching')) {
+    if (
+      Array.isArray(message.keys) &&
+      (message.keys.includes('automaticAccountSwitching') ||
+        message.keys.includes('pausedAccounts'))
+    ) {
       automaticAccountSwitchChanged.emit(toRuntimeExecutionHostId(environmentId))
     }
     return

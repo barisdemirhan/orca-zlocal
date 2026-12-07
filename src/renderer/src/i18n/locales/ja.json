@@ -31229,6 +31229,11 @@
     "unavailable": "会話の準備ができてから、キュー内のメッセージを送信してください。",
     "working": "Agent の処理が終わってから、キュー内のメッセージを送信してください。"
   },
+  "workspaceCleanup": {
+    "removal": {
+      "replacementCheckoutKept": "新しいチェックアウトがこのフォルダーを使用しているため、フォルダーを残しました"
+    }
+  },
   "agentHub": {
     "bots": {
       "ask": {

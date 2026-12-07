@@ -90,6 +90,7 @@ export const NativeChatSurfaceMount = memo(function NativeChatSurfaceMount({
           <NativeChatPaneLifetime
             conversationKey={viewTab.conversation}
             isVisible={effectsConnected}
+            shown={visible}
           >
             <NativeChatHostOutageOwner target={target}>
               <NativeChatComposerEditorOwner>
