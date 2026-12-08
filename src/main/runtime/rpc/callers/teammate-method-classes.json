@@ -1313,7 +1313,13 @@
     "agentSession.subscribeVoice",
     "diagnostics.botAlerts",
     "orchestration.gateResolveByUser",
-    "terminal.suspension"
+    "terminal.suspension",
+    "agentSettings.get",
+    "agentSettings.list",
+    "agentSettings.log",
+    "agentSettings.revokeAllowance",
+    "agentSettings.set",
+    "agentSettings.undo"
   ],
   "hostWindow": {
     "refused": ["terminal.reveal"],
