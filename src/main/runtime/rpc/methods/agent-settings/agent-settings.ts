@@ -19,6 +19,7 @@ import { isTuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent
 import {
   AgentSettingsGet,
   AgentSettingsList,
+  AgentSettingsRevokeAllowance,
   AgentSettingsSet,
   AgentSettingsUndo
 } from '../../../../../shared/rpc-contract/agent-settings-params'
@@ -27,7 +28,10 @@ import { askForApproval, applyChange, type PlannedChange } from './agent-setting
 import {
   findAgentSettingsChange,
   listAgentSettingsChanges,
-  markAgentSettingsUndone
+  listBotGroupAllowances,
+  loadAgentSettingsLog,
+  markAgentSettingsUndone,
+  revokeBotGroupAllowance
 } from './agent-settings-log'
 import {
   levelFor,
@@ -103,6 +107,8 @@ async function setSettings(
   context: RpcContext
 ): Promise<AgentSettingsSetResult> {
   const caller = resolveSettingsCaller(context)
+  // Saved grants must be in before the first level check, or a restart would ask again.
+  await loadAgentSettingsLog()
   const refuseAll = (reason: string): AgentSettingsSetResult => ({
     results: params.changes.map(({ key }) => ({ key, status: 'refused', reason }))
   })
@@ -215,7 +221,28 @@ export const AGENT_SETTINGS_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: null,
-    handler: (): AgentSettingsLogResult => ({ changes: listAgentSettingsChanges() })
+    handler: async (_params, context): Promise<AgentSettingsLogResult> => {
+      // Grants of unknown bots are hidden, not deleted, so a bot list that is still loading cannot erase them.
+      const names = new Map(context.runtime.bots.list().map((bot) => [bot.id, bot.name]))
+      const allowances = (await listBotGroupAllowances()).flatMap(({ botId, ...rest }) => {
+        const botName = names.get(botId)
+        return botName === undefined ? [] : [{ botId, botName, ...rest }]
+      })
+      return { changes: await listAgentSettingsChanges(), allowances }
+    }
+  }),
+  defineMethod({
+    name: 'agentSettings.revokeAllowance',
+    permission: 'settings-write',
+    share: 'not-shared',
+    params: AgentSettingsRevokeAllowance,
+    handler: async (params, context) => {
+      if (resolveSettingsCaller(context).kind !== 'person') {
+        throw new InvalidArgumentError('Only you can remove an allowance, from Orca Settings.')
+      }
+      await revokeBotGroupAllowance(params.botId, params.group)
+      return { revoked: true }
+    }
   }),
   defineMethod({
     name: 'agentSettings.undo',
@@ -226,7 +253,7 @@ export const AGENT_SETTINGS_METHODS = [
       if (resolveSettingsCaller(context).kind !== 'person') {
         throw new InvalidArgumentError('Only you can undo a change, from Orca Settings.')
       }
-      const change = findAgentSettingsChange(params.id)
+      const change = await findAgentSettingsChange(params.id)
       const entry = change && settingEntryOrRefusal(change.key)
       if (!change || !entry || !('entry' in entry)) {
         throw new InvalidArgumentError('That change is no longer in the list.')
@@ -249,7 +276,7 @@ export const AGENT_SETTINGS_METHODS = [
         ? (context.runtime.bots.list().find((item) => item.id === change.targetBotId) ?? null)
         : null
       await writeSettingValue(context, entry.entry, before, bot)
-      markAgentSettingsUndone(change.id)
+      await markAgentSettingsUndone(change.id)
       return { undone: true, key: change.key }
     }
   })

@@ -1,6 +1,6 @@
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
-import { useAgentSettingsLog } from './use-agent-settings-log'
+import type { AgentSettingsLogState } from './use-agent-settings-log'
 import type { AgentSettingsChangeEntry } from '../../../../../shared/agent-settings-access/agent-settings-access'
 
 function formatValue(value: unknown): string {
@@ -53,9 +53,12 @@ function ChangeRow({
   )
 }
 
-export function AgentAccessLog(): React.JSX.Element {
+export function AgentAccessLog({
+  log: { changes, failed, loaded, undo }
+}: {
+  log: AgentSettingsLogState
+}): React.JSX.Element {
   const t = useTranslate()
-  const { changes, failed, loaded, undo } = useAgentSettingsLog()
   if (failed && changes.length === 0) {
     return (
       <p className="py-3 text-xs text-muted-foreground">
@@ -66,7 +69,7 @@ export function AgentAccessLog(): React.JSX.Element {
   if (loaded && changes.length === 0) {
     return (
       <p className="py-3 text-xs text-muted-foreground">
-        {t('agentAccess.log.empty', 'Nothing has changed since Orca started.')}
+        {t('agentAccess.log.empty', 'Nothing has changed yet.')}
       </p>
     )
   }

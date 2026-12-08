@@ -11,7 +11,7 @@ import type {
 import { AgentHubError } from '../../../agent-hub/agent-hub-error'
 import type { RpcContext } from '../../core'
 import { resolveAgentHubPanes } from '../agent-hub-caller'
-import { allowBotGroupUntilRestart, recordAgentSettingsChange } from './agent-settings-log'
+import { allowBotGroup, recordAgentSettingsChange } from './agent-settings-log'
 import { levelFor, type SettingsCaller } from './agent-settings-policy'
 import { writeSettingValue } from './agent-settings-store'
 
@@ -111,7 +111,7 @@ async function settle(
   if (answer.answer === ALWAYS && caller.kind === 'bot') {
     for (const group of new Set(changes.map(({ entry }) => entry.group))) {
       if (levelFor(context.runtime, caller, group) === 'ask') {
-        allowBotGroupUntilRestart(caller.bot.id, group)
+        allowBotGroup(caller.bot.id, group)
       }
     }
   }

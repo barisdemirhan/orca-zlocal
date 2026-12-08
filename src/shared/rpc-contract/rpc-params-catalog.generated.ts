@@ -170,6 +170,7 @@ import { AgentLaunchSettingsMutation } from './agent-launch/agent-launch-setting
 import {
   AgentSettingsGet,
   AgentSettingsList,
+  AgentSettingsRevokeAllowance,
   AgentSettingsSet,
   AgentSettingsUndo
 } from './agent-settings-params'
@@ -1434,6 +1435,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'agentSettings.get': AgentSettingsGet,
   'agentSettings.list': AgentSettingsList,
   'agentSettings.log': null,
+  'agentSettings.revokeAllowance': AgentSettingsRevokeAllowance,
   'agentSettings.set': AgentSettingsSet,
   'agentSettings.undo': AgentSettingsUndo,
   'agentTeams.prepareLaunch': AgentTeamsPrepareLaunch,

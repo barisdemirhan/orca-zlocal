@@ -133,7 +133,7 @@ export type AgentSettingEntry = {
   label: string
 }
 
-/** One CLI change, kept in memory for the Settings pane's "Recent changes" list and its undo. */
+/** One CLI change, saved for the Settings pane's "Recent changes" list and its undo. */
 export type AgentSettingsChangeEntry = {
   id: string
   at: number
@@ -149,4 +149,15 @@ export type AgentSettingsChangeEntry = {
   undone?: boolean
 }
 
-export type AgentSettingsLogResult = { changes: AgentSettingsChangeEntry[] }
+/** A bot's saved "Approve and always allow" for one group; the user removes it in Settings. */
+export type AgentSettingsAllowanceEntry = {
+  botId: string
+  botName: string
+  group: AgentSettingsGroupId
+  at: number
+}
+
+export type AgentSettingsLogResult = {
+  changes: AgentSettingsChangeEntry[]
+  allowances: AgentSettingsAllowanceEntry[]
+}

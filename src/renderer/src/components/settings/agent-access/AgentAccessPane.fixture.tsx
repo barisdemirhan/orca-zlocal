@@ -43,6 +43,7 @@ export const overview = defineFixture({
     stubBots([{ ...fixtureCos, name: 'Hoshi Pars' }], undefined, {
       results: {
         'agentSettings.log': {
+          allowances: [{ botId: 'x', botName: 'Hoshi Pars', group: 'notify', at: NOW - 3_600_000 }],
           changes: [
             {
               id: 'a',

@@ -1,4 +1,5 @@
 import * as z from 'zod'
+import { AGENT_SETTINGS_GROUPS } from '../agent-settings-access/agent-settings-access'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
 
 const identity = () => z.string().trim().min(1).max(512)
@@ -36,4 +37,11 @@ export const AgentSettingsSet = lazyZodSchema(() =>
 
 export const AgentSettingsUndo = lazyZodSchema(() =>
   z.object({ id: z.string().trim().min(1).max(128) })
+)
+
+export const AgentSettingsRevokeAllowance = lazyZodSchema(() =>
+  z.object({
+    botId: z.string().trim().min(1).max(512),
+    group: z.enum(AGENT_SETTINGS_GROUPS)
+  })
 )

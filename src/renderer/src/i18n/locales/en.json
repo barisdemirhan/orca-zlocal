@@ -35053,6 +35053,12 @@
       "title": "What agents and bots may change",
       "description": "Through the orca settings and orca bot set commands. Free applies at once, Ask me sends you an approval card first, Off refuses."
     },
+    "allowances": {
+      "title": "Always allowed",
+      "hint": "Groups you chose \"Approve and always allow\" for on a bot's approval card. Remove one and that bot asks again.",
+      "remove": "Remove",
+      "removeFailed": "Could not remove that allowance."
+    },
     "log": {
       "title": "Recent changes",
       "undoFailed": "Could not undo that change.",
@@ -35062,7 +35068,7 @@
       "undone": "Undone",
       "undo": "Undo",
       "unavailable": "Recent changes are unavailable right now.",
-      "empty": "Nothing has changed since Orca started."
+      "empty": "Nothing has changed yet."
     },
     "column": {
       "agents": "Agents",

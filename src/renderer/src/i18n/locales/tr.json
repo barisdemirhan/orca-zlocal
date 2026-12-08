@@ -31910,6 +31910,12 @@
       "title": "Ajanlar ve botlar neyi değiştirebilir",
       "description": "orca settings ve orca bot set komutlarıyla. Serbest hemen uygulanır, Bana sor önce size bir onay kartı gönderir, Kapalı reddeder."
     },
+    "allowances": {
+      "title": "Hep izin verilenler",
+      "hint": "Bir botun onay kartında \"Onayla ve hep izin ver\" dediğiniz gruplar. Kaldırınca o bot yeniden sorar.",
+      "remove": "Kaldır",
+      "removeFailed": "İzin kaldırılamadı."
+    },
     "log": {
       "title": "Son değişiklikler",
       "undoFailed": "Değişiklik geri alınamadı.",
@@ -31919,7 +31925,7 @@
       "undone": "Geri alındı",
       "undo": "Geri al",
       "unavailable": "Son değişiklikler şu an alınamıyor.",
-      "empty": "Orca başladığından beri hiçbir şey değişmedi."
+      "empty": "Henüz hiçbir şey değişmedi."
     },
     "column": {
       "agents": "Ajanlar",
