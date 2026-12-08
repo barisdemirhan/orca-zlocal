@@ -101,7 +101,10 @@ export function createBotTurnContext(
     launched: (sessionId, botId, folder, files, delivered, orcaRules, context) => {
       record.started(botId, files.memory)
       const memoryRecord = record.version(botId)
-      const skillProjects = linkedProjectsKey(linkedSkills.launchScanned(sessionId))
+      const skillProjects = linkedProjectsKey(
+        linkedSkills.launchScanned(sessionId),
+        linkedSkills.launchDisabledSkills?.(sessionId)
+      )
       const launch = { botId, folder, files, delivered, memoryRecord, skillProjects, orcaRules }
       given.set(sessionId, launchedBotTurnGiven({ ...launch, context }, given.get(sessionId)))
       // What memory/ held at launch is what the agent can have read; a turn before this lands takes it.
