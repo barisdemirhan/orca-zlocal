@@ -49,6 +49,9 @@ type OrbBotBubbleState = {
   persisted: Persisted
   /** Bubbles and asks the owner put off or closed; they stay gone until the app restarts. */
   dismissed: readonly string[]
+  askRequest: { key: string; seq: number } | null
+  requestAsk: (key: string) => void
+  clearAskRequest: () => void
   dismiss: (key: string) => void
   markSuggestionShown: (suggestionId: string, now: number) => void
   markBriefDone: (now: number) => void
@@ -57,6 +60,9 @@ type OrbBotBubbleState = {
 export const useAgentHubOrbBotBubbleStore = create<OrbBotBubbleState>((set, get) => ({
   persisted: read(),
   dismissed: [],
+  askRequest: null,
+  requestAsk: (key) => set({ askRequest: { key, seq: (get().askRequest?.seq ?? 0) + 1 } }),
+  clearAskRequest: () => set({ askRequest: null }),
   dismiss: (key) => {
     const { dismissed } = get()
     if (!dismissed.includes(key)) {

@@ -15,6 +15,7 @@ import { getRuntimeTargetHostId } from '@/runtime/rpc/targets/runtime-client-tar
 import { useWorkspaceAgent } from '../../bots/bot-workspace'
 import { useNativeChatTabOwnerWorktreeId } from '../pane/ownership/use-native-chat-tab-owner'
 import { openBotItemInHome } from '../../bots/items/bot-item-open'
+import { flashFocusedPaneRim } from '../../terminal-pane/input/focus/focused-pane-rim-flash'
 import { NativeChatPresentationContext } from '../native-chat-presentation-context'
 import type { Bot } from '../../../../../shared/bot-types'
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
@@ -117,12 +118,14 @@ export function NativeChatBotAskCard({
     const target = frame.current?.querySelector<HTMLElement>(
       '[data-agent-hub-bot-ask-view="open"] button:not([disabled]), [data-agent-hub-bot-ask-view="open"] input'
     )
-    frame.current?.scrollIntoView({ block: 'nearest' })
-    if (!target) {
-      return
+    if (frame.current) {
+      frame.current.scrollIntoView({ block: 'nearest' })
+      flashFocusedPaneRim(frame.current)
     }
-    target.focus({ preventScroll: true })
-    tookFocus.current = true
+    if (target) {
+      target.focus({ preventScroll: true })
+      tookFocus.current = true
+    }
     focusTaken()
   }, [takeFocus, phase, focusTaken])
   useEffect(() => {
@@ -142,7 +145,7 @@ export function NativeChatBotAskCard({
   return (
     <div
       ref={frame}
-      className="px-3 pb-2 sm:px-4"
+      className="relative px-3 pb-2 sm:px-4"
       onKeyDown={(event) => {
         if (event.key === 'Escape' && !event.defaultPrevented) {
           event.stopPropagation()

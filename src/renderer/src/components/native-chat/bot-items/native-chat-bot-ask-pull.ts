@@ -38,6 +38,10 @@ export function usePulledBotAsks(bot: BotRef, sessionId: string): ReadonlyMap<st
   return useSyncExternalStore(subscribe, read, read)
 }
 
+export function botAskFocusWanted(bot: BotRef, sessionId: string): string | null {
+  return focusWanted.get(chatKey(bot, sessionId)) ?? null
+}
+
 /** The item whose card should take keyboard focus as soon as it shows, if any. */
 export function useBotAskFocusWanted(bot: BotRef | null, sessionId: string): string | null {
   const key = bot ? chatKey(bot, sessionId) : null
