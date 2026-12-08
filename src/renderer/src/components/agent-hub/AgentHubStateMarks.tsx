@@ -8,7 +8,10 @@ import type { AgentHubCounts, AgentHubIndicatorKind } from './agent-hub-lists'
 export function HubStateIndicator({ kind }: { kind: AgentHubIndicatorKind }): React.JSX.Element {
   if (kind === 'work') {
     return (
-      <AgentWorkingSpinner className="size-3 [animation:agent-spinner-rotate_86400s_steps(1036800,end)_infinite] motion-reduce:animate-none!" />
+      <AgentWorkingSpinner
+        size={12}
+        className="[animation:agent-spinner-rotate_86400s_steps(1036800,end)_infinite] motion-reduce:animate-none!"
+      />
     )
   }
   return (
@@ -73,7 +76,10 @@ export function HubCounts({ counts }: { counts: AgentHubCounts }): React.JSX.Ele
       ) : null}
       {counts.working > 0 ? (
         <span className="flex items-center gap-1">
-          <AgentWorkingSpinner className="size-2.5 border-[1.5px] [animation:agent-spinner-rotate_86400s_steps(1036800,end)_infinite] motion-reduce:animate-none!" />
+          <AgentWorkingSpinner
+            size={10}
+            className="[animation:agent-spinner-rotate_86400s_steps(1036800,end)_infinite] motion-reduce:animate-none!"
+          />
           {counts.working}
         </span>
       ) : null}

@@ -22,7 +22,10 @@ function CounterIndicator({
 }): React.JSX.Element {
   if (kind === 'work' && active) {
     return (
-      <AgentWorkingSpinner className="size-2.5 shrink-0 ![animation:agent-spinner-rotate_86400s_steps(1036800,end)_infinite]" />
+      <AgentWorkingSpinner
+        size={10}
+        className="![animation:agent-spinner-rotate_86400s_steps(1036800,end)_infinite]"
+      />
     )
   }
   return (
