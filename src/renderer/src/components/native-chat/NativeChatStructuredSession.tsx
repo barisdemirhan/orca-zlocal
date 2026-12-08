@@ -372,7 +372,11 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
                   focusComposer={focusComposer}
                   editAttachTo={{ terminalTabId: props.tabId, agent: activeAgent, transport }}
                 />
-                <NativeChatBotAskCards bot={chatBot} sessionId={props.sessionId} />
+                <NativeChatBotAskCards
+                  bot={chatBot}
+                  sessionId={props.sessionId}
+                  focusComposer={focusComposer}
+                />
                 <NativeChatStructuredDockFooter
                   pane={activeProps}
                   paneKey={paneKey}

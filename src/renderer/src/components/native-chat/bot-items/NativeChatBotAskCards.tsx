@@ -1,7 +1,7 @@
 // The asks of this bot chat that wait on the owner, as a card above the composer: answered in place,
 // in the main tab, a hub mirror or a pop-out, on the bot's own host. Later hides a card; the item note's
 // Answer in the transcript brings it back.
-import { useContext, useEffect, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/class-names'
 import { translate } from '@/i18n/i18n'
@@ -16,6 +16,11 @@ import { NativeChatPresentationContext } from '../native-chat-presentation-conte
 import type { Bot } from '../../../../../shared/bot-types'
 import type { BotItem } from '../../../../../shared/bots/bot-items'
 import { hideBotAskCard, pruneHiddenBotAsks, useHiddenBotAsk } from './native-chat-bot-ask-later'
+import {
+  clearBotAskFocusWanted,
+  useBotAskFocusWanted,
+  usePulledBotAsks
+} from './native-chat-bot-ask-pull'
 
 const NO_ITEMS: readonly BotItem[] = []
 const CARD_FILL =
@@ -37,17 +42,46 @@ function askedInChat(bot: Bot, item: BotItem, sessionId: string): boolean {
   )
 }
 
+/** An ask the transcript's Answer pulled in shows here even when its item lives in another chat. */
+function shownInChat(
+  bot: Bot,
+  item: BotItem,
+  sessionId: string,
+  pulled: ReadonlyMap<string, string>
+): boolean {
+  if (askedInChat(bot, item, sessionId)) {
+    return true
+  }
+  const askId = askIdOf(item)
+  return (
+    item.status === 'needs_you' &&
+    item.snoozedUntil === null &&
+    askId !== '' &&
+    pulled.get(item.uid) === askId
+  )
+}
+
 /** One item's ask as a chat card, from its listed row (the block reads the rest itself). */
 export function NativeChatBotAskCard({
   bot,
   item,
-  onAnswered
+  onAnswered,
+  takeFocus,
+  onFocusTaken,
+  returnFocus
 }: {
   bot: Bot
   item: BotItem
   /** Called a moment after the ask was answered. */
   onAnswered?: () => void
+  /** Moves keyboard focus into the card once its choices show. */
+  takeFocus?: boolean
+  onFocusTaken?: () => void
+  /** Puts focus back in the chat's composer when the card that took it is done. */
+  returnFocus?: () => void
 }): React.JSX.Element | null {
+  const frame = useRef<HTMLDivElement | null>(null)
+  const tookFocus = useRef(false)
   const hiddenAsk = useHiddenBotAsk(bot, item.uid)
   const ask = useAgentHubBotAskSteps(bot, item)
   // Lines still open after a "Send now" keep the card; only a fully answered ask lingers and goes.
@@ -55,7 +89,38 @@ export function NativeChatBotAskCard({
   const answered = progress === 'answered'
   // An ask gone before its events were read has nothing to show or linger on.
   const gone = progress === 'gone'
-  const finish = useLatestHandler(() => onAnswered?.())
+  const focusTaken = useLatestHandler(() => onFocusTaken?.())
+  const leaveCard = useLatestHandler(() => {
+    const active = document.activeElement
+    if (
+      tookFocus.current &&
+      (!active || active === document.body || frame.current?.contains(active))
+    ) {
+      returnFocus?.()
+    }
+    tookFocus.current = false
+    focusTaken()
+  })
+  const finish = useLatestHandler(() => {
+    leaveCard()
+    onAnswered?.()
+  })
+  const phase = ask.phase
+  useEffect(() => {
+    if (!takeFocus || phase !== 'open') {
+      return
+    }
+    const target = frame.current?.querySelector<HTMLElement>(
+      '[data-agent-hub-bot-ask-view="open"] button:not([disabled]), [data-agent-hub-bot-ask-view="open"] input'
+    )
+    frame.current?.scrollIntoView({ block: 'nearest' })
+    if (!target) {
+      return
+    }
+    target.focus({ preventScroll: true })
+    tookFocus.current = true
+    focusTaken()
+  }, [takeFocus, phase, focusTaken])
   useEffect(() => {
     if (gone) {
       finish()
@@ -71,7 +136,18 @@ export function NativeChatBotAskCard({
     return null
   }
   return (
-    <div className="px-3 pb-2 sm:px-4">
+    <div
+      ref={frame}
+      className="px-3 pb-2 sm:px-4"
+      onKeyDown={(event) => {
+        if (event.key === 'Escape' && !event.defaultPrevented) {
+          event.stopPropagation()
+          tookFocus.current = true
+          hideBotAskCard(bot, item.uid, askIdOf(item))
+          leaveCard()
+        }
+      }}
+    >
       <AgentHubBotAskView
         ask={ask}
         variant="card"
@@ -83,7 +159,10 @@ export function NativeChatBotAskCard({
               variant="link-muted"
               size="inlineInherit"
               className="text-xs"
-              onClick={() => hideBotAskCard(bot, item.uid, askIdOf(item))}
+              onClick={() => {
+                hideBotAskCard(bot, item.uid, askIdOf(item))
+                leaveCard()
+              }}
             >
               {translate('agentHub.bots.ask.later', 'Later')}
             </Button>
@@ -109,10 +188,12 @@ function BotAskCardsReader({
   bot,
   sessionId,
   settled,
-  onIdle
+  onIdle,
+  focusComposer
 }: {
   bot: Bot
   sessionId: string
+  focusComposer?: () => void
   /** No ask waits on the bot any more: once the cards are gone, stop reading. */
   settled: boolean
   onIdle: () => void
@@ -121,7 +202,9 @@ function BotAskCardsReader({
   const items = read?.items ?? NO_ITEMS
   // Until a read has landed the list may be a kept older one: it proves nothing is gone.
   const ready = landed && read !== null
-  const mine = items.filter((item) => askedInChat(bot, item, sessionId))
+  const pulled = usePulledBotAsks(bot, sessionId)
+  const focusWanted = useBotAskFocusWanted(bot, sessionId)
+  const mine = items.filter((item) => shownInChat(bot, item, sessionId, pulled))
   // An ask stays as a card from when it is first seen until its answer has shown.
   const [seen, setSeen] = useState<readonly SeenAsk[]>([])
   const fresh = mine.filter(
@@ -141,7 +224,7 @@ function BotAskCardsReader({
         listed.uid === item.uid &&
         listed.status === 'needs_you' &&
         askIdOf(listed) === askIdOf(item) &&
-        !askedInChat(bot, listed, sessionId)
+        !shownInChat(bot, listed, sessionId, pulled)
     )
   const cards = seen.filter((ask) => !ask.finished && !movedOn(ask))
   useEffect(() => {
@@ -162,6 +245,9 @@ function BotAskCardsReader({
           key={key}
           bot={bot}
           item={mine.find((each) => `${each.uid}:${askIdOf(each)}` === key) ?? item}
+          takeFocus={focusWanted === item.uid}
+          onFocusTaken={() => clearBotAskFocusWanted(bot, sessionId, item.uid)}
+          returnFocus={focusComposer}
           onAnswered={() =>
             setSeen((now) => now.map((ask) => (ask.key === key ? { ...ask, finished: true } : ask)))
           }
@@ -175,22 +261,27 @@ function BotAskCardsReader({
  *  stands aside where the Orb draws its own. */
 export function NativeChatBotAskCards({
   bot,
-  sessionId
+  sessionId,
+  focusComposer
 }: {
   bot: Bot | null
   sessionId: string
+  focusComposer?: () => void
 }): React.JSX.Element | null {
   const orb = useContext(NativeChatPresentationContext) === 'orb'
   const waiting = (useListedBotItemsNeedingOwner(bot) ?? 0) > 0
+  // An Answer from the transcript reads at once, before the bot's listing catches up.
+  const pulling = useBotAskFocusWanted(bot, sessionId) !== null
   const [reading, setReading] = useState(false)
-  if (waiting && !reading) {
+  if ((waiting || pulling) && !reading) {
     setReading(true)
   }
   return orb || !reading || !bot ? null : (
     <BotAskCardsReader
       bot={bot}
       sessionId={sessionId}
-      settled={!waiting}
+      focusComposer={focusComposer}
+      settled={!waiting && !pulling}
       onIdle={() => setReading(false)}
     />
   )

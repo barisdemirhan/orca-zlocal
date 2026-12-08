@@ -32636,7 +32636,12 @@
         "forBot": "For {{name}}",
         "itemUpdate": "Item update",
         "itemUpdateForBot": "Item update, for {{name}}",
-        "answer": "Answer"
+        "answer": "Answer",
+        "askState": {
+          "answered": "Answered",
+          "replaced": "Superseded",
+          "past": "Earlier question"
+        }
       },
       "chatFallback": "Chat",
       "comment": {
