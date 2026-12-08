@@ -11,9 +11,13 @@ import { AgentHubBotAskView } from '../../agent-hub/AgentHubBotAskView'
 import { agentHubBotAskProgress } from '../../agent-hub/agent-hub-bot-ask-progress'
 import { useAgentHubBotAskSteps } from '../../agent-hub/use-agent-hub-bot-ask-steps'
 import { useBotItems } from '../../bots/items/use-bot-items'
+import { getRuntimeTargetHostId } from '@/runtime/rpc/targets/runtime-client-target'
+import { useWorkspaceAgent } from '../../bots/bot-workspace'
+import { useNativeChatTabOwnerWorktreeId } from '../pane/ownership/use-native-chat-tab-owner'
 import { openBotItemInHome } from '../../bots/items/bot-item-open'
 import { NativeChatPresentationContext } from '../native-chat-presentation-context'
 import type { Bot } from '../../../../../shared/bot-types'
+import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import type { BotItem } from '../../../../../shared/bots/bot-items'
 import { hideBotAskCard, pruneHiddenBotAsks, useHiddenBotAsk } from './native-chat-bot-ask-later'
 import {
@@ -260,14 +264,19 @@ function BotAskCardsReader({
 /** Mounted in a bot's structured chat. Reads nothing until the bot has an ask waiting somewhere, and
  *  stands aside where the Orb draws its own. */
 export function NativeChatBotAskCards({
-  bot,
-  sessionId,
+  bot: chatBot,
+  pane: { tabId, sessionId, target },
   focusComposer
 }: {
+  /** The bot whose Chat or thread this is, when the chat is one of those. */
   bot: Bot | null
-  sessionId: string
+  pane: { tabId: string; sessionId: string; target: RuntimeClientTarget }
   focusComposer?: () => void
 }): React.JSX.Element | null {
+  // Any other chat in a bot's own home (a + new chat) is that bot's too.
+  const workspaceId = useNativeChatTabOwnerWorktreeId(tabId)
+  const home = useWorkspaceAgent(chatBot ? null : workspaceId, getRuntimeTargetHostId(target))
+  const bot = chatBot ?? (home?.isOwnWorkspace ? home.agent : null)
   const orb = useContext(NativeChatPresentationContext) === 'orb'
   const waiting = (useListedBotItemsNeedingOwner(bot) ?? 0) > 0
   // An Answer from the transcript reads at once, before the bot's listing catches up.
