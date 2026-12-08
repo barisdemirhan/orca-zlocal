@@ -6,7 +6,9 @@ import { botRefKey } from '@/lib/bot-hosts'
 import { useBotGroups } from '@/lib/bot-group-list'
 import { useBotHomeWorkspaces, useBots, useHasBot } from '@/lib/bot-catalog'
 import { BotGroupFaces } from '../bots/BotGroupFaces'
-import { getHostKeyedBotSidebarEntries } from '../bots/bot-sidebar-entry-keys'
+import { botSidebarEntryKey, getHostKeyedBotSidebarEntries } from '../bots/bot-sidebar-entry-keys'
+import { useBotPreviewFacts } from '../bots/BotCollapsedPreview'
+import { getFolderWorkspaceHostIdentity } from '../../../../shared/folder-workspaces/folder-workspace-worktree'
 import { useBotHomeWorkers, useBotSidebarArrangement } from '../bots/use-bot-sidebar-arrangement'
 import { openBotTemplates } from '../bots/templates/bot-templates-open'
 import { openBotGroup } from '@/lib/bot-group-catalog'
@@ -82,7 +84,26 @@ export function AgentHubBotsTab({ onClose }: { onClose: () => void }): React.JSX
     [saved]
   )
   const savedHomeWorkers = useBotHomeWorkers(savedHomes)
-  const entries = useBotSidebarArrangement(saved, savedHomeWorkers, NO_SLEEPING_FILTER)
+  const homeWorkersByHostIdentity = useMemo(
+    () =>
+      new Map(
+        saved.map((entry, index) => [
+          getFolderWorkspaceHostIdentity(entry.home),
+          savedHomeWorkers[index]!
+        ])
+      ),
+    [saved, savedHomeWorkers]
+  )
+  const savedRows = useMemo(
+    () => saved.flatMap((entry) => (entry.kind === 'bot' ? [entry] : [])),
+    [saved]
+  )
+  const savedFacts = useBotPreviewFacts(savedRows, homeWorkersByHostIdentity)
+  const sortSignals = useMemo(
+    () => new Map(savedFacts.map((fact) => [botSidebarEntryKey(fact.bot), fact.sortSignal])),
+    [savedFacts]
+  )
+  const entries = useBotSidebarArrangement(saved, savedHomeWorkers, NO_SLEEPING_FILTER, sortSignals)
   const needsList = useAgentHubBotNeedsList()
   const { botsExpanded: expanded, botsQuery: query } = useAgentHubPanelListState()
   const [page, setPage] = useState<OpenPage | null>(() => {

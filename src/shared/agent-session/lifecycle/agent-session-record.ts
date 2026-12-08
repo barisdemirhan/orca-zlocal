@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- Why: the personal Orb session origin field (1 line) sits on top of upstream's file, already at the limit. */
 import { isOptionalUsageLimitContinueCancel } from './stopping/agent-session-usage-limit-continue'
 import type { AgentSessionDeathEvidence } from './leases/agent-session-death-evidence'
 import {
@@ -5,7 +6,10 @@ import {
   type AgentSessionRewindRecord
 } from './rewind/agent-session-rewind'
 import { isAgentSessionLaunchArgs } from './records/agent-session-launch-args'
-import { isAgentSessionConversationName } from '../conversation-naming/agent-session-conversation-name'
+import {
+  hasValidOptionalConversationNamingFields,
+  type AgentSessionProviderConversationTitle
+} from '../conversation-naming/agent-session-conversation-name'
 import {
   isPersistedAgentSessionHandoffStage,
   isPersistedAgentSessionRuntimeKind,
@@ -48,6 +52,7 @@ import {
   type AgentSessionProviderSwitchFields
 } from './provider-switch/agent-session-provider-switch'
 export { isAgentSessionOptions }
+export type { AgentSessionProviderConversationTitle }
 
 export const AGENT_SESSION_RECORD_SCHEMA_VERSION = 2 as const
 
@@ -153,6 +158,8 @@ export type AgentSessionRecord = AgentSessionProviderSwitchFields & {
    *  never replaces a user's name, and a window's pre-upgrade tab rename only fills a name Orca
    *  chose. */
   conversationNameSource?: 'user'
+  /** Last title reported for the active provider session so restarts ignore unchanged snapshots. */
+  providerConversationTitle?: AgentSessionProviderConversationTitle
   /** When the user's Sleep stopped this chat; the next admitted send clears it. */
   sleptAt?: number
   /** Latest turn edge for lists that must not open conversation history. */
@@ -328,9 +335,7 @@ export function isPersistedAgentSessionObservationRecord(
         isAgentSessionProviderContextBoundary(record.providerContextBoundary)) &&
       (record.conversationCommand === undefined ||
         isAgentSessionConversationCommandRecord(record.conversationCommand)) &&
-      (record.conversationName === undefined ||
-        isAgentSessionConversationName(record.conversationName)) &&
-      (record.conversationNameSource === undefined || record.conversationNameSource === 'user') &&
+      hasValidOptionalConversationNamingFields(record) &&
       (record.launchArgs === undefined || isAgentSessionLaunchArgs(record.launchArgs)) &&
       hasValidOptionalProviderSwitchFields(record) &&
       !Object.hasOwn(record, 'launchEnv') &&

@@ -10,7 +10,7 @@ import { useAppStore } from '@/store'
 import { closeAgentHubCanvas } from '../../agent-hub/agent-hub-canvas-store'
 import type { Bot } from '../../../../../shared/bot-types'
 import type { BotItem } from '../../../../../shared/bots/bot-items'
-import { botItemPanel } from './bot-item-number-panel'
+import { botItemPanel } from '../../../../../shared/bots/bot-item-number-panel'
 
 /** Where an ask is meant to open: a mirror window's Activity tab; the right sidebar's panel when unnamed.
  *  `ownerBotId` names the member whose item it is when a group's panel opens it. */
