@@ -29,6 +29,10 @@ export const DEFAULT_LAZY_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] = [
       ...e.PLUGIN_INSTALL_METHODS
     ]
   }),
+  group(
+    ['agentSettings.'],
+    async () => (await import('./agent-settings/agent-settings')).AGENT_SETTINGS_METHODS
+  ),
   group(['updater.'], async () => (await import('./updater/updater')).UPDATER_METHODS),
   group(['aiVault.'], async () => (await import('./history/ai-vault')).AI_VAULT_METHODS),
   group(['preflight.'], async () => (await import('./preflight/preflight')).PREFLIGHT_METHODS),

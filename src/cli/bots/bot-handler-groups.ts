@@ -7,6 +7,16 @@ export const BOT_HANDLER_GROUPS: HandlerGroup[] = [
     load: async () => (await import('./bot.js')).BOT_HANDLERS
   },
   {
+    name: 'bot-settings',
+    keys: ['bot show', 'bot set'],
+    load: async () => (await import('../settings/bot-settings.js')).BOT_SETTINGS_HANDLERS
+  },
+  {
+    name: 'settings',
+    keys: ['settings list', 'settings get', 'settings set', 'settings log'],
+    load: async () => (await import('../settings/settings.js')).SETTINGS_HANDLERS
+  },
+  {
     name: 'bot-create',
     keys: ['bot create'],
     load: async () => (await import('./bot-create.js')).BOT_CREATE_HANDLERS

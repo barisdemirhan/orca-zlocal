@@ -58,6 +58,7 @@ import {
   renderSshSettingsSection
 } from './settings-remote-security-section-renderers'
 import {
+  renderAgentAccessSettingsSection,
   renderAgentHubSettingsSection,
   renderAdvancedSettingsSection,
   renderDevSettingsSection,
@@ -243,6 +244,7 @@ export function renderSettingsPage(
                     {renderAdvancedSettingsSection(context, t)}
                     {renderDevSettingsSection(context, t)}
                     {renderAgentHubSettingsSection(context)}
+                    {renderAgentAccessSettingsSection(context)}
                     {renderExperimentalSettingsSection(context, t)}
                     {renderPluginsSettingsSection(context)}
                     {renderProjectSettingsSections(context, t)}
