@@ -54,6 +54,7 @@ const OP_LINK_BEHAVIOR: Record<BotItemsOp, BotItemsDispatchLinkBehavior> = {
   ownerComment: 'write',
   ownerStatus: 'write',
   ownerSnooze: 'write',
+  ownerChatTurn: 'write',
   markMailSent: 'write',
   // Writes that insert rows into item_links
   add: 'add',
