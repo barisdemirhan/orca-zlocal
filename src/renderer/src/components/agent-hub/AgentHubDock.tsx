@@ -186,7 +186,7 @@ export function AgentHubDock({
       style={placement}
       // Why z-[47]: hub controls stay above mirrors (44), floating workspace (45), and Peek (46).
       // Why the bar colour: the notch reads as part of the status bar or title bar it grows from.
-      className="group/dock fixed z-[47] touch-none select-none [-webkit-app-region:no-drag] [--hub-notch:var(--bg-titlebar,var(--card))]"
+      className="group/dock fixed z-[47] touch-none select-none [-webkit-app-region:no-drag] [--hub-notch:var(--shell-frame)]"
       onPointerEnter={() => {
         if (collapseTimerRef.current) {
           clearTimeout(collapseTimerRef.current)
