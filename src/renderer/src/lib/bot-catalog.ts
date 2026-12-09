@@ -53,7 +53,8 @@ export {
   openBotHome,
   openBotHomeTab,
   openBotHomeTabById,
-  openBotHomeWithOutcome
+  openBotHomeWithOutcome,
+  openBotWorkspace
 } from './bot-home-open'
 
 export { isHome, readBots, readHostBots, refreshBotHost, refreshBots, subscribeToBotChanges }
