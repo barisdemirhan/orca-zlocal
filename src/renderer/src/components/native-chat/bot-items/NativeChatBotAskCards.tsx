@@ -233,17 +233,7 @@ function BotAskCardsReader({
         askIdOf(listed) === askIdOf(item) &&
         !shownInChat(bot, listed, sessionId, pulled)
     )
-  // The bot asked again on the same item: the card reads the item live, so the older one would repeat it.
-  const superseded = ({ item }: SeenAsk): boolean =>
-    items.some(
-      (listed) =>
-        listed.uid === item.uid &&
-        listed.status === 'needs_you' &&
-        askIdOf(listed) !== '' &&
-        askIdOf(listed) !== askIdOf(item) &&
-        (ready || mine.includes(listed))
-    )
-  const cards = seen.filter((ask) => !ask.finished && !movedOn(ask) && !superseded(ask))
+  const cards = seen.filter((ask) => !ask.finished && !movedOn(ask))
   useEffect(() => {
     if (ready) {
       pruneHiddenBotAsks(bot, new Map(items.map((item) => [item.uid, askIdOf(item)])))
