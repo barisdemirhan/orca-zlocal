@@ -15,12 +15,10 @@ import { setAgentHubOrbRequestDestination, useAgentHubOrbPanel } from './agent-h
 export function AgentHubOrbRequestModal({
   pending,
   requestKey,
-  onDismiss,
   children
 }: {
   pending: boolean
   requestKey: string
-  onDismiss?: () => void
   children?: ReactNode
 }): React.JSX.Element {
   const [dismissed, setDismissed] = useState<string | null>(null)
@@ -34,10 +32,6 @@ export function AgentHubOrbRequestModal({
     return node
   })
   const open = pending && dismissed !== requestKey
-  const dismiss = (): void => {
-    setDismissed(requestKey)
-    onDismiss?.()
-  }
   useLayoutEffect(() => {
     if (!container.parentElement) {
       homeRef.current?.appendChild(container)
@@ -78,7 +72,7 @@ export function AgentHubOrbRequestModal({
         open={open}
         onOpenChange={(next) => {
           if (!next) {
-            dismiss()
+            setDismissed(requestKey)
           }
         }}
       >
@@ -101,7 +95,7 @@ export function AgentHubOrbRequestModal({
           onEscapeKeyDown={(event) => {
             event.preventDefault()
             event.stopPropagation()
-            dismiss()
+            setDismissed(requestKey)
           }}
           onInteractOutside={(event) => event.preventDefault()}
         >
@@ -110,7 +104,12 @@ export function AgentHubOrbRequestModal({
               <DialogTitle ref={titleRef} tabIndex={-1}>
                 {translate('agentHub.orb.requestTitle', 'Orb is waiting for you')}
               </DialogTitle>
-              <Button type="button" variant="ghost" size="xs" onClick={() => dismiss()}>
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                onClick={() => setDismissed(requestKey)}
+              >
                 {translate('agentHub.orb.answerLater', 'Answer later')}
               </Button>
             </div>

@@ -294,11 +294,10 @@ export function AgentHubOrbConversation({
           requestAction={
             showChat ? (
               <AgentHubOrbRequestModal
-                pending={hasRequest || askCard !== null}
-                requestKey={`${sessionId}:${nativeRequestPending ? (nativeRequestId ?? 'native') : (currentRequest?.request.requestId ?? botBubble.askEntry?.key ?? 'none')}`}
-                onDismiss={hasRequest ? undefined : botBubble.closeAsk}
+                pending={hasRequest}
+                requestKey={`${sessionId}:${nativeRequestPending ? (nativeRequestId ?? 'native') : (currentRequest?.request.requestId ?? 'none')}`}
               >
-                {requestCard ?? askCard}
+                {requestCard}
               </AgentHubOrbRequestModal>
             ) : undefined
           }
@@ -327,8 +326,8 @@ export function AgentHubOrbConversation({
           sphere={sphereProps}
           agentLabel={agentLabel}
           busy={busy}
-          request={requestCard ?? askCard}
-          requestVisible={hasRequest || askCard !== null}
+          request={requestCard}
+          requestVisible={hasRequest}
           memory={memoryCard}
           onShowChat={() => present('chat')}
           onNew={startNew}
