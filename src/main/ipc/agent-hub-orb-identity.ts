@@ -4,6 +4,7 @@ import type { BotController } from '../bots/bot-controller'
 import type { Store } from '../persistence/loading-store/store'
 import {
   agentHubOrbIdentityOptions,
+  ensureAgentHubOrbDirectory,
   getAgentHubOrbDirectory,
   refreshAgentHubOrbInstructions
 } from '../agent-hub/orb/agent-hub-orb-directory'
@@ -47,6 +48,11 @@ export function registerAgentHubOrbIdentityHandlers(
   store: Store,
   bots: Pick<BotController, 'memory'>
 ): void {
+  ipcMain.handle('app:getAgentHubOrbDirectory', () =>
+    findAgentHubOrbBot(store.getBots())
+      ? agentHubOrbIdentityDirectory(store.getBots())
+      : ensureAgentHubOrbDirectory(undefined, agentHubOrbIdentityOptions(store.getSettings()))
+  )
   ipcMain.handle('app:readAgentHubOrbIdentity', () => readIdentity(store))
   ipcMain.handle('app:writeAgentHubOrbSoul', async (_event, text: unknown) => {
     await writeAgentHubOrbSoul(

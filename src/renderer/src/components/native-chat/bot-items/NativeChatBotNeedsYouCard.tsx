@@ -1,6 +1,9 @@
+import { useContext } from 'react'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
-import type { BotRef } from '@/lib/bot-hosts'
+import { botRefKey, type BotRef } from '@/lib/bot-hosts'
+import { useAgentHubOrbBotBubbleStore } from '../../agent-hub/agent-hub-orb-bot-bubble-store'
+import { NativeChatPresentationContext } from '../native-chat-presentation-context'
 import { Button } from '@/components/ui/button'
 import { useBotForWorkspace } from '@/components/bots/bot-workspace'
 import { openBotItem } from '@/components/bots/items/bot-item-open'
@@ -9,7 +12,7 @@ import type { NativeChatBotAskedItem } from '../../../../../shared/native-chat/t
 import type { BotItemAskState } from '../../../../../shared/bots/bot-item-question-answers'
 import { useNativeChatVisualOwner } from '../media/visuals/native-chat-visual-owner'
 import { showBotAskCard } from './native-chat-bot-ask-later'
-import { pullBotAsk } from './native-chat-bot-ask-pull'
+import { botAskFocusWanted, clearBotAskFocusWanted, pullBotAsk } from './native-chat-bot-ask-pull'
 import { useBotItemAskState } from './use-bot-item-ask-state'
 
 function askTagName(state: BotItemAskState, t: Translate): string {
@@ -43,6 +46,9 @@ export function NativeChatBotNeedsYouCards({
   )
 }
 
+/** How long Answer waits for the chat's ask card to take focus before opening the item instead. */
+const ANSWER_CARD_WAIT_MS = 1500
+
 function NeedsYouCard({
   bot,
   item
@@ -51,6 +57,7 @@ function NeedsYouCard({
   item: NativeChatBotAskedItem
 }): React.JSX.Element {
   const t = useTranslate()
+  const inOrb = useContext(NativeChatPresentationContext) === 'orb'
   const sessionId = useNativeChatVisualOwner()?.sessionId
   const read = useBotItemAskState(bot, item.uid, item.questionId)
   // An older note names no ask to read; a named one gets no tag until its read says where it stands.
@@ -82,8 +89,19 @@ function NeedsYouCard({
           size="xs"
           className="shrink-0"
           onClick={() => {
+            if (inOrb) {
+              useAgentHubOrbBotBubbleStore.getState().requestAsk(`${botRefKey(bot)}:${item.uid}`)
+              return
+            }
             showBotAskCard(bot, item.uid)
             pullBotAsk(bot, sessionId, item.uid, askId)
+            // Why: Answer must never be silent; no card took focus, so open the item where it can be answered.
+            setTimeout(() => {
+              if (botAskFocusWanted(bot, sessionId) === item.uid) {
+                clearBotAskFocusWanted(bot, sessionId, item.uid)
+                openBotItem(bot, item.uid)
+              }
+            }, ANSWER_CARD_WAIT_MS)
           }}
         >
           {t('bots.items.chat.answer', 'Answer')}

@@ -81,6 +81,8 @@ export function useAgentHubOrbBotBubble({
   const dismissKey = useAgentHubOrbBotBubbleStore((s) => s.dismiss)
   const markSuggestionShown = useAgentHubOrbBotBubbleStore((s) => s.markSuggestionShown)
   const markBriefDone = useAgentHubOrbBotBubbleStore((s) => s.markBriefDone)
+  const askRequest = useAgentHubOrbBotBubbleStore((s) => s.askRequest)
+  const clearAskRequest = useAgentHubOrbBotBubbleStore((s) => s.clearAskRequest)
   const replyFresh = useReplyFresh(replyKey)
 
   const entries = useMemo(() => orbAskEntries(needs, otherBots), [needs, otherBots])
@@ -94,6 +96,13 @@ export function useAgentHubOrbBotBubble({
 
   const [askOpen, setAskOpen] = useState(false)
   const [askFocus, setAskFocus] = useState<string | null>(null)
+  useEffect(() => {
+    if (askRequest) {
+      setAskFocus(askRequest.key)
+      setAskOpen(true)
+      clearAskRequest()
+    }
+  }, [askRequest, clearAskRequest])
   const askEntry = askOpen ? (entries.find((e) => e.key === askFocus) ?? null) : null
   const asking = askEntry !== null
 
