@@ -32801,12 +32801,7 @@
         "forBot": "For {{name}}",
         "itemUpdate": "Item update",
         "itemUpdateForBot": "Item update, for {{name}}",
-        "answer": "Answer",
-        "askState": {
-          "answered": "Answered",
-          "replaced": "Superseded",
-          "past": "Earlier question"
-        }
+        "answer": "Answer"
       },
       "chatFallback": "Chat",
       "comment": {
