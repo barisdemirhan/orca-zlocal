@@ -1973,6 +1973,7 @@
           "wslFilesystemBoundaryDescription": "此项目的 Git 在 {{distro}} 中运行，并通过 WSL 文件系统桥访问 Windows 驱动器，其速度预计比存储在 {{distro}} 内部的副本慢约 20 倍",
           "moveToGroupOtherHost": "无法将项目移动到分组",
           "moveToGroupOtherHostDesc": "运行此项目的计算机上没有此分组，项目只能加入保存在其所在计算机上的分组",
+          "moveToGroupHostUnreachable": "Orca 无法在该项目所在的电脑上创建此分组。请在重新连接后重试。",
           "pendingRemovalRefused": "服务器保留了你在其离线期间移除的项目",
           "removeProjectHostUnreachable": "无法连接其服务器。现在从此桌面移除，Orca 会在服务器重新连接后将其从服务器移除",
           "removeProjectLocallyNow": "现在从此桌面移除",
@@ -7331,7 +7332,9 @@
           "hostVmSetupFailed": "配置失败",
           "hostVmSuspended": "已挂起",
           "hostVmWaking": "正在唤醒…",
-          "hostVmProvisioning": "正在预配…"
+          "hostVmProvisioning": "正在预配…",
+          "groupDeletePartial": "无法在所有电脑上删除该分组",
+          "groupDeletePartialDesc": "该分组仍保留在 Orca 无法连接的电脑上。请在重新连接后再次删除。"
         },
         "WorktreeMetaDialog": {
           "3db0a2a593": "取消",

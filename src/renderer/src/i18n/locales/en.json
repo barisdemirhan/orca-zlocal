@@ -3343,6 +3343,7 @@
           "moveProjectFailed": "Could not move project",
           "moveToGroupOtherHost": "Could not move project to group",
           "moveToGroupOtherHostDesc": "The computer this project runs on does not have this group. A project can only join groups saved on its own computer.",
+          "moveToGroupHostUnreachable": "Orca could not create this group on the project's computer. Try again after reconnecting.",
           "pendingRemovalRefused": "The server kept a project you removed while it was offline",
           "removeProjectHostUnreachable": "Its server can’t be reached. Remove it from this desktop now, and Orca removes it from the server when it reconnects.",
           "removeProjectLocallyNow": "Remove from this desktop now",
@@ -8990,7 +8991,10 @@
           "hostVmSetupFailed": "Setup failed",
           "hostVmSuspended": "Suspended",
           "hostVmWaking": "Waking…",
-          "hostVmProvisioning": "Provisioning…"
+          "hostVmProvisioning": "Provisioning…",
+          "groupDeletePartial": "Could not delete the group on every computer",
+          "groupDeletePartialDesc": "The group is still on a computer Orca could not reach. Delete it again after reconnecting.",
+          "groupRenameUndoFailed": "On {{hostName}} the name stayed {{name}}"
         },
         "WorktreeMetaDialog": {
           "3db0a2a593": "Cancel",

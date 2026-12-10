@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { PINNED_GROUP_KEY } from '../../../../../../shared/sidebar-list/sections/group-keys'
 import type { GroupHeaderRow } from '../../../../../../shared/sidebar-list/row-types'
+import { INITIAL_REPO_DRAG_STATE } from '../drag/project-header-drag-contract'
 import { renderWorktreeSectionHeaderRow } from './SectionHeader'
 import type { SectionHeaderRowContext } from './section-header-row-context'
 
@@ -18,6 +19,7 @@ function makeHeaderDrag(): SectionHeaderRowContext['headerDrag'] {
     rootProjectHeaderCountByOccurrenceKey: new Map(),
     rootProjectHeaderSectionEndByKey: new Map(),
     canReorderRepoHeaders: false,
+    canDropProjectsOnGroupHeaders: false,
     canReorderProjectGroupHeaders: false,
     rootProjectHeaderKeys: undefined,
     orderedHostIds: [],
@@ -26,7 +28,7 @@ function makeHeaderDrag(): SectionHeaderRowContext['headerDrag'] {
       onHandlePointerDown: vi.fn()
     },
     repoDrag: {
-      state: { draggingRepoId: null, dropIndex: null, dropIndicatorY: null },
+      state: INITIAL_REPO_DRAG_STATE,
       onHandlePointerDown: vi.fn()
     },
     projectGroupDrag: {
