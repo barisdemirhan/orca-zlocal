@@ -8,7 +8,6 @@ import type { ProviderProcessCloseOptions } from '../../../provider-process/prov
 import type { NativeCopyCoverage } from '../../agent-session-journal/context-epochs/journal-history-origin'
 import type { StructuredAgentSessionConversationCopyInput } from './structured-agent-session-conversation-copy-input'
 import type { CodexAccountUsageRead } from '../../../rate-limits/providers/codex/codex-rpc-rate-limit-mapper'
-import type { ClaudeAccountRecipe } from '../../../../shared/agent-session/lifecycle/accounts/agent-session-acquired-account'
 import type { StructuredAgentSessionDispatchInput } from './structured-agent-session-dispatch-input'
 import type { AiVaultConversationCopy } from '../../../../shared/ai-vault/resume/ai-vault-resume-preparation'
 import type { StructuredAgentSessionAdapterControls as AdapterControls } from './structured-agent-session-adapter-account'
@@ -24,7 +23,6 @@ import type {
   AgentJournalTurnItem
 } from '../../../../shared/agent-session/journal/agent-session-journal-types'
 import type { AgentJournalItemIdentity } from '../../../../shared/agent-session/journal/agent-session-journal-identity'
-import type { AgentSessionProviderHandleLink } from '../../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle'
 import type { AgentSessionAccountHome } from '../../../../shared/agent-session/lifecycle/accounts/agent-session-account-home'
 import type {
   AgentSessionExecutionLocation,
@@ -49,6 +47,7 @@ import type {
 } from '../startup/structured-agent-session-startup-attempt-contract'
 import type { AgentSessionCreatePhaseRecorder } from '../../../observability/agent-session-instrumentation'
 import type { AgentSessionStartFailure } from '../startup/structured-agent-session-start-failure'
+import type { StructuredAgentSessionPluginUiAdapter } from './structured-agent-session-plugin-ui-adapter'
 import type {
   StructuredAgentSessionProviderOpen,
   StructuredAgentSessionProviderOpenResult
@@ -59,23 +58,8 @@ import type {
   StructuredAgentSessionOptionProjection
 } from '../options/structured-agent-session-option-models'
 
-export type AgentSessionAcquisition = {
-  accountRecipe?: ClaudeAccountRecipe
-  process: AgentSessionProcessIdentity
-  /** Spawn-time handles only; protocol handles come from open. */
-  link?: AgentSessionProviderHandleLink
-  /** Exact host-local child identity, even when acquisitions reuse a durable fence. */
-  acquisitionGeneration: string
-  /** The account home this child launched under, when its launch follows the selection. */
-  accountHome?: AgentSessionAccountHome
-  /** The home a chat with no conversation yet moved to at this launch, which it keeps. */
-  movedAccountHome?: AgentSessionAccountHome
-  /** Which saved account this child launched on, when the home alone can't say (see
-   *  `launchAccountKey`). */
-  accountKey?: string
-  /** Billing/auth identity recorded on `launchedAccount.accountId` when distinct from `accountKey`. */
-  launchedAccountId?: string
-}
+import type { AgentSessionAcquisition } from './agent-session-acquisition'
+export type { AgentSessionAcquisition } from './agent-session-acquisition'
 
 /** The host creates the command’s running turn; the child translator ends it and writes its result. */
 export type StructuredAgentSessionCommandRun = {
@@ -362,6 +346,7 @@ export type StructuredAgentSessionAdapter = AdapterControls & {
   promptSuggestionInterestChanged?(sessionId: string, wanted: boolean): void
   /** Prepare an open provider session for chat deletion before closing it (e.g. interrupt/unsubscribe subtree). */
   prepareChatDelete?(sessionId: string, rootThreadIds?: readonly string[]): Promise<void>
+  pluginUi?: StructuredAgentSessionPluginUiAdapter
   /** True proves child exit; root/processless verdicts throw only after finalization (stopAgentSessionProviderRoot). */
   closeSession?(
     sessionId: string,

@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- Why: the chat-mod-surfaces spread is one line over upstream's 300; it stays a one-line hook into this file. */
 import { useQueuedMessageEditTransport } from '../../queue/editing/use-queued-message-edit-transport'
 import { useNativeChatViewGuardRef } from '../../pane/ownership/native-chat-view-memory'
 import type { StructuredAgentSessionViewArgs } from './structured-agent-session-view-contract'
@@ -27,6 +28,7 @@ import {
   pendingStructuredSessionPrompts,
   type StructuredPromptItem
 } from '../../../../../../shared/agent-session/view/structured-agent-session-message-projection'
+import { useAgentSessionPluginSurfaces } from './use-agent-session-plugin-surfaces'
 import { useStructuredAgentSessionTransportState } from './use-structured-agent-session-transport-state'
 import {
   stopStructuredAgentSessionBackgroundTask,
@@ -316,6 +318,7 @@ export function useStructuredAgentSession(args: StructuredAgentSessionViewArgs) 
     optionSnapshot: options.optionSnapshot,
     optionSurface: options.optionSurface,
     sessionCommands: transportEnabled ? (state.commands ?? undefined) : undefined,
+    ...useAgentSessionPluginSurfaces(target, sessionId, state, transportEnabled),
     ...commandMenu,
     setStructuredOption: options.setStructuredOption,
     /** Why the host's catalog probe says no chat can start here; the chat shows it as a notice. */

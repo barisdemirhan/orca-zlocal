@@ -1,3 +1,4 @@
+import type { AgentSessionPluginSurfacePublisher } from '../../../../shared/agent-session/plugin-surfaces/agent-session-plugin-surface-wire'
 import type { JournalItemEcho } from '../../agent-session-journal/projection/journal-item-echo'
 import { agentJournalItemKey } from '../../../../shared/agent-session/journal/agent-session-journal-item-key'
 import type {
@@ -13,7 +14,6 @@ import type {
 } from '../../../../shared/agent-session/agent-session-wire'
 import type { AgentSessionContextUsage } from '../../../../shared/agent-session/conversation-context/agent-session-context-usage'
 import type { StructuredAgentSessionPublishOptions } from './structured-agent-session-dispatch'
-export type { StructuredAgentSessionPublishOptions } from './structured-agent-session-dispatch'
 import type { SqlAgentSessionJournal } from '../../agent-session-journal/journal-sql-store'
 import type { JournalLifecycleIdentityMutationInput } from '../../agent-session-journal/writing/journal-lifecycle-mutation'
 import type { JournalTimelineItemResolution } from '../../agent-session-journal/writing/journal-timeline-resolution'
@@ -174,7 +174,7 @@ export type StructuredAgentSessionEventSink = StructuredAgentSessionTransitionSi
     bindReadingControl?(control: StructuredAgentSessionReadingControl): () => void
   }
 
-export type StructuredAgentSessionEventTarget = {
+export type StructuredAgentSessionEventTarget = AgentSessionPluginSurfacePublisher & {
   journal: SqlAgentSessionJournal
   fence: number
   publish: (activity?: AgentSessionTurnActivity | null) => void

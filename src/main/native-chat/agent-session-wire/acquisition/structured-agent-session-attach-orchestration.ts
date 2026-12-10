@@ -18,6 +18,7 @@ import type {
 } from '../../../../shared/agent-session/agent-session-wire'
 import type { AgentSessionAttachParams } from './structured-agent-session-attach'
 import { performAttach } from './structured-agent-session-attach-flow'
+import { structuredAgentSessionAttachEventTarget } from './structured-agent-session-attach-event-target'
 import { endStructuredAgentSessionReleasedChild } from './structured-agent-session-attach-failure'
 import { stampFailedCreateOwnerVerdict } from './structured-agent-session-failed-create-refusal'
 import {
@@ -260,23 +261,9 @@ async function runAttachUnderAbort(
             failureTextContext: structuredAgentSessionFailureWordsContext(priorRecord)
           })
         }
-        eventSink.bind({
-          journal: attached.journal,
-          fence,
-          publish: (activity) => context.subscribers.publish(sessionId, attached.journal, activity),
-          publishPromptSuggestion: (suggestion) =>
-            context.subscribers.promptSuggestions.publish(sessionId, suggestion),
-          publishContextUsage: (usage) =>
-            context.subscribers.contextUsage.publish(sessionId, usage),
-          liveTextReaders: () => context.subscribers.liveTextReaders(sessionId),
-          publishLiveText: (read) => {
-            if (context.sessions.get(sessionId)?.journal === attached.journal) {
-              context.subscribers.publishLiveText(sessionId, attached.journal, fence, read)
-            }
-          },
-          observeSettledTurns: (listener) =>
-            context.sessions.observeSettledTurns(sessionId, attached.journal, listener)
-        })
+        eventSink.bind(
+          structuredAgentSessionAttachEventTarget(context, sessionId, attached, fence, owner)
+        )
         const { journal } = attached
         const bound = { acquisitionGeneration, owner, fence, journal, current, eventSink }
         attempt.bound = { ...bound, ...launched }

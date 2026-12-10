@@ -1,3 +1,4 @@
+import type { AgentSessionPluginSurfaceUpdate } from '../../../../shared/agent-session/plugin-surfaces/agent-session-plugin-surface-wire'
 import type {
   AgentSessionPromptSuggestion,
   AgentSessionTurnActivity
@@ -11,6 +12,7 @@ export function structuredAgentSessionEphemeralPublications(
 ): {
   setActivity: (activity: AgentSessionTurnActivity | null) => void
   setPromptSuggestion: (suggestion: AgentSessionPromptSuggestion | null) => void
+  setPluginSurfaces: (update: AgentSessionPluginSurfaceUpdate) => void
   setContextUsage: (contextUsage: AgentSessionContextUsage | null) => void
 } {
   return {
@@ -33,6 +35,25 @@ export function structuredAgentSessionEphemeralPublications(
         bytes: Buffer.byteLength(JSON.stringify(contextUsage), 'utf8') + 64,
         publicationKey: 'context-usage',
         run: (bound) => bound.publishContextUsage?.(contextUsage)
+      })
+    },
+    setPluginSurfaces: (update) => {
+      queue.submit({
+        bytes: Buffer.byteLength(JSON.stringify(update), 'utf8') + 64,
+        // A key per toast: coalescing by one shared key would drop all but the newest.
+        // Each other update carries one field, so its key keeps that field's newest value only.
+        publicationKey: update.toast
+          ? `plugin-toast:${update.toast.id}`
+          : update.promptFill
+            ? `plugin-prompt-fill:${update.promptFill.id}`
+            : update.promptHint !== undefined
+              ? 'plugin-prompt-hint'
+              : update.pane !== undefined
+                ? 'plugin-pane'
+                : update.band !== undefined
+                  ? 'plugin-band'
+                  : 'plugin-statuses',
+        run: (bound) => bound.publishPluginSurfaces?.(update)
       })
     }
   }
