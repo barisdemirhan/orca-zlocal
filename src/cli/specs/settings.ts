@@ -39,7 +39,8 @@ export const SETTINGS_COMMAND_SPECS: CommandSpec[] = [
     ],
     examples: [
       'orca settings set agentHub.dockSize small',
-      'orca settings set chat.queueFollowUps true'
+      'orca settings set chat.queueFollowUps true',
+      'orca settings set bot.fastMode true --bot <name>'
     ]
   },
   {
@@ -54,29 +55,5 @@ export const SETTINGS_COMMAND_SPECS: CommandSpec[] = [
     usage: 'orca bot show [--bot <name>] [--json]',
     allowedFlags: [...GLOBAL_FLAGS, 'bot'],
     notes: ['Run from a bot’s chat it shows that bot.']
-  },
-  {
-    path: ['bot', 'set'],
-    summary: 'Change a bot’s model, effort, fast mode, name or paused state',
-    usage:
-      'orca bot set [--bot <name>] [--model <id>] [--effort <level>] [--fast|--no-fast] [--name <text>] [--pause|--resume] [--wait] [--json]',
-    allowedFlags: [
-      ...GLOBAL_FLAGS,
-      'bot',
-      'model',
-      'effort',
-      'fast',
-      'no-fast',
-      'name',
-      'pause',
-      'resume',
-      'wait'
-    ],
-    booleanFlags: ['fast', 'no-fast', 'pause', 'resume', 'wait'],
-    notes: [
-      'Run from a bot’s chat it changes that bot only; an agent names the bot with --bot.',
-      ...ACCESS_NOTES,
-      'A change that needs approval prints `pending`; --wait holds the command until the user answers.'
-    ]
   }
 ]

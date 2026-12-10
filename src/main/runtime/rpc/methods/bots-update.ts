@@ -49,7 +49,9 @@ function gateSelfFields(params: BotUpdateParams, context: RpcContext): void {
     throw new InvalidArgumentError('Changing a bot is turned off for agents. Change it in Orca.')
   }
   if (level === 'ask') {
-    throw new InvalidArgumentError('Use `orca bot set` to change a bot; it asks for approval.')
+    throw new InvalidArgumentError(
+      'Changing a bot needs approval: use `orca settings set bot.<key> <value>`; it asks the user.'
+    )
   }
 }
 
