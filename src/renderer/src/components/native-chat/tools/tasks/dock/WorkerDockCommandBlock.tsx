@@ -9,10 +9,12 @@ import { useTranslate } from '@/i18n/use-translate'
 export function WorkerDockCommandBlock({
   text,
   exact,
+  inSheet = false,
   onCopy
 }: {
   text: string
   exact: boolean
+  inSheet?: boolean
   onCopy: () => Promise<boolean>
 }): React.JSX.Element {
   const t = useTranslate()
@@ -83,24 +85,25 @@ export function WorkerDockCommandBlock({
   const label = copied
     ? t('components.native-chat.copyMessage.copied', 'Copied')
     : t('components.native-chat.workerDock.copyCommand', 'Copy command')
+  const commandText = (
+    <pre
+      ref={scroller}
+      // A tab stop while there is something to scroll, and for as long as it holds focus, so
+      // a resize that makes it fit never drops focus; the next Tab moves on as usual.
+      tabIndex={overflows || blockFocused ? 0 : undefined}
+      onFocus={() => setBlockFocused(true)}
+      onBlur={() => setBlockFocused(false)}
+      className={cn(
+        'max-h-[40vh] overflow-y-auto rounded-md bg-foreground/[0.035] p-2 text-left font-mono text-chat-code leading-[1.6] whitespace-pre-wrap text-foreground [overflow-wrap:anywhere] scrollbar-sleek focus-visible:outline-none focus-visible:ring-[1.5px] focus-visible:ring-ring focus-visible:ring-inset',
+        exact && 'pr-8'
+      )}
+    >
+      {text}
+    </pre>
+  )
   return (
     <div ref={root} className="relative min-w-0" data-worker-dock-command="">
-      <DialogDescription asChild>
-        <pre
-          ref={scroller}
-          // A tab stop while there is something to scroll, and for as long as it holds focus, so
-          // a resize that makes it fit never drops focus; the next Tab moves on as usual.
-          tabIndex={overflows || blockFocused ? 0 : undefined}
-          onFocus={() => setBlockFocused(true)}
-          onBlur={() => setBlockFocused(false)}
-          className={cn(
-            'max-h-[40vh] overflow-y-auto rounded-md bg-foreground/[0.035] p-2 text-left font-mono text-chat-code leading-[1.6] whitespace-pre-wrap text-foreground [overflow-wrap:anywhere] scrollbar-sleek focus-visible:outline-none focus-visible:ring-[1.5px] focus-visible:ring-ring focus-visible:ring-inset',
-            exact && 'pr-8'
-          )}
-        >
-          {text}
-        </pre>
-      </DialogDescription>
+      {inSheet ? commandText : <DialogDescription asChild>{commandText}</DialogDescription>}
       {exact ? (
         <button
           type="button"

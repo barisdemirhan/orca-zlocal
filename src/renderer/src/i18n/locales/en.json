@@ -24639,7 +24639,14 @@
         "elsewhereSpoken_one": "{{count}} worker running in other chats",
         "elsewhereSpoken_other": "{{count}} workers running in other chats",
         "otherChats": "Other chats",
-        "untitledChat": "Untitled chat"
+        "untitledChat": "Untitled chat",
+        "commandText": "Command",
+        "commandOutput": "Output",
+        "commandOutputOmitted_one": "… {{count}} earlier line",
+        "commandOutputOmitted_other": "… {{count}} earlier lines",
+        "commandOutputWhenDone": "The output shows here when the command finishes.",
+        "commandOutputNone": "No output is recorded in this chat.",
+        "commandOutputEarlier": "… earlier output"
       },
       "webhookSetup": {
         "heading": "Set up a webhook",
