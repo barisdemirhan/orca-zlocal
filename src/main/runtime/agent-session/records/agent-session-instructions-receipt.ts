@@ -10,13 +10,34 @@ import { agentSessionProviderHandleRoot } from '../../../../shared/agent-session
 /** Which provider context a record names: a /clear, a rewind or another provider conversation (a
  *  new handle root; a moved resume cursor is the same one) starts another. */
 export function agentSessionInstructionsContext(record: AgentSessionRecord): string {
+  return JSON.stringify([contextRoot(record), ...contextResets(record)])
+}
+
+type ContextFields = Pick<
+  AgentSessionRecord,
+  'providerHandleChain' | 'providerContextBoundary' | 'rewind'
+>
+
+function contextRoot(record: ContextFields): string | null {
   const head = agentSessionProviderHandleChainHead(record.providerHandleChain)
-  return JSON.stringify([
-    head ? agentSessionProviderHandleRoot(head.handle) : null,
+  return head ? agentSessionProviderHandleRoot(head.handle) : null
+}
+
+/** What drops what a provider conversation was told without starting another (a /clear, a rewind). */
+function contextResets(record: ContextFields): (string | null)[] {
+  return [
     record.providerContextBoundary?.operationId ?? null,
     record.rewind?.operationId ?? null,
     record.rewind?.phase ?? null
-  ])
+  ]
+}
+
+/** The same context in two parts: the conversation's root (null before it has one) and its resets. */
+export function agentSessionInstructionsContextParts(record: ContextFields): {
+  root: string | null
+  resets: string
+} {
+  return { root: contextRoot(record), resets: JSON.stringify(contextResets(record)) }
 }
 
 export type AgentSessionInstructionsReceipt = {

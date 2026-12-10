@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- Why: the personal standing-instructions context (4 lines) sits on top of upstream's file, already near the limit. */
 // A host's structured-session wiring for bots: preambles, own tools, the turn context, and look-around turns.
 import type { Bot } from '../../shared/bot-types'
 import { BoundedMap } from '../../shared/collections/bounded-map'
@@ -34,6 +35,7 @@ import {
 import { linkedSkillsSection, NO_LINKED_SKILLS } from '../native-chat/native-chat-skill-roots'
 import type { Repo } from '../../shared/repository/repo-types'
 import type { AgentSessionRecord } from '../../shared/agent-session/lifecycle/agent-session-record'
+import { agentSessionInstructionsContextParts } from '../runtime/agent-session/records/agent-session-instructions-receipt'
 import {
   getBotProjectDisabledSkills,
   mergeBotEffectiveSkillRepoIds,
@@ -211,7 +213,11 @@ export function botStructuredSessionWiring(deps: {
       const base = await botSessionInstructions(
         turnContext,
         bot ? [bot] : [],
-        { ...record, instructionsEachStart: eachStart },
+        {
+          ...record,
+          instructionsEachStart: eachStart,
+          context: agentSessionInstructionsContextParts(record)
+        },
         launchDirectory,
         linkedSkills
       )
