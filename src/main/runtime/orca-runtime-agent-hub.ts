@@ -8,6 +8,7 @@ import type { AgentHubOrbSessionManager } from '../agent-hub/orb/agent-hub-orb-s
 import { runtimeAgentHubOrbBotChats } from '../agent-hub/orb/agent-hub-orb-runtime-bot-chats'
 import { agentHubOrbSettingsFromBotEdit } from '../agent-hub/orb/agent-hub-orb-bot-settings'
 import type { Bot } from '../../shared/bot-types'
+import type { GlobalSettings } from '../../shared/settings/global-settings-types'
 import type { BotHostUpdates } from '../../shared/rpc-contract/bots-params'
 import type { OrchestrationDb } from './orchestration/db/orchestration-db'
 import { OrcaRuntimeWithTerminalWorkerRestartResume } from './construction/orca-runtime-terminal-worker-restart-resume'
@@ -171,6 +172,16 @@ export abstract class OrcaRuntimeWithAgentHub extends OrcaRuntimeWithTerminalWor
     if (Object.keys(settings).length) {
       this.store?.updateSettings?.(settings, { notifyListeners: true })
     }
+  }
+
+  /** The saved settings; null before the store is up. */
+  readGlobalSettings(): Record<string, unknown> | null {
+    return this.store?.getSettings?.() ?? null
+  }
+
+  /** A settings write made in main; every window hears it through `settings:changed`. */
+  writeGlobalSettings(updates: Partial<GlobalSettings>): void {
+    this.store?.updateSettings?.(updates, { notifyListeners: true })
   }
 
   getAgentHubCaller(handle: string): AgentHubCaller | null {

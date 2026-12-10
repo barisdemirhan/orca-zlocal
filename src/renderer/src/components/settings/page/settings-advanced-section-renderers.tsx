@@ -1,4 +1,5 @@
 import { lazy, Suspense } from 'react'
+import { AgentAccessPane } from '../agent-access/AgentAccessPane'
 import { AgentHubSettingsPane } from '../../agent-hub/AgentHubSettingsPane'
 import { AdvancedPane } from '../advanced/AdvancedPane'
 import { ExperimentalPane } from '../advanced/ExperimentalPane'
@@ -134,6 +135,30 @@ export function renderAgentHubSettingsSection(
     >
       {view.isSectionMounted('agentHub') ? (
         <AgentHubSettingsPane settings={model.settings} updateSettings={model.updateSettings} />
+      ) : null}
+    </SettingsSection>
+  )
+}
+
+export function renderAgentAccessSettingsSection(
+  context: SettingsRenderContext
+): React.JSX.Element | null {
+  const { model, navigation, view } = context
+  if (!model.showDesktopOnlySettings) {
+    return null
+  }
+  return (
+    <SettingsSection
+      id="agentAccess"
+      title={translate('agentAccess.settings.title', 'Agent access')}
+      description={translate(
+        'agentAccess.settings.description',
+        'Which settings agents and bots may change through the CLI.'
+      )}
+      searchEntries={navigation.getSectionSearchEntries('agentAccess')}
+    >
+      {view.isSectionMounted('agentAccess') ? (
+        <AgentAccessPane settings={model.settings} updateSettings={model.updateSettings} />
       ) : null}
     </SettingsSection>
   )

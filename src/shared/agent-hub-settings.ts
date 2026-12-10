@@ -3,6 +3,7 @@ import type { StructuredAgentId } from './agent-session/lifecycle/provider-handl
 import type { AgentHubOrbTint, AgentHubOrbTone } from './agent-hub-orb-identity'
 import type { AgentHubOrbMotion } from './agent-hub-orb-motion-setting'
 import type { AgentHubSurfaceSettings } from './agent-hub-surface-settings'
+import type { AgentSettingsAccess } from './agent-settings-access/agent-settings-access'
 
 /** Where the Agent Hub lives: a draggable dock on a window edge, or a status-bar item. */
 export type AgentHubPlacement = 'dock' | 'status-bar'
@@ -117,6 +118,8 @@ export type AgentHubSettings = AgentHubSurfaceSettings & {
   agentHubCanvas?: boolean
   /** Agent Hub: mirrors, the tray and the canvas come back as they were when Orca restarts. */
   agentHubRestoreOnLaunch?: boolean
+  /** What agents and bots may change through the CLI; written only from the desktop Settings pane. */
+  agentSettingsAccess?: AgentSettingsAccess
 }
 
 export const DEFAULT_AGENT_HUB_DOCK_POSITION: AgentHubDockPosition = { edge: 'bottom', offset: 0.5 }

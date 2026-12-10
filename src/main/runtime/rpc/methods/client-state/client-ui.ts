@@ -1,4 +1,5 @@
 import { normalizeJiraQuickFilterState } from '../../../../../shared/jira/jira-quick-filters'
+import { assertAgentSettingsUpdateAllowed } from '../agent-settings/agent-settings-policy'
 import { JiraQuickFilterStateParam } from '../../../../../shared/rpc-contract/jira/jira-quick-filter-params'
 import {
   normalizeJiraSavedFilterState,
@@ -48,6 +49,8 @@ function uiForCaller(
     ? { ...ui, hideWorkspacesFromOtherDevices: state.hideWorkspacesFromOtherDevices === true }
     : ui
 }
+
+const DESKTOP_ONLY_AGENT_SETTING = 'Change this from the Orca desktop app.'
 
 export const CLIENT_UI_METHODS = [
   defineMethod({
@@ -100,9 +103,13 @@ export const CLIENT_UI_METHODS = [
     permission: 'settings-write',
     share: 'not-shared',
     params: AgentLaunchSettingsMutation,
-    handler: async (params, { runtime }) => ({
-      settings: await runtime.mutateClientAgentLaunchSettings(params)
-    })
+    handler: async (params, { runtime, caller }) => {
+      // Default arguments, environment and permissions widen what every launched agent may do.
+      if (isAgentRpcCaller(caller)) {
+        throw new InvalidArgumentError(DESKTOP_ONLY_AGENT_SETTING)
+      }
+      return { settings: await runtime.mutateClientAgentLaunchSettings(params) }
+    }
   }),
   defineMethod({
     name: 'settings.get',
@@ -144,6 +151,17 @@ export const CLIENT_UI_METHODS = [
       // The URL names the server that receives ORCA_GITEA_TOKEN, so only a person may repoint it.
       if (params.giteaApiBaseUrl !== undefined && (plugin || isAgentRpcCaller(caller))) {
         throw new InvalidArgumentError('Change the Gitea server URL from Orca Settings.')
+      }
+      if (
+        isAgentRpcCaller(caller) &&
+        (params.agentDefaultArgs !== undefined ||
+          params.agentDefaultEnv !== undefined ||
+          params.nativeChatPermissionMode !== undefined)
+      ) {
+        throw new InvalidArgumentError(DESKTOP_ONLY_AGENT_SETTING)
+      }
+      if (isAgentRpcCaller(caller)) {
+        assertAgentSettingsUpdateAllowed(runtime, params)
       }
       if (params.botsEnabled !== undefined) {
         assertTeamAllowsBots()

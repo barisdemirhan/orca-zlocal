@@ -4,7 +4,9 @@ import { ownerOnly } from './bots-caller-gates'
 import { botShareScopedView } from '../../../bots/team-share/bot-share-scoped-view'
 import { dropUnreadBotRequests } from './orchestration/messaging/bot-request-outcome'
 import { releaseHeldBotMail } from '../../../bots/bot-paused-mail'
-import type { RpcContext } from '../core'
+import { InvalidArgumentError, type RpcContext } from '../core'
+import { isAgentRpcCaller } from '../callers/rpc-caller-identity'
+import { levelFor, resolveSettingsCaller } from './agent-settings/agent-settings-policy'
 import { relinkBotSkills } from '../../../bots/bot-skill-projects'
 import {
   getBotProjectDisabledSkills,
@@ -19,7 +21,44 @@ import { normalizeBotProjectUpdate } from '../../../../shared/bots/bot-project-c
 import { sameBotAgentSetup } from '../../../../shared/bots/bot-agent-setup'
 import type { Bot } from '../../../../shared/bot-types'
 
+const SELF_FIELDS = [
+  'name',
+  'agent',
+  'launch',
+  'avatar',
+  'avatarColor',
+  'avatarOutfit',
+  'paused'
+] as const
+
+/** An agent's CLI edits a bot's own fields only as far as the Settings access group `self` lets it. */
+function gateSelfFields(params: BotUpdateParams, context: RpcContext): void {
+  if (!isAgentRpcCaller(context.caller)) {
+    return
+  }
+  const touched = SELF_FIELDS.filter((field) => params.updates[field] !== undefined)
+  if (touched.length === 0) {
+    return
+  }
+  const caller = resolveSettingsCaller(context)
+  if (caller.kind === 'bot' && caller.bot.id !== params.botId) {
+    throw new InvalidArgumentError('A bot can change only itself.')
+  }
+  const level = caller.kind === 'other' ? 'off' : levelFor(context.runtime, caller, 'self')
+  if (level === 'off') {
+    throw new InvalidArgumentError('Changing a bot is turned off for agents. Change it in Orca.')
+  }
+  if (level === 'ask') {
+    throw new InvalidArgumentError('Use `orca bot set` to change a bot; it asks for approval.')
+  }
+}
+
 export async function updateBot(params: BotUpdateParams, context: RpcContext) {
+  gateSelfFields(params, context)
+  return applyBotUpdate(params, context)
+}
+
+export async function applyBotUpdate(params: BotUpdateParams, context: RpcContext) {
   if (params.updates.slackMirror !== undefined) {
     ownerOnly(context, 'Only the owner can change what posts to Slack')
   }

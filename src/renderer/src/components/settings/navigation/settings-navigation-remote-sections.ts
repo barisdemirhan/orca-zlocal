@@ -1,3 +1,4 @@
+import { getAgentAccessSearchEntry } from '@/components/settings/agent-access/agent-access-search'
 import { getAgentHubSearchEntry } from '@/components/agent-hub/agent-hub-search-entry'
 import { projectGroupHookOwner } from '../../../../../shared/workspace-setup/hooks/workspace-hook-owner'
 import { getRepositoryGitHooksSearchEntries } from '@/components/settings/repository/hooks/repository-git-hooks-search-entries'
@@ -30,6 +31,7 @@ import {
   Cable,
   FlaskConical,
   FolderGit2,
+  KeyRound,
   Lock,
   Server,
   ShieldCheck,
@@ -152,6 +154,21 @@ export function buildRemoteSettingsSections(
             ),
             icon: Bot,
             searchEntries: [getAgentHubSearchEntry()],
+            group: 'experimental'
+          }
+        ]
+      : []),
+    ...(showDesktopOnlySettings
+      ? [
+          {
+            id: 'agentAccess',
+            title: translate('agentAccess.settings.title', 'Agent access'),
+            description: translate(
+              'agentAccess.settings.description',
+              'Which settings agents and bots may change through the CLI.'
+            ),
+            icon: KeyRound,
+            searchEntries: [getAgentAccessSearchEntry()],
             group: 'experimental'
           }
         ]

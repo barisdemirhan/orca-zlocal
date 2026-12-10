@@ -1,3 +1,4 @@
+import { AGENT_SETTINGS_SESSION_METHOD_NAMES } from '../../../shared/agent-settings-access/agent-settings-results'
 import { randomUUID } from 'node:crypto'
 import { readInjectedAgentSessionId } from '../../../shared/agent-session/lifecycle/launch/agent-session-caller-env'
 import { readOrchestrationCompatibilityEvidence } from '../../../shared/orchestration/orchestration-compatibility-evidence'
@@ -40,6 +41,7 @@ const SESSION_EVIDENCE_METHODS: ReadonlySet<string> = new Set([
   'agent.launchReplay',
   'automation.create',
   'automation.update',
+  ...AGENT_SETTINGS_SESSION_METHOD_NAMES,
   ...BOT_ITEM_WRITE_METHOD_NAMES,
   ...CONNECTOR_POST_METHOD_NAMES
 ])

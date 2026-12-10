@@ -180,6 +180,13 @@ import {
 import { AgentLaunch, AgentLaunchReplay } from './agent-launch/agent-launch-params'
 import { AgentLaunchSettingsMutation } from './agent-launch/agent-launch-settings-params'
 import {
+  AgentSettingsGet,
+  AgentSettingsList,
+  AgentSettingsRevokeAllowance,
+  AgentSettingsSet,
+  AgentSettingsUndo
+} from './agent-settings-params'
+import {
   AiVaultDeleteSessionParams,
   AiVaultListSessionsParams,
   AiVaultPrepareSessionHandoffParams,
@@ -1443,6 +1450,12 @@ export const RPC_PARAMS_BY_METHOD = {
   'agentSessionAttachment.uploadCommit': AttachmentUploadIdParams,
   'agentSessionAttachment.uploadStart': AttachmentUploadStartParams,
   'agentSessionAttachment.uploadStream': AttachmentUploadIdParams,
+  'agentSettings.get': AgentSettingsGet,
+  'agentSettings.list': AgentSettingsList,
+  'agentSettings.log': null,
+  'agentSettings.revokeAllowance': AgentSettingsRevokeAllowance,
+  'agentSettings.set': AgentSettingsSet,
+  'agentSettings.undo': AgentSettingsUndo,
   'agentTeams.prepareLaunch': AgentTeamsPrepareLaunch,
   'agentTeams.tmuxCompat': AgentTeamsTmuxCompat,
   'aiVault.deleteSession': AiVaultDeleteSessionParams,

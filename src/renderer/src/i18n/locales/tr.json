@@ -31995,6 +31995,108 @@
       "replacementCheckoutKept": "Yeni bir checkout artık bu klasörü kullandığı için klasör korundu"
     }
   },
+  "agentAccess": {
+    "locked": {
+      "title": "Her zaman kilitli",
+      "description": "Bunlar bir ajanın erişimini genişletir; hiçbir ajan veya bot değiştiremez. Yalnızca siz, bu masaüstü uygulamasından değiştirebilirsiniz.",
+      "items": {
+        "chatPermissionMode": "Sohbet izin modu",
+        "agentDefaultArgs": "Ajan varsayılan argümanları",
+        "agentDefaultEnv": "Ajan varsayılan ortamı",
+        "botPermissionMode": "Bot izin modu",
+        "botMembers": "Bota kimin sorabileceği",
+        "botShares": "Ekip paylaşımları",
+        "botSecrets": "Proje gizli bilgileri",
+        "botConnectors": "Slack, Linear, GitHub ve Discord bağlantıları",
+        "botRepos": "Bot depoları ve beceri projeleri",
+        "accounts": "Hesaplar ve hesap değiştirme",
+        "pairing": "Eşleştirme ve sunucular",
+        "accessPanel": "Bu erişim paneli"
+      }
+    },
+    "override": {
+      "same": "Botlarla aynı",
+      "empty": "Henüz bot yok. Bot ekleyince istisnalar burada görünür.",
+      "count": "{{value0}} istisna",
+      "none": "Botlarla aynı",
+      "title": "Bota özel istisnalar",
+      "description": "Bir bota Botlar sütunundan farklı seviyeler verin."
+    },
+    "matrix": {
+      "title": "Ajanlar ve botlar neyi değiştirebilir",
+      "description": "orca settings ve orca bot set komutlarıyla. Serbest hemen uygulanır, Bana sor önce size bir onay kartı gönderir, Kapalı reddeder."
+    },
+    "allowances": {
+      "title": "Hep izin verilenler",
+      "hint": "Bir botun onay kartında \"Onayla ve hep izin ver\" dediğiniz gruplar. Kaldırınca o bot yeniden sorar.",
+      "remove": "Kaldır",
+      "removeFailed": "İzin kaldırılamadı."
+    },
+    "log": {
+      "title": "Son değişiklikler",
+      "undoFailed": "Değişiklik geri alınamadı.",
+      "bot": "Bot",
+      "agent": "Ajan",
+      "approved": "onaylandı",
+      "undone": "Geri alındı",
+      "undo": "Geri al",
+      "unavailable": "Son değişiklikler şu an alınamıyor.",
+      "empty": "Henüz hiçbir şey değişmedi."
+    },
+    "column": {
+      "agents": "Ajanlar",
+      "bots": "Botlar"
+    },
+    "keys": {
+      "hide": "Anahtarları gizle",
+      "show": "Anahtarları göster"
+    },
+    "search": {
+      "title": "Ajan erişimi",
+      "description": "Ajanların ve botların hangi ayarları değiştirebileceğini seçin: serbest, bana sor veya kapalı.",
+      "keyword": {
+        "agents": "ajanlar",
+        "bots": "botlar",
+        "permissions": "izinler",
+        "cli": "cli"
+      }
+    },
+    "level": {
+      "free": "Serbest",
+      "ask": "Bana sor",
+      "off": "Kapalı"
+    },
+    "group": {
+      "look": {
+        "name": "Görünüm ve düzen",
+        "description": "Yalnızca Orca’nın görünüşünü değiştirir."
+      },
+      "chat": {
+        "name": "Sohbet davranışı",
+        "description": "Sizi etkiler, erişim açmaz."
+      },
+      "self": {
+        "name": "Botun kendi ayarları",
+        "description": "Botun modeli, eforu, adı ve duraklatma durumu."
+      },
+      "notify": {
+        "name": "Bildirimler",
+        "description": "Kapatılırsa sorular gözünüzden kaçabilir."
+      },
+      "flow": {
+        "name": "İş akışı",
+        "description": "Arka planda ne çalışacağını değiştirir."
+      },
+      "cleanup": {
+        "name": "Silen ayarlar",
+        "description": "Çalışma alanı temizliği worktree silebilir."
+      }
+    },
+    "settings": {
+      "title": "Ajan erişimi",
+      "description": "Ajanların ve botların CLI ile hangi ayarları değiştirebileceği."
+    }
+  },
   "statusBar": {
     "plugins": {
       "unavailableOnPage": "Bu sayfada kullanılamaz"

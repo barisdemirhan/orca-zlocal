@@ -1327,7 +1327,13 @@
     "orchestration.gateResolveByUser",
     "terminal.suspension",
     "agentSession.pluginUiAction",
-    "agentSession.pluginUiClient"
+    "agentSession.pluginUiClient",
+    "agentSettings.get",
+    "agentSettings.list",
+    "agentSettings.log",
+    "agentSettings.revokeAllowance",
+    "agentSettings.set",
+    "agentSettings.undo"
   ],
   "hostWindow": {
     "refused": ["terminal.reveal"],

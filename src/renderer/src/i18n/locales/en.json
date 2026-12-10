@@ -33155,7 +33155,9 @@
         "heldTextLimit": "Your answers go as one comment, which takes up to {{max}} characters. Shorten an answer and try again.",
         "previous": "Previous question",
         "next": "Next question",
-        "step": "{{n}} of {{total}}"
+        "step": "{{n}} of {{total}}",
+        "sendSomeLabel": "Send {{count}} of {{total}} answers",
+        "sendSome": "Send {{count}}/{{total}}"
       },
       "readMoreClosedFailed": "Reading more Closed items failed",
       "wait": {
@@ -35299,7 +35301,111 @@
         "all": "All",
         "bots": "Bots"
       },
-      "showLabel": "Show"
+      "showLabel": "Show",
+      "showMore": "Show {{count}} more",
+      "workers": "Workers {{count}}"
+    }
+  },
+  "agentAccess": {
+    "locked": {
+      "title": "Always locked",
+      "description": "These widen what an agent can reach, so no agent or bot can change them. Only you can, here in the desktop app.",
+      "items": {
+        "chatPermissionMode": "Chat permission mode",
+        "agentDefaultArgs": "Agent default arguments",
+        "agentDefaultEnv": "Agent default environment",
+        "botPermissionMode": "Bot permission mode",
+        "botMembers": "Who can ask a bot",
+        "botShares": "Team shares",
+        "botSecrets": "Project secrets",
+        "botConnectors": "Slack, Linear, GitHub and Discord links",
+        "botRepos": "Bot repositories and skill projects",
+        "accounts": "Accounts and account switching",
+        "pairing": "Pairing and servers",
+        "accessPanel": "This access panel"
+      }
+    },
+    "override": {
+      "same": "Same as Bots",
+      "empty": "No bots yet. Overrides appear here once you add one.",
+      "count": "{{value0}} overrides",
+      "none": "Same as Bots",
+      "title": "Bot exceptions",
+      "description": "Give one bot different levels than the Bots column."
+    },
+    "matrix": {
+      "title": "What agents and bots may change",
+      "description": "Through the orca settings and orca bot set commands. Free applies at once, Ask me sends you an approval card first, Off refuses."
+    },
+    "allowances": {
+      "title": "Always allowed",
+      "hint": "Groups you chose \"Approve and always allow\" for on a bot's approval card. Remove one and that bot asks again.",
+      "remove": "Remove",
+      "removeFailed": "Could not remove that allowance."
+    },
+    "log": {
+      "title": "Recent changes",
+      "undoFailed": "Could not undo that change.",
+      "bot": "Bot",
+      "agent": "Agent",
+      "approved": "approved",
+      "undone": "Undone",
+      "undo": "Undo",
+      "unavailable": "Recent changes are unavailable right now.",
+      "empty": "Nothing has changed yet."
+    },
+    "column": {
+      "agents": "Agents",
+      "bots": "Bots"
+    },
+    "keys": {
+      "hide": "Hide keys",
+      "show": "Show keys"
+    },
+    "search": {
+      "title": "Agent access",
+      "description": "Choose which settings agents and bots may change: free, ask me or off.",
+      "keyword": {
+        "agents": "agents",
+        "bots": "bots",
+        "permissions": "permissions",
+        "cli": "cli"
+      }
+    },
+    "level": {
+      "free": "Free",
+      "ask": "Ask me",
+      "off": "Off"
+    },
+    "group": {
+      "look": {
+        "name": "Appearance and layout",
+        "description": "Only changes how Orca looks."
+      },
+      "chat": {
+        "name": "Chat behaviour",
+        "description": "Affects you, grants no access."
+      },
+      "self": {
+        "name": "Bot settings",
+        "description": "A bot’s model, effort, name and pause state."
+      },
+      "notify": {
+        "name": "Notifications",
+        "description": "Turning these off can hide questions from you."
+      },
+      "flow": {
+        "name": "Workflow",
+        "description": "Changes what runs in the background."
+      },
+      "cleanup": {
+        "name": "Settings that delete",
+        "description": "Workspace cleanup can delete worktrees."
+      }
+    },
+    "settings": {
+      "title": "Agent access",
+      "description": "Which settings agents and bots may change through the CLI."
     }
   }
 }

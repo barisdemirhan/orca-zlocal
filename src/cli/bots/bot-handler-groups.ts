@@ -25,14 +25,19 @@ export const BOT_HANDLER_GROUPS: HandlerGroup[] = [
     load: async () => (await import('./bot-chats-manage.js')).BOT_CHATS_MANAGE_HANDLERS
   },
   {
+    name: 'bot-settings',
+    keys: ['bot show', 'bot set'],
+    load: async () => (await import('../settings/bot-settings.js')).BOT_SETTINGS_HANDLERS
+  },
+  {
+    name: 'settings',
+    keys: ['settings list', 'settings get', 'settings set', 'settings log'],
+    load: async () => (await import('../settings/settings.js')).SETTINGS_HANDLERS
+  },
+  {
     name: 'bot-create',
     keys: ['bot create'],
     load: async () => (await import('./bot-create.js')).BOT_CREATE_HANDLERS
-  },
-  {
-    name: 'bot-set',
-    keys: ['bot set'],
-    load: async () => (await import('./bot-set.js')).BOT_SET_HANDLERS
   },
   {
     name: 'bot-look-around',
