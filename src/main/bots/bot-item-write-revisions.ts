@@ -27,7 +27,7 @@ const OP_MARK_REACH: Record<BotItemsOp, BotItemMarkReach> = {
   linkedDispatchRefs: 'none',
   workingDispatchItemUids: 'none',
   list: 'none',
-  hasItemsInChats: 'none',
+  chatsHoldingItems: 'none',
   openInChats: 'none',
   needsYou: 'none',
   markFacts: 'none',
@@ -64,7 +64,8 @@ const OP_MARK_REACH: Record<BotItemsOp, BotItemMarkReach> = {
   // Writes to whichever items link an automation or wait past 3 days: not known until the worker reads them.
   waitEnded: 'all',
   waitingCheckBacks: 'all',
-  ownerChatTurn: 'all'
+  ownerChatTurn: 'all',
+  forgetBot: 'all'
 }
 
 /** Fixed, so the guard holds no entry per item or bot: two items sharing a slot only cost a prune a retry. */

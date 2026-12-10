@@ -15,12 +15,14 @@ import type { AgentSessionWireRefusal } from './agent-session-wire-refusals'
 import {
   agentSessionRefusalNamesTooOldCli,
   agentSessionRefusalFailure,
+  agentSessionVoiceStartRefused,
   parseAgentSessionWriteFailure,
   type AgentSessionWriteFailure,
   type AgentSessionWriteKind,
   type AgentSessionWriteRefusal
 } from './agent-session-write-failure'
 import {
+  agentSessionPickUnavailablePart,
   agentSessionRefusalReasonWords,
   type AgentSessionRefusalHolder
 } from './agent-session-refusal-reason-words'
@@ -130,6 +132,10 @@ function reasonParts(
       ]
     }
   }
+  const pickUnavailable = agentSessionPickUnavailablePart(failure, context)
+  if (pickUnavailable) {
+    return [pickUnavailable, NOT_DONE[write]]
+  }
   const commandWhileWorking =
     failure.code === 'agent_session_operation_invalid'
       ? COMMAND_WHILE_WORKING[write]?.[failure.details?.reason ?? '']
@@ -224,20 +230,11 @@ export function agentSessionWriteNoticeParts(
   context: AgentSessionFailureWordsContext = {}
 ): AgentSessionWriteNoticePart[] {
   const notDone = NOT_DONE[write]
-  if (failure.kind === 'failed') {
+  if (failure.kind === 'failed' || agentSessionVoiceStartRefused(failure, write)) {
     return agentSessionWriteNotDoneParts(write)
   }
   if (failure.kind === 'unconfirmed') {
     return ['outcomeUnknown']
-  }
-  // Why: a start Codex turned down is only "Live could not start"; "the agent turned this down"
-  // reads as if a command was refused.
-  if (
-    write === 'voice' &&
-    failure.code === 'agent_session_operation_invalid' &&
-    failure.details?.reason === 'providerRejected'
-  ) {
-    return [notDone]
   }
   const byReason = reasonParts(failure, write, context)
   if (byReason) {

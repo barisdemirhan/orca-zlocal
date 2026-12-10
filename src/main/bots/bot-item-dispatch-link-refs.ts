@@ -23,7 +23,7 @@ const OP_LINK_BEHAVIOR: Record<BotItemsOp, BotItemsDispatchLinkBehavior> = {
   linkedDispatchRefs: 'neutral',
   workingDispatchItemUids: 'neutral',
   list: 'neutral',
-  hasItemsInChats: 'neutral',
+  chatsHoldingItems: 'neutral',
   openInChats: 'neutral',
   needsYou: 'neutral',
   markFacts: 'neutral',
@@ -56,6 +56,7 @@ const OP_LINK_BEHAVIOR: Record<BotItemsOp, BotItemsDispatchLinkBehavior> = {
   ownerSnooze: 'write',
   ownerChatTurn: 'write',
   markMailSent: 'write',
+  forgetBot: 'write',
   // Writes that insert rows into item_links
   add: 'add',
   link: 'link',
