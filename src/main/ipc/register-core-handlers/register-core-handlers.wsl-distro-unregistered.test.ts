@@ -6,6 +6,8 @@ import { registerCoreHandlers } from './register-core-handlers'
 // Every registrar is stubbed: this checks which ones run, not what they register.
 vi.mock('electron', () => ({ app: { once: vi.fn() }, ipcMain: { handle: vi.fn() } }))
 vi.mock('../app', () => ({ registerAppHandlers: vi.fn() }))
+vi.mock('../agent-hub-orb-identity', () => ({ registerAgentHubOrbIdentityHandlers: vi.fn() }))
+vi.mock('../host-name-lookup', () => ({ registerHostNameLookupHandlers: vi.fn() }))
 vi.mock('../wsl/wsl-host-service-availability', () => ({
   canCreateWslHostService: vi.fn(() => false)
 }))
