@@ -89,6 +89,7 @@ type DurableRefusalFacts = {
     account?: AgentSessionAccountKind
     argumentProblem?: AgentSessionArgumentProblem
     agent?: TuiAgent
+    targetAgent?: TuiAgent
     agentInstallation?: AgentCliInstallationProblem
     codexInstallation?: CodexInstallationProblem
     expiredAttachments?: readonly AgentSessionExpiredAttachment[]
@@ -106,6 +107,7 @@ const DURABLE_FACT_KEYS: Partial<Record<AgentSessionWireRefusalCode, readonly st
     'account',
     'argumentProblem',
     'agent',
+    'targetAgent',
     'agentInstallation',
     'codexInstallation',
     'expiredAttachments'
@@ -147,6 +149,21 @@ export function agentSessionRefusalAgentInstallation(
     refusal?.code === 'structured_agent_session_unsupported'
     ? refusal.details?.agentInstallation
     : undefined
+}
+
+/** A Live start Codex turned down: only "Live could not start", since "the agent turned this down"
+ *  reads as if a command was refused. */
+export function agentSessionVoiceStartRefused(
+  failure: AgentSessionWriteFailure,
+  write: AgentSessionWriteKind
+): boolean {
+  return (
+    write === 'voice' &&
+    failure.kind !== 'failed' &&
+    failure.kind !== 'unconfirmed' &&
+    failure.code === 'agent_session_operation_invalid' &&
+    failure.details?.reason === 'providerRejected'
+  )
 }
 
 /** Whether a refusal says the agent CLI is too old, including Codex's pre-`agentInstallation` shape. */

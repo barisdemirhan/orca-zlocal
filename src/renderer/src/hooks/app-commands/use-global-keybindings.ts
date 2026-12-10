@@ -2,7 +2,7 @@ import * as hubCommands from '@/components/agent-hub/agent-hub-command-handlers'
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
-import { canShowRightSidebarForView } from '@/components/right-sidebar/visibility/right-sidebar-visibility'
+import { canRevealRightSidebar } from '@/components/right-sidebar/visibility/right-sidebar-visibility'
 import { getSelectedTextForFileSearch } from '../../lib/files/search/file-search-selection'
 import { registerAppCommandDispatcher } from '@/lib/app-commands/app-command-dispatch'
 import { executePluginCommand } from '@/lib/plugins/commands/plugin-command-execution'
@@ -40,6 +40,7 @@ import { addAppKeyListener, removeAppKeyListener } from '@/lib/keyboard/app-keyb
 import { textInputOwnsComposition } from '../../../../shared/keybindings/text-input-shortcut-policy'
 import { selectFloatingWorkspaceShortcutsActive } from '@/store/slices/keybindings/floating-workspace-shortcuts-selector'
 import { isAgentTerminalPreviewTarget } from '../../components/dashboard/terminal-preview/agent-terminal-preview-target'
+import { isModalBackdropShown } from '@/lib/overlay-interaction/visible-overlay'
 
 /** Register window listeners once; each key event reads the latest committed shortcut state through a ref. */
 export function useGlobalKeybindings(args: {
@@ -140,9 +141,9 @@ export function useGlobalKeybindings(args: {
         })
       }
 
-      const canRevealRightSidebar = !creationLayoutActive && canShowRightSidebarForView(activeView)
+      const rightSidebarRevealable = canRevealRightSidebar({ activeView, creationLayoutActive })
 
-      if (matchShortcut('sidebar.search.toggle') && canRevealRightSidebar) {
+      if (matchShortcut('sidebar.search.toggle') && rightSidebarRevealable) {
         // Find in Folder uses the selected folder as an include pattern.
         const includePattern = selectedExplorerFolderIncludeGlob(document.activeElement)
         if (includePattern !== null && activeWorktreeId) {
@@ -174,7 +175,8 @@ export function useGlobalKeybindings(args: {
         shouldMinimizeFloatingWorkspacePanelOnCloseShortcut({
           floatingTerminalOpen,
           floatingVisibleTabCount
-        })
+        }) &&
+        !isModalBackdropShown()
       ) {
         input.preventDefault()
         setFloatingTerminalOpen(false)
@@ -205,11 +207,8 @@ export function useGlobalKeybindings(args: {
       const matchAppShortcut = (actionId: KeybindingActionId): boolean =>
         matchShortcut(actionId) && !targetYields(actionId)
 
-      if (
-        hubCommands.runAgentHubOrbVoiceChord(input, targetYields(), matchShortcut, () =>
-          createAppCommandHandlers(state, input, context)
-        )
-      ) {
+      const hubHandlers = () => createAppCommandHandlers(state, input, context)
+      if (hubCommands.runAgentHubOrbVoiceChord(input, targetYields(), matchShortcut, hubHandlers)) {
         return
       }
 
@@ -256,7 +255,7 @@ export function useGlobalKeybindings(args: {
       }
 
       // Run this unbound alias after built-ins; claim it only when unsent review notes exist.
-      if (canRevealRightSidebar && matchAppShortcut('sourceControl.sendReviewNotes')) {
+      if (rightSidebarRevealable && matchAppShortcut('sourceControl.sendReviewNotes')) {
         if (actions.openDiffNotesSendMenuForActiveWorktree()) {
           input.preventDefault()
           notifyTerminalCapture('sourceControl.sendReviewNotes')

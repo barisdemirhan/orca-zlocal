@@ -28,25 +28,7 @@ function announce(): void {
   listeners.forEach((listener) => listener())
 }
 
-// The item last opened with `focus: false`: its pane leaves keyboard focus where it was, until Back or
-// another open. Read, never consumed, so StrictMode's second mount stays quiet too.
-let quietUid: string | null = null
-
-export function isBotItemOpenQuiet(uid: string | null): boolean {
-  return uid !== null && quietUid === uid
-}
-
-export function endBotItemOpenQuiet(): void {
-  quietUid = null
-}
-
-export function openBotItem(
-  bot: BotRef,
-  uid: string,
-  ownerBotId?: string,
-  options: { focus?: boolean } = {}
-): void {
-  quietUid = options.focus === false ? uid : null
+export function openBotItem(bot: BotRef, uid: string, ownerBotId?: string): void {
   request = { bot: botRefKey(bot), uid, surface: undefined, ownerBotId }
   useAppStore.getState().setRightSidebarTab('bot-activity')
   useAppStore.getState().setRightSidebarOpen(true)

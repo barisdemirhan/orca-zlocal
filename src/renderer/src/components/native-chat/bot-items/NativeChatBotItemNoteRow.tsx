@@ -12,7 +12,7 @@ import { cn } from '@/lib/class-names'
 import { BotItemStatusIcon } from '@/components/bots/items/BotItemStatusIcon'
 import { botItemStatusName } from '@/components/bots/items/bot-item-status-name'
 import { BotItemCommentImages } from '@/components/bots/items/BotItemCommentImages'
-import { useBotForWorkspace } from '@/components/bots/bot-workspace'
+import { useBotForChat } from '@/components/bots/bot-workspace'
 import { openBotSession } from '@/components/bots/bot-session-open'
 import { useBotItemOwnerName } from '@/lib/bot-item-owner-name'
 import type { BotItemNoteItem, BotItemNoteView } from '../../../../../shared/bots/bot-item-note'
@@ -40,7 +40,7 @@ import { useNativeChatWorkers } from '../native-chat-workers-context'
 
 function ChipPreview({ item }: { item: BotItemNoteItem }): React.JSX.Element {
   const t = useTranslate()
-  const bot = useBotForWorkspace(useChatWorktreeId())
+  const bot = useBotForChat(useNativeChatVisualOwner(), useChatWorktreeId())
   const live = useBotItemChipPreview(bot, item.uid)
   return (
     <span className="flex flex-col gap-0.5">
@@ -90,7 +90,7 @@ export function ItemChip({
 /** The chat that made a change, opening that chat. */
 function ChatChip({ chat }: { chat: BotItemNoteLineChat }): React.JSX.Element {
   const t = useTranslate()
-  const bot = useBotForWorkspace(useChatWorktreeId())
+  const bot = useBotForChat(useNativeChatVisualOwner(), useChatWorktreeId())
   return (
     <button
       type="button"

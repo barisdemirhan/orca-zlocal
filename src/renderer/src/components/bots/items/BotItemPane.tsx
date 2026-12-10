@@ -12,7 +12,6 @@ import type { Bot } from '../../../../../shared/bot-types'
 import type { BotItem } from '../../../../../shared/bots/bot-items'
 import { BotItemView } from './BotItemView'
 import type { BotItemCommentBoxHandle } from './use-bot-item-comment-box-handle'
-import { endBotItemOpenQuiet, isBotItemOpenQuiet } from './bot-item-open'
 import { canBotItemPaneTakeFocus, handleBotItemPaneKeyDown } from './bot-item-comment-typing'
 import { registerDictationInputOwner } from '../../dictation/dictation-insertion-target'
 import { BotItemsReadFailed } from './BotItemsReadFailed'
@@ -51,25 +50,15 @@ export function BotItemPane({
   /** Opened from a group's list: the back row names whose item it is. */
   named?: boolean
 }): React.JSX.Element {
-  // An open that keeps focus where it was (the chat's Open) holds for this item until Back.
-  const takeFocus = useLatestHandler(() => !isBotItemOpenQuiet(uid) && canBotItemPaneTakeFocus())
   return (
-    <BotItemPaneFrame
-      walk={walk}
-      offline={offline}
-      onBack={() => {
-        endBotItemOpenQuiet()
-        onBack()
-      }}
-      owner={named ? bot : null}
-    >
+    <BotItemPaneFrame walk={walk} offline={offline} onBack={onBack} owner={named ? bot : null}>
       {(slots) => (
         <BotItemView
           key={uid}
           bot={bot}
           uid={uid}
           listed={listed}
-          takeFocus={takeFocus}
+          takeFocus={canBotItemPaneTakeFocus}
           commentRef={slots.comment}
           nav={slots.nav}
           onShown={slots.onShown}
@@ -156,9 +145,7 @@ export function BotItemPaneFrame({
   useBotItemChords(root, { back: onBack, step })
   // Open: focus here, so Esc works while the item reads; the item takes it once it shows.
   useEffect(() => {
-    if (!isBotItemOpenQuiet(shown.current.uid)) {
-      root.current?.focus({ preventScroll: true })
-    }
+    root.current?.focus({ preventScroll: true })
   }, [])
   useEffect(() => {
     const pane = root.current

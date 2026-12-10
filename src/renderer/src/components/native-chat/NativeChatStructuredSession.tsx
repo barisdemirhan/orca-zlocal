@@ -169,9 +169,9 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
     sessionId: props.sessionId,
     target: props.target,
     activeAgent,
-    controller,
     worktreeId: ownerWorktreeId ?? undefined,
-    transportEnabled: provisionalLaunch.transportEnabled
+    transportEnabled: provisionalLaunch.transportEnabled,
+    queuedCards: submits.queuedMessages.cards
   })
   const transport = useNativeChatStructuredComposerTransport({
     props: activeProps,
@@ -199,7 +199,8 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
     transport
   })
 
-  const bot = useNativeChatBotHome(session, controller, transport, ownerWorktreeId, hostExecution)
+  const home = ownerWorktreeId ? { worktreeId: ownerWorktreeId, target: props.target } : null
+  const bot = useNativeChatBotHome(session, controller, transport, home, hostExecution)
 
   const { setup, notices } = useNativeChatStructuredPaneNotices({
     props: activeProps,
@@ -268,7 +269,7 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
                       kind={viewState.kind}
                       readFailure={readFailure}
                       cue={historyPhase !== 'unread'}
-                      pane={{ slot: install.slot, agent: activeAgent, tabId: props.tabId }}
+                      pane={{ slot: install.slot, agent: activeAgent, home }}
                     />
                   ) : (
                     <NativeChatRowActionsProvider
@@ -372,7 +373,7 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
                   focusComposer={focusComposer}
                   editAttachTo={{ terminalTabId: props.tabId, agent: activeAgent, transport }}
                 />
-                <NativeChatBotAskCards bot={chatBot} pane={props} focusComposer={focusComposer} />
+                <NativeChatBotAskCards bot={chatBot} sessionId={props.sessionId} />
                 <NativeChatStructuredDockFooter
                   pane={activeProps}
                   paneKey={paneKey}

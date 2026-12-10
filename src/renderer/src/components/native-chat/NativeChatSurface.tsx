@@ -5,6 +5,10 @@ import type { ReactNode } from 'react'
 import { cn } from '@/lib/class-names'
 import { LinkActionPopover } from '@/components/link-actions/LinkActionPopover'
 import { useAgentHubDockBottomClearance } from '@/components/agent-hub/agent-hub-dock-footprint'
+import {
+  normalizeSyntaxColorScheme,
+  SyntaxColorSchemeContext
+} from '@/lib/syntax-highlighting/syntax-color-scheme'
 import { NATIVE_CHAT_APPEARANCE_ROOT_CLASS } from './appearance/native-chat-appearance-style'
 import { NativeChatFindBar } from './viewport/find/NativeChatFindBar'
 import {
@@ -43,6 +47,7 @@ export function NativeChatSurface({
     closeLinkActions
   } = surface
   const dockClearance = useAgentHubDockBottomClearance(rootRef)
+  const syntaxColorScheme = normalizeSyntaxColorScheme(appearance.colorScheme)
   return (
     <div
       ref={rootRef}
@@ -53,19 +58,22 @@ export function NativeChatSurface({
       {...rootProps}
       className={cn(
         NATIVE_CHAT_APPEARANCE_ROOT_CLASS,
-        'flex h-full min-h-0 w-full flex-col focus:outline-none',
+        // Static: focus:outline-none toggles a variable on this ::selection owner, restyling the whole transcript.
+        'flex h-full min-h-0 w-full flex-col outline-none',
         className
       )}
       style={dockClearance ? { ...appearance, paddingBottom: dockClearance } : appearance}
       data-native-chat-scheme={appearance.colorScheme}
     >
-      <NativeChatLinkProviders links={{ onLinkClick, openFile }}>
-        <NativeChatSessionHistoryScopeContext.Provider value={sessionHistory}>
-          <NativeChatFindQueryContext value={find.isOpen ? nativeChatFindQuery(find.query) : ''}>
-            {children}
-          </NativeChatFindQueryContext>
-        </NativeChatSessionHistoryScopeContext.Provider>
-      </NativeChatLinkProviders>
+      <SyntaxColorSchemeContext.Provider value={syntaxColorScheme}>
+        <NativeChatLinkProviders links={{ onLinkClick, openFile }}>
+          <NativeChatSessionHistoryScopeContext.Provider value={sessionHistory}>
+            <NativeChatFindQueryContext value={find.isOpen ? nativeChatFindQuery(find.query) : ''}>
+              {children}
+            </NativeChatFindQueryContext>
+          </NativeChatSessionHistoryScopeContext.Provider>
+        </NativeChatLinkProviders>
+      </SyntaxColorSchemeContext.Provider>
 
       {menu}
       <LinkActionPopover request={linkActionRequest} onClose={closeLinkActions} />
@@ -95,7 +103,12 @@ export function NativeChatStructuredFindBar({
   pane: Pick<NativeChatStructuredViewProps, 'target' | 'sessionId' | 'isVisible'>
   controller: Parameters<typeof useStructuredNativeChatHostFind>[2]
 }): React.JSX.Element {
-  const find = useStructuredNativeChatHostFind(pane.target, pane.sessionId, controller)
+  const find = useStructuredNativeChatHostFind(
+    pane.target,
+    pane.sessionId,
+    controller,
+    surface.find.isOpen
+  )
   return (
     <NativeChatHostFindContext value={find}>
       <NativeChatSurfaceFindBar key={pane.sessionId} surface={surface} isVisible={pane.isVisible} />

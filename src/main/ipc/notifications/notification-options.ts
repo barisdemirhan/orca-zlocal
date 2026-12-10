@@ -11,16 +11,24 @@ import { formatAgentTypeLabel } from '../../../shared/agent-status/presentation/
 import type { NotificationDispatchRequest } from '../../../shared/notifications/notification-settings-types'
 import {
   hasSlackMentionMarkup,
-  slackMentionsPlainText
+  transformWithPlainSlackMentions
 } from '../../../shared/connectors/slack-message-markup'
-
-type NotificationTranslator = (key: string, fallback: string) => string
+import { markdownPlainText } from '../../../shared/markdown/markdown-plain-text'
+import { sliceAtCodeUnitLimit } from '../../../shared/text/surrogate-safe-text-slice'
+import {
+  botNotificationTitle,
+  fillNotificationPlaceholders,
+  NOTIFICATION_AGENT_LABEL_MAX_LENGTH,
+  normalizeNotificationText,
+  type NotificationTranslator
+} from './notification-bot-title'
 
 const englishNotificationCopy: NotificationTranslator = (_key, fallback) => fallback
 
-const NOTIFICATION_AGENT_LABEL_MAX_LENGTH = 40
 const NOTIFICATION_TITLE_CONTEXT_MAX_LENGTH = 80
 const NOTIFICATION_BODY_PREVIEW_MAX_LENGTH = 180
+// Bound Markdown stripping on huge replies while leaving ample headroom before the 180-char cut.
+const NOTIFICATION_MARKDOWN_SCAN_LIMIT = 4_096
 
 export function buildNotificationOptions(
   args: NotificationDispatchRequest,
@@ -72,17 +80,6 @@ function translateWorkspace(translate: NotificationTranslator): string {
   return translate('notifications.workspaceFallback', 'workspace')
 }
 
-// Fill after translating: headless, pre-init and wrapped translators only map keys to templates.
-function fillNotificationPlaceholders(
-  template: string,
-  values: Record<string, string | undefined>
-): string {
-  return template.replace(/\{\{\s*(\w+)\s*\}\}/g, (placeholder, name: string) => {
-    const value = Object.hasOwn(values, name) ? values[name] : undefined
-    return value !== undefined ? value : placeholder
-  })
-}
-
 function buildAgentTaskCompleteNotificationOptions(
   args: NotificationDispatchRequest,
   translate: NotificationTranslator
@@ -100,30 +97,6 @@ function buildAgentTaskCompleteNotificationOptions(
       botNotificationTitle(args, translate) ?? `${worktreeContext} - ${agentLabel} ${statusText}`,
     body: buildAgentTaskCompleteRichBody(args, translate) ?? `${agentLabel} ${statusText}.`
   }
-}
-
-// A bot's question or result is titled with its name; every other outcome keeps the usual title.
-function botNotificationTitle(
-  args: NotificationDispatchRequest,
-  translate: NotificationTranslator
-): string | null {
-  const name = normalizeNotificationText(args.botName, NOTIFICATION_AGENT_LABEL_MAX_LENGTH)
-  if (!name) {
-    return null
-  }
-  if (args.agentState === 'blocked' || args.agentState === 'waiting') {
-    return fillNotificationPlaceholders(
-      translate('notifications.bot.asksYou', '{{name}} asks you'),
-      { name }
-    )
-  }
-  if (args.agentState === 'done' && (args.agentTurnOutcome ?? 'success') === 'success') {
-    return fillNotificationPlaceholders(
-      translate('notifications.bot.finished', '{{name}} finished'),
-      { name }
-    )
-  }
-  return null
 }
 
 // Announce finished only for proved terminal state or an expired snapshot's completion signal (#4375).
@@ -194,23 +167,49 @@ function buildAgentTaskCompleteRichBody(
   if (failure) {
     return failure
   }
-  // A reply written for Slack names people as Slack does; the notification shows names.
-  const assistantMessage = normalizeNotificationText(
-    args.agentLastAssistantMessage &&
-      (args.agentRepliesInSlack
-        ? slackMentionsPlainText(args.agentLastAssistantMessage)
-        : args.agentLastAssistantMessage),
-    NOTIFICATION_BODY_PREVIEW_MAX_LENGTH
-  )
-  if (assistantMessage) {
-    return assistantMessage
+  const pending = buildAgentPendingBody(args, translate)
+  if (pending !== undefined) {
+    return pending
   }
+  const reply = args.agentLastAssistantMessage?.trim()
+  if (reply) {
+    const bounded = sliceAtCodeUnitLimit(reply, NOTIFICATION_MARKDOWN_SCAN_LIMIT)
+    const plain = args.agentRepliesInSlack
+      ? transformWithPlainSlackMentions(bounded, markdownPlainText)
+      : markdownPlainText(bounded)
+    // Markup-only replies (e.g. a horizontal rule) fall back to the status line, not an older tool call.
+    return normalizeNotificationText(plain, NOTIFICATION_BODY_PREVIEW_MAX_LENGTH) || null
+  }
+  return buildAgentToolBody(args.agentToolName, args.agentToolInput, translate)
+}
 
-  const toolName = normalizeNotificationText(args.agentToolName, 60)
-  const toolInput = normalizeNotificationText(
-    args.agentToolInput,
-    NOTIFICATION_BODY_PREVIEW_MAX_LENGTH
-  )
+function buildAgentPendingBody(
+  args: NotificationDispatchRequest,
+  translate: NotificationTranslator
+): string | null | undefined {
+  const pending = args.agentPendingPrompt
+  if (!pending) {
+    return undefined
+  }
+  if ('question' in pending) {
+    const raw = pending.question?.trim()
+    return raw
+      ? normalizeNotificationText(
+          markdownPlainText(sliceAtCodeUnitLimit(raw, NOTIFICATION_MARKDOWN_SCAN_LIMIT)),
+          NOTIFICATION_BODY_PREVIEW_MAX_LENGTH
+        ) || null
+      : undefined
+  }
+  return buildAgentToolBody(args.agentToolName, args.agentToolInput, translate) ?? undefined
+}
+
+function buildAgentToolBody(
+  rawToolName: string | undefined,
+  rawToolInput: string | undefined,
+  translate: NotificationTranslator
+): string | null {
+  const toolName = normalizeNotificationText(rawToolName, 60)
+  const toolInput = normalizeNotificationText(rawToolInput, NOTIFICATION_BODY_PREVIEW_MAX_LENGTH)
   if (toolName && toolInput) {
     return fillNotificationPlaceholders(
       translate('notifications.agentTool.usingWithInput', 'Using {{tool}}: {{input}}'),
@@ -323,16 +322,4 @@ function formatNotificationAgentLabel(agentType: string | null | undefined): str
   return formatAgentTypeLabel(
     normalizeNotificationText(agentType, NOTIFICATION_AGENT_LABEL_MAX_LENGTH)
   )
-}
-
-function normalizeNotificationText(value: string | null | undefined, maxLength: number): string {
-  const normalized = value?.replace(/\s+/g, ' ').trim() ?? ''
-  if (normalized.length <= maxLength) {
-    return normalized
-  }
-  const truncated = normalized.slice(0, maxLength - 1)
-  const lastCode = truncated.charCodeAt(truncated.length - 1)
-  const safeTruncated =
-    lastCode >= 0xd800 && lastCode <= 0xdbff ? truncated.slice(0, -1) : truncated
-  return `${safeTruncated}…`
 }

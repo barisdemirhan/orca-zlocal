@@ -1,5 +1,6 @@
 import { app } from 'electron'
 import { registerAppHandlers } from '../app'
+import { registerWslDistroUnregisteredHandler } from '../wsl/wsl-distro-unregistered-handler'
 import { canCreateWslHostService } from '../wsl/wsl-host-service-availability'
 import { registerNonWindowsWslIpcStubs } from '../wsl/non-windows-wsl-ipc-stubs'
 import { installProjectRuntimeGitRouter } from '../../workspaces/execution-host/project-runtime-git-router'
@@ -68,6 +69,7 @@ import { registerLazyRareIpcHandlers } from './lazy-rare-ipc-handlers'
 import { registerLazyAccountAndDiagnosticIpcHandlers } from './lazy-account-and-diagnostic-ipc-handlers'
 import { registerLazySecondaryIpcHandlers } from './lazy-secondary-ipc-handlers'
 import { registerLazySetupIpcHandlers } from './lazy-setup-ipc-handlers'
+import { registerAgentHubOrbIdentityHandlers } from '../agent-hub-orb-identity'
 
 let registration: Promise<void> | null = null
 
@@ -99,13 +101,15 @@ export async function registerCoreHandlers(
   }
   return (registration ??= (async () => {
     registerAppHandlers(store, {
-      bots: runtime.bots,
       rendererCheckpoint,
       onBeforeRelaunch: lifecycleOptions.onBeforeRelaunch,
+      onRelaunchCommitted: lifecycleOptions.onRelaunchCommitted,
       onQuit: lifecycleOptions.onQuit,
       // Restart/profile switching closes this through will-quit; this callback covers relaunch exit.
       onBeforeRelaunchExit: () => closeNotificationDismissalsBeforeRelaunch(runtime)
     })
+    registerAgentHubOrbIdentityHandlers(store, runtime.bots)
+    registerWslDistroUnregisteredHandler()
     registerLazyRareIpcHandlers(store)
     registerLazySetupIpcHandlers(store, codexAccounts, keybindings)
     registerLazyCodexAccountHandlers(codexAccounts, () => store.getSettings())
@@ -154,7 +158,8 @@ export async function registerCoreHandlers(
       throw new Error('Orca account service must be initialized before core handlers')
     }
     registerOrcaProfileHandlers(store, orcaAccount, {
-      onBeforeRelaunch: lifecycleOptions.onBeforeRelaunch
+      onBeforeRelaunch: lifecycleOptions.onBeforeRelaunch,
+      onRelaunchCommitted: lifecycleOptions.onRelaunchCommitted
     })
     registerBrowserHandlers(store)
     registerSessionHandlers(store, runtime)
