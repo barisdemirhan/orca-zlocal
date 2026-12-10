@@ -24,3 +24,21 @@ export type AskPrompt = {
 }
 
 export type InteractiveQuestionParser = (input: unknown) => AskPrompt | null
+
+export type AsyncQuestionContributor = {
+  sourceRowId: string
+  /** Parsed async-call slot before dedupe, independent of unrelated blocks and question text. */
+  callSlot: number
+  timestamp: number | null
+  questions: AskQuestion[]
+  responseMode: 'message'
+}
+
+export type AsyncQuestionSourceScope =
+  | { kind: 'journal'; agent: string | null; sessionId: string | null; epoch: string | null }
+  | {
+      kind: 'transcript'
+      agent: string | null
+      sessionId: string | null
+      transcriptPath: string | null
+    }

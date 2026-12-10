@@ -10,58 +10,54 @@ import { projectStructuredAgentSessionMessages } from '../../../shared/agent-ses
 import { isDeliveredNativeChatUserMessage } from '../../../shared/native-chat/input/questions/native-chat-ask-answer'
 import type { AgentSessionAwaitedQuestion } from '../../../shared/agent-session/agent-session-wire'
 import type { JournalSqlStatusContext } from './journal-sql-status-context'
-import type { JournalStatusPosition } from './journal-status-items'
 
-/** The shared rule over only the rows it needs: question rows newest first from their index, and
- *  the person's messages after each, until one is open or a delivered message answers the rest.
- *  Another agent's messages answer nothing, so SQL leaves them out unread. */
+/** Only the current unanswered window matters. With an item reply in it, replay the whole
+ * window so two outstanding questions with identical options cannot be mistaken for one. */
 export function readJournalSqlOpenAsyncQuestion(
   state: JournalSqlStatusContext,
   floor: number
 ): AgentSessionAwaitedQuestion | undefined {
-  let later: AgentJournalRenderItem[] = []
+  if (state.select({ kind: 'async-question-candidates', floor })[Symbol.iterator]().next().done) {
+    return undefined
+  }
+  const newestFirst: AgentJournalRenderItem[] = []
   const submissions: AgentJournalSubmission[] = []
-  let before: JournalStatusPosition | undefined
-  for (const candidate of state.select({ kind: 'async-question-candidates', floor })) {
-    const question = state.displayed(candidate.item.itemId)
-    // Skip prose rows that only mention the tool name before querying person messages after them.
-    if (!question || !newestOpenStructuredAgentSessionAsyncQuestion([question], [])) {
+  let hasItemReply = false
+  for (const { item } of state.select({ kind: 'async-question-history', floor })) {
+    const row = state.displayed(item.itemId)
+    if (!row || !isStructuredAgentSessionAsyncQuestionRow(row)) {
       continue
     }
-    const after = candidate.position
-    // Oldest first: a question is usually answered right after it, ahead of any agent traffic.
-    const segment: AgentJournalRenderItem[] = []
-    for (const { item } of state.select({
-      kind: 'users',
-      floor,
-      fromPerson: true,
-      after,
-      before
-    })) {
-      const displayed = state.displayed(item.itemId)
-      if (!displayed || !isStructuredAgentSessionAsyncQuestionRow(displayed)) {
-        continue
-      }
-      const submission = state.inputForItem(displayed.itemId)
+    const body = row.body
+    if (body.kind === 'message' && body.role === 'user') {
+      const submission = state.inputForItem(row.itemId)
       const [message] = projectStructuredAgentSessionMessages(
-        [displayed],
+        [row],
         [],
         submission ? [submission] : []
       )
       if (message && isDeliveredNativeChatUserMessage(message)) {
-        return undefined
+        break
       }
-      segment.push(displayed)
       if (submission) {
         submissions.push(submission)
       }
     }
-    later = [...segment, ...later]
-    before = after
-    const open = newestOpenStructuredAgentSessionAsyncQuestion([question, ...later], submissions)
-    if (open) {
-      return open
+    newestFirst.push(row)
+    if (body.kind === 'bot-item-note' && body.by === 'owner') {
+      hasItemReply ||= body.entries.some(
+        (entry) => entry.event === 'commented' && entry.answerTo !== null
+      )
+    }
+    if (!hasItemReply && body.kind === 'message' && body.role === 'assistant') {
+      const open = newestOpenStructuredAgentSessionAsyncQuestion(
+        newestFirst.toReversed(),
+        submissions
+      )
+      if (open) {
+        return open
+      }
     }
   }
-  return undefined
+  return newestOpenStructuredAgentSessionAsyncQuestion(newestFirst.toReversed(), submissions)
 }

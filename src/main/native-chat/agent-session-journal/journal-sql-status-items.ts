@@ -1,5 +1,6 @@
 import type { SqliteRow } from '../../sqlite/sqlite-statement'
 import {
+  JOURNAL_ASYNC_QUESTION_HISTORY,
   JOURNAL_ASYNC_QUESTION_ROWS,
   JOURNAL_PERSON_PROMPT_ROWS
 } from './database/journal-async-question-index'
@@ -137,6 +138,11 @@ export function* sqlJournalStatusItems(
     case 'async-question-candidates':
       // Newest first from the partial index; the shared rule decides which ones are questions.
       predicates.push(JOURNAL_ASYNC_QUESTION_ROWS)
+      single = true
+      break
+    case 'async-question-history':
+      predicates.push(JOURNAL_ASYNC_QUESTION_HISTORY)
+      limit = 1
       break
     case 'assistant-exists':
       predicates.push("message_role='assistant'")

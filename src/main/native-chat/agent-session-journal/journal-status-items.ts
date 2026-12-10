@@ -29,6 +29,7 @@ export type JournalStatusItemSelection =
   | { kind: 'assistant-prose'; floor?: number; turnItemId?: string }
   | { kind: 'turn-answer'; floor?: number; turnItemId: string }
   | { kind: 'async-question-candidates'; floor?: number }
+  | { kind: 'async-question-history'; floor: number }
   | { kind: 'assistant-exists' }
   | { kind: 'prompt' }
   | { kind: 'pending-prompts'; floor?: number }

@@ -1,4 +1,5 @@
 import { BotMemoryUpdatedNoteSchema } from '../../../shared/bots/bot-memory-updated-note'
+import { BotItemNoteAskSchema } from '../../../shared/bots/bot-item-note'
 import { BotLaunchSchema } from '../../../shared/bots/bot-launch'
 // What a bot's chat adds to a saved journal, declared so strict storage keeps it.
 import { z } from 'zod'
@@ -254,6 +255,8 @@ export const storedBotItemNote = {
         fields: z.array(z.string()).optional(),
         doneMeans: z.string().nullable().optional(),
         text,
+        ask: BotItemNoteAskSchema.optional(),
+        answerTo: z.string().nullable().optional(),
         question: z.object({ id: z.string(), text: z.string() }).optional(),
         images: z
           .array(z.object({ path: z.string(), name: z.string(), bytes: z.number() }))

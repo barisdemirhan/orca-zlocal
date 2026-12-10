@@ -131,6 +131,10 @@ export function useNativeChatAsyncQuestions({
     () => aggregateAsyncQuestions(contributors, sourceScope, hidden, answerTexts),
     [contributors, sourceScope, hidden, answerTexts]
   )
+  const hideAnswered = useCallback(
+    (ids: readonly string[]) => dismissals.hideAsync(scopeKey, ids),
+    [scopeKey]
+  )
   const save = skip?.save
   const dismiss = useCallback(() => {
     if (active.current !== owner) {
@@ -150,6 +154,7 @@ export function useNativeChatAsyncQuestions({
     heldSteers,
     blocking: scan?.blocking ?? null,
     dismiss,
+    hideAnswered,
     ownerKey: JSON.stringify([scopeKey, viewKey])
   }
 }

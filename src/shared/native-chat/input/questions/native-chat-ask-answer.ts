@@ -1,6 +1,8 @@
 // Deliver answers as pasted messages or Claude/Codex selector keystrokes.
 
 import type { AgentJournalSubmission } from '../../../agent-session/journal/agent-session-journal-types'
+import { agentJournalSubmissionKey } from '../../../agent-session/journal/agent-session-journal-item-key'
+import { STRUCTURED_AGENT_SESSION_SUBMISSION_MISSING } from '../../../agent-session/requests/structured-agent-session-send-evidence'
 import type { QueuedMessageCard } from '../../../agent-session/view/structured-agent-session-queued-cards'
 import type { AskPrompt, AskQuestion } from './native-chat-ask-types'
 import type { NativeChatMessage } from '../../native-chat-types'
@@ -276,6 +278,33 @@ export function nativeChatAnswerQueued(
     (queuedCards?.some((card) => card.messageId === clientMessageId && card.hold !== 'sending') ??
       false)
   )
+}
+
+/** Canonical evidence supersedes the form's local operation, even before its RPC returns. */
+export function nativeChatAnswerDispatchState(
+  clientMessageId: string | undefined,
+  messages: readonly NativeChatMessage[],
+  submissions: readonly AgentJournalSubmission[] = []
+): AgentJournalSubmission['dispatchState'] | undefined {
+  if (!clientMessageId) {
+    return undefined
+  }
+  const key = agentJournalSubmissionKey(clientMessageId)
+  const message = messages.find((row) => row.id === key)
+  // Queue handoff gives the answer a new submission ID before its transcript row catches up;
+  // snapshots order submissions oldest first, so the last linked row is the newest attempt.
+  const submission = submissions.findLast(
+    (row) =>
+      (row.clientMessageId === clientMessageId || row.queuedMessageId === clientMessageId) &&
+      row.reason !== STRUCTURED_AGENT_SESSION_SUBMISSION_MISSING
+  )
+  if (submission) {
+    return submission.dispatchState
+  }
+  if (message && isDeliveredNativeChatUserMessage(message)) {
+    return 'accepted'
+  }
+  return message?.deliveryState === 'pending' ? 'pending' : undefined
 }
 
 /** A sent answer gives its question back on a definite rejection, when its queued card is gone with
