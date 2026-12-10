@@ -37,6 +37,8 @@ export type AgentSessionWriteKind =
   | 'clear'
   | 'compact'
   | 'goal'
+  /** Starting Live voice: nothing was sent, so only Live is said not to have started. */
+  | 'voice'
 
 /** The kind of write an `agentSession.*` call stands for. */
 export function agentSessionWriteKindForMethod(
@@ -61,6 +63,9 @@ export function agentSessionWriteKindForMethod(
   }
   if (fingerprintMethod === 'agentSession.setOption') {
     return 'option'
+  }
+  if (fingerprintMethod === 'agentSession.startVoice') {
+    return 'voice'
   }
   if (fingerprintMethod === 'agentSession.threadGoal') {
     return 'goal'
@@ -144,6 +149,21 @@ export function agentSessionRefusalAgentInstallation(
     refusal?.code === 'structured_agent_session_unsupported'
     ? refusal.details?.agentInstallation
     : undefined
+}
+
+/** A Live start Codex turned down: only "Live could not start", since "the agent turned this down"
+ *  reads as if a command was refused. */
+export function agentSessionVoiceStartRefused(
+  failure: AgentSessionWriteFailure,
+  write: AgentSessionWriteKind
+): boolean {
+  return (
+    write === 'voice' &&
+    failure.kind !== 'failed' &&
+    failure.kind !== 'unconfirmed' &&
+    failure.code === 'agent_session_operation_invalid' &&
+    failure.details?.reason === 'providerRejected'
+  )
 }
 
 /** Whether a refusal says the agent CLI is too old, including Codex's pre-`agentInstallation` shape. */

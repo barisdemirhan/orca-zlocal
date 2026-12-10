@@ -1,3 +1,4 @@
+import type { AutomationTurnResult } from '../automations/automation-turn-result'
 import type { AgentSessionForkNaming } from './conversation-naming/agent-session-fork-name'
 import type { AgentSessionContextUsage } from './conversation-context/agent-session-context-usage'
 import type { AgentSessionFrameFields } from './view/live-read/agent-session-frame-fields'
@@ -254,6 +255,7 @@ export type AgentSessionStatusSummary = {
   lastAssistantMessage?: string
   /** Latest request verdict only while idle; never carry it on running/blocked states. Absent or unknown arms mean unknown, never success. Published as mainAgent.outcome in agent status. */
   turnOutcome?: AgentTurnOutcome
+  automationTurn?: AutomationTurnResult
   /** Host-derived, unpersisted Stop progress while working until its turn ends; clear a settled no-op Stop. Older hosts omit it and older clients ignore it. */
   stopping?: true
   /** The agent asked a question its turn does not wait on (Codex's async question), and the person

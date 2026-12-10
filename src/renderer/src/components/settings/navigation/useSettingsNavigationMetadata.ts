@@ -68,6 +68,7 @@ export function buildSettingsNavigationMetadata(
     botsEnabled = true,
     hostQueuesMessages = false,
     typedChatPermissions = false,
+    agentHubEnabled = false,
     managedBrowserCreationEnabled = !isWebClient,
     mobileEmulatorCreationEnabled = !isWebClient,
     showWorkspaceCardLayout = true,
@@ -113,6 +114,7 @@ export function buildSettingsNavigationMetadata(
     botsEnabled,
     hostQueuesMessages,
     typedChatPermissions,
+    agentHubEnabled,
     managedBrowserCreationEnabled,
     mobileEmulatorCreationEnabled,
     showWorkspaceCardLayout,
@@ -182,6 +184,7 @@ export function useSettingsNavigationMetadata(
   const workspaceBoardAvailable = isWorkspaceBoardAvailable(settings)
   const typedChatPermissions = useChatSettingsOwnPermissions()
   const hostQueuesMessages = useStructuredAgentSessionHostQueuesMessages({ kind: 'local' })
+  const agentHubEnabled = settings?.experimentalAgentHub === true
   const isMac = isMacUserAgent()
   const isWindows = isWindowsUserAgent()
   const isWebClient = isWebClientLocation()
@@ -224,6 +227,7 @@ export function useSettingsNavigationMetadata(
               botsEnabled,
               hostQueuesMessages,
               typedChatPermissions,
+              agentHubEnabled,
               managedBrowserCreationEnabled,
               mobileEmulatorCreationEnabled,
               showWorkspaceCardLayout,
@@ -259,6 +263,7 @@ export function useSettingsNavigationMetadata(
       botsEnabled,
       hostQueuesMessages,
       typedChatPermissions,
+      agentHubEnabled,
       managedBrowserCreationEnabled,
       mobileEmulatorCreationEnabled,
       showWorkspaceCardLayout,

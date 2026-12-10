@@ -1,3 +1,7 @@
+import {
+  settledAutomationTurnResult,
+  type AutomationTurnResult
+} from '../../../shared/automations/automation-turn-result'
 import type { AgentJournalRenderItem } from '../../../shared/agent-session/journal/agent-session-journal-types'
 import type { StructuredAgentSessionWorkScope } from '../../../shared/agent-session/view/structured-agent-session-main-agent-working'
 import { isStructuredAgentSessionMainAgentWorking } from '../../../shared/agent-session/view/structured-agent-session-main-agent-working'
@@ -98,6 +102,32 @@ export function readJournalSqlStatusState(
       ? readJournalSqlOrcaStopCut(state, floor)
       : null
   )
+  let automationTurn: AutomationTurnResult | undefined
+  if (request?.kind === 'turn') {
+    for (const { item } of selects({ kind: 'turns', root: true, floor })) {
+      const settled = state.displayed(item.itemId)
+      const turn = settled && readAgentJournalTurn(settled.body)
+      if (!turn || turn.turnId !== request.id) {
+        continue
+      }
+      const opener = turn.userItemId ? state.displayed(turn.userItemId) : null
+      const assistants = function* () {
+        for (const { item: assistant } of selects({
+          kind: 'turn-answer',
+          turnItemId: item.itemId,
+          floor
+        })) {
+          yield assistant
+        }
+      }
+      automationTurn = settledAutomationTurnResult(
+        settled ?? undefined,
+        opener && (!floor || opener.sequence > floor) ? opener : undefined,
+        assistants()
+      )
+      break
+    }
+  }
   const latestTurn =
     status === 'working'
       ? selects({ kind: 'turns', floor })[Symbol.iterator]().next().value?.item
@@ -129,6 +159,7 @@ export function readJournalSqlStatusState(
         ? { lastAssistantMessage: requests.lastAssistantMessage }
         : {}),
       ...(turnOutcome ? { turnOutcome } : {}),
+      ...(automationTurn ? { automationTurn } : {}),
       ...(statusStartedAt !== undefined ? { statusStartedAt } : {}),
       ...(openAsyncQuestion ? { openAsyncQuestion } : {}),
       ...awaited

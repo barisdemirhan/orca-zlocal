@@ -104,6 +104,7 @@ type CompactAgentRowProps = {
   agent: DashboardAgentRowData
   now: number
   parentConversationDescription?: string
+  renderTrailingControl?: (agent: DashboardAgentRowData) => React.ReactNode
   onActivate: (tabId: string, paneKey: string) => void
   // Send-target mode temporarily turns compact rows into the picker, matching full agent rows.
   sendTargetStatus?: 'eligible' | 'disabled' | 'sending'
@@ -125,6 +126,7 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
   showModel = true,
   now,
   parentConversationDescription,
+  renderTrailingControl,
   onActivate,
   sendTargetStatus,
   sendTargetDisabledReason,
@@ -303,6 +305,7 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
           )}
         </>
       )}
+      {renderTrailingControl?.(agent)}
       {hasChildDisclosure ? (
         <DashboardAgentChildDisclosure
           childAgentCount={childAgentCount}

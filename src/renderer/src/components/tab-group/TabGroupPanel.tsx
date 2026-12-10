@@ -1,3 +1,4 @@
+import { AgentHubShownInMirror } from '../agent-hub/AgentHubShownInMirror'
 import { useCallback, useMemo, useState } from 'react'
 import { useDroppable } from '@dnd-kit/core'
 import { useAppStore } from '../../store/index'
@@ -272,6 +273,7 @@ export default function TabGroupPanel({
         className="relative isolate flex-1 min-h-0 overflow-hidden"
         style={bodyAnchorStyle}
       >
+        <AgentHubShownInMirror worktreeId={worktreeId} tabId={activeTabId ?? undefined} />
         {/* Why: the empty anchor places the agent-sessions tip in terminal-area content. */}
         {isFocused ? (
           <div

@@ -74,7 +74,8 @@ export abstract class StructuredSessionWorkspaceScope extends OrcaRuntimeWithStr
   }
 
   protected async resolveStructuredAgentSessionLocation(
-    worktreeSelector: string
+    worktreeSelector: string,
+    cwd?: string
   ): Promise<AgentSessionExecutionLocation> {
     let target: Awaited<ReturnType<RuntimeWorkspaceFileTargets['resolveRuntimeFileTarget']>>
     try {
@@ -87,7 +88,7 @@ export abstract class StructuredSessionWorkspaceScope extends OrcaRuntimeWithStr
       }
       throw error
     }
-    return this.structuredAgentSessionLocationForTarget(target)
+    return this.structuredAgentSessionLocationForTarget(target, cwd)
   }
 
   /** Whether a selector names a moved project's workspace whose retained row is gone. */
@@ -129,7 +130,8 @@ export abstract class StructuredSessionWorkspaceScope extends OrcaRuntimeWithStr
   }
 
   protected structuredAgentSessionLocationForTarget(
-    target: Awaited<ReturnType<RuntimeWorkspaceFileTargets['resolveRuntimeFileTarget']>>
+    target: Awaited<ReturnType<RuntimeWorkspaceFileTargets['resolveRuntimeFileTarget']>>,
+    cwd?: string
   ) {
     const routing = resolveWorktreeHostRouting(this.store?.getRepos() ?? [], target.worktree)
     if (routing.kind === 'ambiguous') {
@@ -144,7 +146,7 @@ export abstract class StructuredSessionWorkspaceScope extends OrcaRuntimeWithStr
       repo: routing.kind === 'resolved' ? routing.repo : null,
       executionHostId: target.executionHostId,
       workspaceId: target.worktree.id,
-      workspacePath: target.worktree.path,
+      workspacePath: cwd ?? target.worktree.path,
       folderWorkspace
     })
   }

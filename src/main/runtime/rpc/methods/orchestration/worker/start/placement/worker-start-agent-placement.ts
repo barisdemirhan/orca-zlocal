@@ -229,6 +229,13 @@ async function launchWorkerAgent(
     })
     throw error
   }
+  if (args.params.callerTerminalHandle) {
+    args.runtime.recordWorkerSpawnLineage(
+      launched.outcome.handle,
+      args.params.callerTerminalHandle,
+      launched.outcome.kind === 'structured' ? launched.outcome.sessionId : undefined
+    )
+  }
   const warning = joinWorkerStartWarnings(created?.warning, launched.warning)
   return {
     mode: launched.receipt,

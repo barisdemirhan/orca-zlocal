@@ -24,6 +24,7 @@ import { windowOwns } from '../../session-tabs/person/person-workspace-target'
 const REJECTED_SPLIT_PTY_STOP_TIMEOUT_MS = 2_000
 
 export type TerminalSplitOptions = Pick<TerminalCreateOptions, 'terminalImageViewerSupported'> & {
+  callerTerminalHandle?: string
   direction?: 'horizontal' | 'vertical'
   command?: string
   env?: Record<string, string>

@@ -46,6 +46,8 @@ import {
 import { RuntimeAgentLaunchPreparation } from '../terminal/launch/runtime-agent-launch-preparation'
 import { worktreeHostIdentity } from '../../persistence/worktree-meta-host-identity'
 
+import type { TerminalSurfaceCloseTarget } from '../../../shared/workspace-layout/terminal-surfaces/terminal-surface-close-target'
+
 export abstract class OrcaRuntimeWithResolveWorktreeRemovalTarget extends RuntimeAgentLaunchPreparation {
   protected abstract repoWorktreeRowDeps(): RepoWorktreeRowDeps
   protected abstract matchWorktreeSelector(
@@ -62,6 +64,7 @@ export abstract class OrcaRuntimeWithResolveWorktreeRemovalTarget extends Runtim
   protected abstract cancelScheduledMobileSessionTabsChanged(worktreeId: string): void
 
   protected abstract notifyMobileSessionTabsRemoved(worktreeId: string): void
+  protected abstract pruneTerminalSpawnLineage(target: TerminalSurfaceCloseTarget): void
 
   abstract endUnsharedTeammateWorkspaces(opts?: { inventory?: boolean }): Promise<void>
 
@@ -212,6 +215,32 @@ export abstract class OrcaRuntimeWithResolveWorktreeRemovalTarget extends Runtim
       Boolean(hostId && repoId && hasWorktreeRemovalRepoOwnerOnOtherHost(store, repoId, hostId))
     const acceptedRendererSnapshot = this.acceptedRendererMobileSnapshotByWorktree.get(worktreeId)
     const storedSnapshot = this.mobileSessionTabsByWorktree.get(worktreeId)
+    const sessions = [
+      store.getWorkspaceSession?.(hostId ?? persistedHostId),
+      ...(!preservesSameIdOwner ? [store.getWorkspaceSession?.()] : [])
+    ]
+    const removedTabIds = new Set([
+      ...sessions.flatMap((session) =>
+        Object.values(session?.tabsByWorktree ?? {})
+          .flat()
+          .filter((tab) => worktreeIdsEqual(tab.worktreeId, worktreeId))
+          .map((tab) => tab.id)
+      ),
+      ...sessions.flatMap((session) =>
+        Object.values(session?.unifiedTabs ?? {})
+          .flat()
+          .filter((tab) => worktreeIdsEqual(tab.worktreeId, worktreeId))
+          .map((tab) => tab.id)
+      ),
+      ...(!preservesSameIdOwner
+        ? (storedSnapshot?.tabs ?? []).map((tab) =>
+            tab.type === 'terminal' ? tab.parentTabId : tab.id
+          )
+        : [])
+    ])
+    for (const tabId of removedTabIds) {
+      this.pruneTerminalSpawnLineage({ kind: 'tab', tabId })
+    }
     if (!options.keepArchivedMeta) {
       removeWorktreeMetaRow(store, worktreeId, hostId)
     }

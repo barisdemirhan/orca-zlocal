@@ -11,7 +11,7 @@ import { useNativeChatShownRows } from './conversation/slots/use-native-chat-sho
 import { useCallback, useMemo, useRef } from 'react'
 import { useAppStore } from '@/store'
 import { nativeChatShowsTurnDiffSummary } from '../../../../shared/native-chat/settings/native-chat-appearance-settings'
-import { useNativeChatTranscriptProjection } from './conversation/projection/use-native-chat-transcript-projection'
+import { useNativeChatOrbPresentation } from './NativeChatOrbPresentation'
 import { useNativeChatQuestionReceipts } from './conversation/projection/use-native-chat-question-receipts'
 import { useNativeChatTaskListPredecessors } from './tools/use-native-chat-task-list-predecessors'
 import { NativeChatDockedTaskList } from './tools/tasks/NativeChatDockedTaskList'
@@ -97,12 +97,12 @@ export function NativeChatMessageList({
     sourceKey: `${session.agent}:${session.sessionId}`
   })
 
-  const { messages: conversation, subagentRows } = useNativeChatTranscriptProjection(
-    session,
-    journalItems,
-    journalSubmissions,
-    latestTurn
-  )
+  const {
+    messages: conversation,
+    subagentRows,
+    introduction,
+    presentTurnStatuses
+  } = useNativeChatOrbPresentation(isWorking, session, journalItems, journalSubmissions, latestTurn)
   const scope = useNativeChatSubagentScope({
     view: subagentView,
     conversation,
@@ -166,7 +166,7 @@ export function NativeChatMessageList({
     turnKeys,
     liveTurnKey,
     receipts,
-    turnStatuses,
+    turnStatuses: presentTurnStatuses(turnStatuses),
     turnDiffs,
     openedPullRequests: openedPullRequests.byTurn,
     expandedTurnKeys: expandedTurnIds,
@@ -361,6 +361,7 @@ export function NativeChatMessageList({
                 botFindUnfolded={botChat ? unfoldedForFind : undefined}
               >
                 <NativeChatBotFindUnfoldedContext value={botChat ? unfoldedForFind : undefined}>
+                  {introduction}
                   {scope.lead}
                   <NativeChatTranscriptItems
                     transcriptKey={transcriptKey}

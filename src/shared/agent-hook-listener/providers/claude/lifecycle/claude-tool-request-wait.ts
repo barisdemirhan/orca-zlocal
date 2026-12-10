@@ -1,3 +1,4 @@
+import { isAskUserQuestionTool } from '../../../../agent-status/lifecycle/agent-question-answered-intent'
 import type { ParsedAgentStatusPayload } from '../../../../agent-status/contracts/agent-status-types'
 import { readClaudeBatchSettledRequests } from '../../../claude-settled-permission-requests'
 import { claudeHasRequestAwaitingUser } from '../../../claude-tool-request-identity'
@@ -7,6 +8,26 @@ import { buildClaudeCachedLeadStatusPayload } from './claude-lifecycle-events'
 import { resolveClaudePaneStatus } from './claude-pane-hold-evidence'
 import { setClaudeMainAgentTurnState } from './claude-roster-state'
 import { buildClaudeStatusPayload } from './claude-status-build'
+
+export function settlesSiblingOfClaudeQuestion(
+  state: HookListenerState,
+  paneKey: string,
+  eventName: unknown,
+  eventAgentId: string | undefined,
+  eventToolUseId: string | undefined
+): boolean {
+  const previousLead = state.claudeLeadStateByPaneKey.get(paneKey)
+  const previousTool = state.lastToolByPaneKey.get(paneKey)
+  return (
+    eventAgentId === undefined &&
+    previousLead?.state === 'waiting' &&
+    isAskUserQuestionTool(previousTool?.toolName) &&
+    (eventName === 'PostToolUse' || eventName === 'PostToolUseFailure') &&
+    previousLead.waitingToolUseId !== undefined &&
+    eventToolUseId !== undefined &&
+    eventToolUseId !== previousLead.waitingToolUseId
+  )
+}
 
 /** A batch end proves its listed requests ended, not that the owner's current prompt did or that work began. */
 export function settleClaudeToolBatch(

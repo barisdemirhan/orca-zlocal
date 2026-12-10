@@ -1,15 +1,21 @@
 import type { TabListRef } from '../../bots/team-share/teammate-rules'
 import type { AgentHookServer } from '../server/agent-hook-server'
+import type { AgentHubLedger } from '../../runtime/agent-hub/agent-hub-ledger'
 
 type StatusRowIdentity = { paneKey: string; worktreeId?: string; terminalHandle?: string }
 
 type SessionTabsRepublisher = {
+  agentHub?: Pick<AgentHubLedger, 'clearProgress'>
   getStatusTabList(identity: StatusRowIdentity): TabListRef | null
   scheduleSessionTabListAgentStatusHeartbeat(list: TabListRef, paneKey?: string): void
   touchSessionTabList(list: TabListRef, options?: { statusPaneKeys?: readonly string[] }): void
 }
 
-type StatusStore = Pick<AgentHookServer, 'subscribeStatusFreshness' | 'subscribeStatusRowMutations'>
+type StatusStore = Pick<
+  AgentHookServer,
+  'subscribeStatusFreshness' | 'subscribeStatusRowMutations'
+> &
+  Partial<Pick<AgentHookServer, 'subscribeStatusChanges' | 'getStatusChangeSnapshot'>>
 
 function sameStatusRowIdentity(a: StatusRowIdentity, b: StatusRowIdentity): boolean {
   return (
@@ -25,6 +31,31 @@ export function installHookStatusSessionTabsRepublish(
   statusStore: StatusStore,
   getRuntime: () => SessionTabsRepublisher | null | undefined
 ): () => void {
+  const activePanes = (statuses: ReturnType<AgentHookServer['getStatusChangeSnapshot']>) =>
+    new Set(
+      statuses
+        .filter(
+          (status) =>
+            status.observedInCurrentRuntime &&
+            (status.state === 'working' || status.state === 'blocked' || status.state === 'waiting')
+        )
+        .map((status) => status.paneKey)
+    )
+  let previousActive = activePanes(statusStore.getStatusChangeSnapshot?.() ?? [])
+  const unsubscribeStatus = statusStore.subscribeStatusChanges?.((statuses) => {
+    for (const status of statuses) {
+      // Only a finished turn clears it: blocked/waiting resume the same work, and an absent or
+      // unconfirmed host row is not evidence that a remote turn ended.
+      if (
+        status.observedInCurrentRuntime &&
+        status.state === 'done' &&
+        previousActive.has(status.paneKey)
+      ) {
+        getRuntime()?.agentHub?.clearProgress(status.paneKey)
+      }
+    }
+    previousActive = activePanes(statuses)
+  })
   const unsubscribeMutations = statusStore.subscribeStatusRowMutations((mutation) => {
     const runtime = getRuntime()
     if (!runtime) {
@@ -71,6 +102,7 @@ export function installHookStatusSessionTabsRepublish(
     }
   })
   return () => {
+    unsubscribeStatus?.()
     unsubscribeMutations()
     unsubscribeFreshness()
   }

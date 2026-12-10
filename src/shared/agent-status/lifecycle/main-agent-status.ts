@@ -1,3 +1,7 @@
+import {
+  automationTurnResultsEqual,
+  type AutomationTurnResult
+} from '../../automations/automation-turn-result'
 import type { AgentStatusState } from '../contracts/agent-status-types'
 import type { AgentTurnOutcome } from './agent-turn-outcome'
 
@@ -8,6 +12,7 @@ export type AgentMainAgentStatus = {
   /** Latest finished-turn verdict, only while done; a new turn clears it. Provider-reported, inferred cancellation, or host-observed end.
    * Absent means unknown: never infer success from plain Stop, because older providers omit interrupt flags. */
   outcome?: AgentTurnOutcome
+  automationTurn?: AutomationTurnResult
   /** On a `failure` outcome: what the provider said failed. */
   failure?: AgentTurnFailure
   /** A user’s Stop is ending the working turn. Structured hosts publish it; readers display it without storing it. */
@@ -55,6 +60,7 @@ export function mainAgentStatusEqual(
   return (
     a.state === b.state &&
     a.outcome === b.outcome &&
+    automationTurnResultsEqual(a.automationTurn, b.automationTurn) &&
     a.failure?.error === b.failure?.error &&
     a.failure?.message === b.failure?.message &&
     a.failure?.resetsAt === b.failure?.resetsAt &&

@@ -17,6 +17,7 @@ import {
 } from '../../components/sidebar/workspace-card/identity/child-workspaces-toggle-target'
 import { requestTerminalTabRename } from '../../components/tab-bar/terminal-tabs/terminal-tab-rename-request'
 import { useAppStore } from '../../store/index'
+import { agentHubCommandHandlers } from '@/components/agent-hub/agent-hub-command-handlers'
 import { showWorkspaceListThen } from '../../components/app-rail/app-rail-navigation'
 import { isWorkspaceBoardAvailable } from '../../../../shared/settings/workspace-board-availability'
 import { readRuntimeStatuses } from '@/store/slices/runtime-status/views/runtime-status-owner'
@@ -202,14 +203,13 @@ export function createAppCommandHandlers(
         })
       }
     ],
+    ...agentHubCommandHandlers(claim),
     [
       'floatingWorkspace.maximize',
-      () => {
-        if (floatingTerminalOpen || !floatingWorkspaceShortcutsActive) {
-          return false
-        }
-        return claim('floatingWorkspace.maximize', openFloatingWorkspaceMaximized)
-      }
+      () =>
+        !floatingTerminalOpen &&
+        floatingWorkspaceShortcutsActive &&
+        claim('floatingWorkspace.maximize', openFloatingWorkspaceMaximized)
     ],
     [
       'tab.rename',

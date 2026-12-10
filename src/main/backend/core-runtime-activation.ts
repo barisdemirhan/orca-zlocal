@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- Why: the personal pane spawn-lineage restore (1 line) sits on top of upstream's file, already at the limit. */
 import type { BackendCoreHost } from './core-runtime'
 import type { OrcadHandle } from '../orcad/serve-startup/orcad-start-contract'
 import type { BackendCoreProfileShutdown } from './core-profile-shutdown'
@@ -213,6 +214,8 @@ export async function activateBackendRuntime(
   bindOrcadStopTerminalAdmission(runtime.terminalUpdateAdmission)
   profileShutdown.paneGrids = profileShutdown.paintLedger = runtime
   runtime.beginStructuredAgentSessionStartupOpen(chatJournal.maintenanceAfter, chatJournal.open)
+  // Hands the hook server the persisted "started by" links now that it is wired.
+  runtime.restorePaneSpawnLineage()
   const relay = await attachOrcadRuntimeServices({
     runtime,
     store: profileStore,

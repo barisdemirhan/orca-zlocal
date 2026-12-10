@@ -1,4 +1,5 @@
 import { useAppStore } from '../../../store/index'
+import { getTerminalMountRetentionLeases } from '../../terminal-pane/terminal-mount-retention-leases'
 import {
   canAdmitTerminalTabsForStartup,
   canDeferColdActivationTabsForHost,
@@ -130,6 +131,12 @@ export function applyTerminalColdActivation(controller: TerminalParkingFoundatio
       activityTerminalPortals,
       pendingStartupByTabId
     })
+
+    for (const lease of getTerminalMountRetentionLeases()) {
+      if (lease.worktreeId === renderedActiveWorktreeId) {
+        immediateTabIds.add(lease.tabId)
+      }
+    }
     const activationHostSupportsDeferral = canDeferColdActivationTabsForHost({
       executionHostId: activeWorktreeDeferralHostId,
       pairedRuntimeParkingEnvironmentIds
@@ -219,7 +226,8 @@ export function applyTerminalColdActivation(controller: TerminalParkingFoundatio
     backgroundMountTabIdsByWorktreeRef.current,
     mountedWorktreeIdsRef.current,
     tabsByWorktree,
-    activationDeferredMountTabIdsByWorktreeRef.current
+    activationDeferredMountTabIdsByWorktreeRef.current,
+    useAppStore.getState().unifiedTabsByWorktree
   )
   if (startupHeldWorktreeId) {
     holdTerminalTabsForStartup(

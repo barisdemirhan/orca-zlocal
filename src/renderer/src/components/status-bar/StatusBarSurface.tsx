@@ -1,3 +1,4 @@
+import { useAppStore } from '@/store'
 import { withShortcutHint } from '@/lib/keyboard/with-shortcut-hint'
 import { PanelsTopLeft } from 'lucide-react'
 import React from 'react'
@@ -33,6 +34,11 @@ const PortsStatusSegment = lazyWithRetry(() =>
     default: module.PortsStatusSegment
   }))
 )
+const AgentHubRoot = lazyWithRetry(() =>
+  import('../agent-hub/AgentHubRoot').then((module) => ({
+    default: module.AgentHubRoot
+  }))
+)
 const SshStatusSegment = lazyWithRetry(() =>
   import('./host-connections/SshStatusSegment').then((module) => ({
     default: module.SshStatusSegment
@@ -50,6 +56,7 @@ export function StatusBarSurface({
   // Memoized labels still need to follow language changes.
   useTranslation()
   const controller = useStatusBarController(floatingTerminalOpen)
+  const agentHubEnabled = useAppStore((s) => s.settings?.experimentalAgentHub === true)
   if (!controller) {
     return null
   }
@@ -102,6 +109,7 @@ export function StatusBarSurface({
           ) : null}
           {showGitBlame ? <GitBlameStatusSegment /> : null}
           <React.Suspense fallback={null}>
+            {agentHubEnabled && !isPairedWebClientWindow() ? <AgentHubRoot /> : null}
             {petEnabled ? <PetStatusSegment /> : null}
             {showResourceUsage ? <ResourceUsageStatusSegment /> : null}
             {showPorts ? <PortsStatusSegment /> : null}

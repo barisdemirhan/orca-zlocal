@@ -50,6 +50,12 @@ export function useNativeChatQuestionForm({
     selections,
     setSelections,
     otherText,
-    setOtherText
+    updateOtherText(qi: number, value: string) {
+      setOtherText((prev) => {
+        const next = [...prev]
+        next[qi] = value
+        return next
+      })
+    }
   }
 }

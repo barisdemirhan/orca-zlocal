@@ -14,7 +14,7 @@ import { publishWorkspaceViewChanges } from './client/settings/runtime-workspace
 import { publishBotViewChanges } from '../bots/bot-view-change-publication'
 import { syncPRAutoRefreshCadence } from '../github/pull-requests/refresh/pr-auto-refresh-cadence-sync'
 import { sidebarFactsRuntime } from './sidebar-inputs/orca-runtime-sidebar-temporal'
-import { OrcaRuntimeWithClosedTabReopen } from './session-tabs/reopen/closed-tab-reopen-runtime'
+import { OrcaRuntimeWithAgentHubQuestions } from './orca-runtime-agent-hub-questions'
 import { ORCA_SIDEBAR_INPUTS_IS_MAIN } from '../../shared/sidebar-list/feed/sidebar-inputs-switch'
 import { ORCA_LAYOUT_OWNER_IS_MAIN } from '../../shared/workspace-layout/layout-owner-switch'
 import type { RuntimeCommandSurfaceHost } from './construction/runtime-installed-command-surfaces'
@@ -67,7 +67,7 @@ import { watchPairedServerAskListening } from './orchestration/federation/paired
 import { publishEveryonesActivityMarkChanges } from './client/activity-marks/teammate-activity-marks'
 
 // oxlint-disable-next-line typescript/no-unsafe-declaration-merging -- SAFETY: The existing Linear installer supplies the canonical prototype surface.
-class OrcaRuntimeService extends OrcaRuntimeWithClosedTabReopen {
+class OrcaRuntimeService extends OrcaRuntimeWithAgentHubQuestions {
   protected override assertStructuredQueuedMessageAllowed(sessionId: string, messageId: string) {
     botGroups.assertBotGroupQueuedMessageAllowed(this, sessionId, messageId)
   }
@@ -134,7 +134,7 @@ class OrcaRuntimeService extends OrcaRuntimeWithClosedTabReopen {
   get sidebarFacts() {
     return sidebarFactsRuntime(this)
   }
-  // Idle without relay hosts; refresh only while a window or phone consumes sidebar state.
+  // Switch point. Idle until relay hosts attach; the fallback refresh runs while a window shows the sidebar or a phone reads the feed.
   readonly pairedServerRows = ORCA_SIDEBAR_INPUTS_IS_MAIN
     ? new PairedServerRowsProducer({
         hasDemand: () =>
@@ -198,9 +198,11 @@ class OrcaRuntimeService extends OrcaRuntimeWithClosedTabReopen {
     return this.references.find(params)
   }
 
-  constructor(...args: ConstructorParameters<typeof OrcaRuntimeWithClosedTabReopen>) {
+  constructor(...args: ConstructorParameters<typeof OrcaRuntimeWithAgentHubQuestions>) {
     super(...args)
-    // Headless hosts must register both invalidators themselves; they never load desktop IPC.
+    // Why: the runtime listing re-runs a scan the worktree-change generation overtook and re-lists
+    // through this runtime's scan cache, so a worktree change must reach both. The desktop IPC
+    // module registers the generation bump at load; a headless host never loads it.
     registerDetectedWorktreeScanInvalidation()
     registerWorktreeChangeInvalidator((repoId) => this.invalidateWorktreeCatalog(repoId))
     onWorktreeCatalogHeadsPatched(() => this.invalidateResolvedWorktreeCache())

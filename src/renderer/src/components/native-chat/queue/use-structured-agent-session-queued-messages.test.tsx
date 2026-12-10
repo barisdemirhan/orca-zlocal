@@ -60,7 +60,11 @@ it('sends one full ordered snapshot, preserves cards on a lost reply and retries
   ) => {
     expect(method).toBe('agentSession.queuedMessagesSendAll')
     expect(fingerprintMethod).toBe(method)
-    sent.push({ batch: fields.batch, operationId })
+    expect(typeof operationId).toBe('string')
+    sent.push({
+      batch: fields.batch,
+      operationId: typeof operationId === 'string' ? operationId : undefined
+    })
     await first.promise
     return {
       kind: 'not-done',

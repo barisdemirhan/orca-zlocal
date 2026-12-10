@@ -13,7 +13,7 @@ import type { GlobalSettings } from '../../../../shared/settings/global-settings
 
 type BotHomeStore = {
   getSettings?: () => Partial<Pick<GlobalSettings, 'botsEnabled'>>
-  getBots?: () => readonly Pick<Bot, 'folderWorkspaceId' | 'chatSessionId' | 'shares'>[]
+  getBots?: () => readonly Pick<Bot, 'folderWorkspaceId' | 'chatSessionId' | 'shares' | 'role'>[]
 }
 
 /** The session the bot whose home `workspaceId` is names Home now; null off a bot's page or with bots off. */
@@ -23,10 +23,10 @@ export function botHomeSessionId(
   // Whose list it is: each person's own Home pins in theirs.
   of: BotHomeOf = 'owner'
 ): string | null {
-  const bot = areHostBotsEnabled(store?.getSettings?.())
-    ? botOfHomeWorkspace(store?.getBots?.() ?? [], workspaceId)
-    : undefined
-  return bot ? botHome(bot, of) : null
+  const bot = botOfHomeWorkspace(store?.getBots?.() ?? [], workspaceId)
+  return bot && (bot.role === 'orb' || areHostBotsEnabled(store?.getSettings?.()))
+    ? botHome(bot, of)
+    : null
 }
 
 /** The Home pinned in a tab list: a teammate's own list pins their Home, not the owner's. */

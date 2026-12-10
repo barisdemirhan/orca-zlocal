@@ -1,6 +1,6 @@
-// Hover or keyboard focus swaps the age for Done, Snooze, and Cancel on open items.
+// Hover or keyboard focus swaps the age for Open chat, Done, Snooze, and Cancel on open items.
 import { memo, useId } from 'react'
-import { Check, Clock, X } from 'lucide-react'
+import { Check, Clock, House, MessageSquare, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
@@ -121,7 +121,11 @@ function sameRowProps(prev: BotItemRowProps, next: BotItemRowProps): boolean {
   )
 }
 
-export type BotItemRowAction = { kind: 'open' } | { kind: 'done' } | { kind: 'cancel' }
+export type BotItemRowAction =
+  | { kind: 'open' }
+  | { kind: 'chat' }
+  | { kind: 'done' }
+  | { kind: 'cancel' }
 
 function BotItemRowView({
   item,
@@ -145,6 +149,9 @@ function BotItemRowView({
   const closed = item.status === 'done' || item.status === 'canceled'
   const doneLabel = t('bots.items.row.done', 'Done')
   const snoozeLabel = t('bots.items.snooze.menu', 'Snooze')
+  const chatLabel = t('bots.items.row.openChat', 'Open chat')
+  // A deleted chat can't be opened.
+  const ChatIcon = item.chat.gone ? null : item.chat.kind === 'home' ? House : MessageSquare
   const cancelLabel = t('bots.items.row.cancel', 'Cancel')
   // Needs you's question, or what Waiting waits on, shows in the row's hover card; the row stays one
   // line like the others.
@@ -285,6 +292,24 @@ function BotItemRowView({
             'pointer-events-none flex gap-0.5 opacity-0 group-has-[:focus-visible]/item:pointer-events-auto group-has-[:focus-visible]/item:opacity-100 group-hover/item:pointer-events-auto group-hover/item:opacity-100 has-[[aria-expanded=true]]:pointer-events-auto has-[[aria-expanded=true]]:opacity-100'
           )}
         >
+          {ChatIcon ? (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost-on-accent"
+                  size="icon-xs"
+                  aria-label={chatLabel}
+                  tabIndex={tabbable ? undefined : -1}
+                  onClick={() => onAction(item, { kind: 'chat' })}
+                >
+                  <ChatIcon className="size-3.5" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent side="top" sideOffset={4}>
+                {chatLabel}
+              </TooltipContent>
+            </Tooltip>
+          ) : null}
           <Tooltip>
             <TooltipTrigger asChild>
               <Button

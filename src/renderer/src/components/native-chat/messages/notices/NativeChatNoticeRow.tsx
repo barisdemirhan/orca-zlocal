@@ -49,6 +49,7 @@ import {
 import { agentSessionFailureDetailText } from '../../../../../../shared/agent-session/failures/agent-session-failure-quoted-detail'
 import { readWholeAgentSessionFailureFact } from '../../../../../../shared/agent-session/failures/agent-session-failure'
 import { nativeChatFailureNoticeText } from './native-chat-failure-notice-text'
+import { useNativeChatOrbNotice } from './native-chat-orb-notice'
 import { nativeChatHostDetailText } from './native-chat-host-detail-text'
 import { NativeChatTranscriptSignInNotice } from '../../host-access/NativeChatSignInRow'
 import { nativeChatSignInHostWords } from '../../host-access/native-chat-sign-in-notice'
@@ -89,6 +90,7 @@ export function NativeChatNoticeRow({
 }): React.JSX.Element {
   const t = useTranslate()
   useTranslation()
+  const orb = useNativeChatOrbNotice(block)
   const inSubagentSheet = useContext(NativeChatInSubagentSheet)
   const orcaStopView = useNativeChatOrcaStopView()
 
@@ -137,7 +139,7 @@ export function NativeChatNoticeRow({
       </pre>
     )
   }
-  const botCard = nativeChatBotCard(block, messageId ?? '', timestamp)
+  const botCard = orb.row ?? nativeChatBotCard(block, messageId ?? '', timestamp)
   if (botCard) {
     return botCard
   }
@@ -260,7 +262,8 @@ export function NativeChatNoticeRow({
         { continueAvailable, remoteHost },
         sayNativeChatOrcaStopTranslated
       )
-    : nativeChatFailureNoticeText({
+    : (orb.text ??
+      nativeChatFailureNoticeText({
         text: block.text,
         failure,
         agentName,
@@ -269,7 +272,7 @@ export function NativeChatNoticeRow({
         remoteHost,
         wslDistro,
         t
-      })
+      }))
   const failureDetail = agentSessionFailureDetailText(failure)
   // The dock's card says the chat's current stop, and a past one leaves only Antigravity's sign-in
   // offer; a current notice the card is not saying (e.g. a /compact's) keeps its full row.

@@ -20,10 +20,8 @@ import { installExternalConversations } from '../../external-conversations/exter
 import { HEADLESS_RUNTIME_WINDOW_ID } from '../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import { parsePaneKey } from '../../../shared/workspace-layout/stable-pane-id'
 import { folderWorkspaceKey } from '../../../shared/workspace/identity/workspace-scope'
-import {
-  OrcaRuntimeWithTerminalWorkerRestartResume,
-  unrefTimer
-} from './orca-runtime-terminal-worker-restart-resume'
+import { OrcaRuntimeWithAgentHub } from '../orca-runtime-agent-hub'
+import { unrefTimer } from './orca-runtime-terminal-worker-restart-resume'
 import { getRuntimeDesktopSurface } from './runtime-desktop-surface'
 import type { AgentStatusStoreView } from '../sidebar-inputs/workspace-facts/workspace-activity-facts-producer'
 import { subscribeHookStatusTitles } from '../terminal/layout/hook-status-title-subscription'
@@ -47,7 +45,7 @@ import {
 import { TerminalUsageLimit } from '../terminal/recovery/terminal-usage-limit'
 
 /** All hosts/builds own transition detection and windowless phone pushes. */
-export abstract class OrcaRuntimeWithAgentTransitions extends OrcaRuntimeWithTerminalWorkerRestartResume {
+export abstract class OrcaRuntimeWithAgentTransitions extends OrcaRuntimeWithAgentHub {
   readonly agentTransitions = new AgentTransitionDetector({
     resolveTabWorktreeId: (tabId) => this.tabs.get(tabId)?.worktreeId,
     subscribeToPtyExit: (ptyId, listener) => this.subscribeToPtyExit(ptyId, listener),
@@ -205,7 +203,7 @@ export abstract class OrcaRuntimeWithAgentTransitions extends OrcaRuntimeWithTer
     })
   }
 
-  constructor(...args: ConstructorParameters<typeof OrcaRuntimeWithTerminalWorkerRestartResume>) {
+  constructor(...args: ConstructorParameters<typeof OrcaRuntimeWithAgentHub>) {
     super(...args)
     this.servedOrcaProfileId = args[2]?.servedOrcaProfileId ?? null
     this.automation.botChat = (bot, id) => botChatTakingMail(this, bot, id)

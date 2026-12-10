@@ -1,3 +1,4 @@
+import { automationTurnResultsEqual } from '../../../../shared/automations/automation-turn-result'
 import { agentProviderSessionsEqual } from '../../../../shared/agent-session/lifecycle/resume/agent-provider-session-equality'
 import type { AgentSessionStatusSummary } from '../../../../shared/agent-session/agent-session-wire'
 import { agentSessionBackgroundTasksEqual } from '../../../../shared/agent-session/background-tasks/agent-session-background-task-wire'
@@ -56,6 +57,7 @@ export function structuredStatusSummariesEqual(
     a.namingError?.message === b.namingError?.message &&
     a.namingError?.failedAt === b.namingError?.failedAt &&
     a.turnOutcome === b.turnOutcome &&
+    automationTurnResultsEqual(a.automationTurn, b.automationTurn) &&
     a.stopping === b.stopping &&
     a.awaitsAnswer === b.awaitsAnswer &&
     a.awaitsQuestion?.itemId === b.awaitsQuestion?.itemId &&

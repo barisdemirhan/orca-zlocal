@@ -1,3 +1,5 @@
+import { settledAutomationTurnResult } from '../../automations/automation-turn-result'
+import { readAgentJournalTurn } from '../lifecycle/records/agent-session-turn-record'
 import {
   CHAT_PANE_ADDRESS_PREFIX,
   chatPaneAddressTabId,
@@ -14,13 +16,12 @@ import {
 } from '../../agent-status/contracts/agent-status-field-normalization'
 import {
   AGENT_JOURNAL_MESSAGE_SEND_MODES,
-  AGENT_JOURNAL_MESSAGE_STATES,
-  type AgentJournalMessageItem,
   type AgentJournalMessageSendMode,
   type AgentJournalRenderItem,
   type AgentJournalSubmission
 } from '../journal/agent-session-journal-types'
 import type { AgentTurnOutcome } from '../../agent-status/lifecycle/agent-turn-outcome'
+import { structuredMessageLifecycle } from '../../structured-agent-session-message-lifecycle'
 import type { AgentSessionAwaitedQuestion, AgentSessionStatusSummary } from '../agent-session-wire'
 import { structuredAgentSessionAwaitedPrompt } from './structured-agent-session-awaited-prompt'
 import { agentJournalLinkageFields } from '../journal/agent-session-journal-producer'
@@ -64,20 +65,6 @@ function isAgentJournalMessageSendMode(value: string): value is AgentJournalMess
   return AGENT_JOURNAL_MESSAGE_SEND_MODES.some((mode) => mode === value)
 }
 
-/** A state this build cannot name reads as completed: a newer host's row is never live here. */
-function messageLifecycle(
-  body: AgentJournalMessageItem
-): Pick<NativeChatMessage, 'state' | 'completedAt'> {
-  const state: string | undefined = body.state
-  if (state === undefined) {
-    return {}
-  }
-  return {
-    state: AGENT_JOURNAL_MESSAGE_STATES.find((known) => known === state) ?? 'completed',
-    ...(body.completedAt !== undefined ? { completedAt: body.completedAt } : {})
-  }
-}
-
 const projectedItems = new WeakMap<AgentJournalRenderItem, NativeChatMessage | null>()
 
 /** Render all producers and retain linkage for child sections; current-status readers separately scope to the root agent. */
@@ -106,7 +93,8 @@ export function projectStructuredItemToNativeChat(
   // Reducer updates replace journal items, so unchanged rows keep their render caches.
   const projected = command?.idle ? null : itemBlocks(item)
   const sentAs = item.body.kind === 'message' ? item.body.sentAs : undefined
-  const lifecycle = item.body.kind === 'message' ? messageLifecycle(item.body) : {}
+  const lifecycle = item.body.kind === 'message' ? structuredMessageLifecycle(item.body) : {}
+  const spoken = item.body.kind === 'message' ? item.body.spoken : undefined
   const message: NativeChatMessage | null = projected
     ? {
         ...agentJournalItemRowOrigin(item),
@@ -117,6 +105,7 @@ export function projectStructuredItemToNativeChat(
         ...(sentAs !== undefined && isAgentJournalMessageSendMode(sentAs) ? { sentAs } : {}),
         ...lifecycle,
         ...(command ? { command } : {}),
+        ...(spoken ? { spoken } : {}),
         ...nativeChatMessageSenderFields(item.body, projected.role),
         ...(projected.drawnMarkdown !== undefined
           ? { drawnMarkdown: projected.drawnMarkdown }
@@ -169,7 +158,7 @@ export function projectStructuredAgentSessionStatus(
 /** Name sidebar activity fields like agent-status entries for direct row consumption. */
 export type StructuredAgentSessionStatusProjection = Pick<
   AgentSessionStatusSummary,
-  'awaitsApproval' | 'awaitsBlockingQuestion' | 'attentionAsksOnlyQuestions'
+  'awaitsApproval' | 'awaitsBlockingQuestion' | 'attentionAsksOnlyQuestions' | 'automationTurn'
 > & {
   status: StructuredAgentSessionProjectedStatus | null
   latestPrompt: string
@@ -244,6 +233,21 @@ export function projectStructuredAgentSessionStatusState(
   // Only idle sessions report a finished-request verdict.
   const request = status === 'idle' ? latestRequest : null
   const turnOutcome = nativeChatStatusTurnOutcome(request, items, submissions, bodyOf)
+  const turnItem =
+    request?.kind === 'turn'
+      ? items.findLast(
+          (item) => !item.agentId && readAgentJournalTurn(item.body)?.turnId === request.id
+        )
+      : undefined
+  const openerId = turnItem && readAgentJournalTurn(turnItem.body)?.userItemId
+  const opener = openerId
+    ? (itemOf?.(openerId) ?? items.find((item) => item.itemId === openerId))
+    : undefined
+  const automationTurn = settledAutomationTurnResult(
+    turnItem,
+    opener && opener.sequence > context.sequence ? opener : undefined,
+    items
+  )
   const statusStartedAt = structuredAgentSessionStatusStartedAt(
     status,
     items,
@@ -265,6 +269,7 @@ export function projectStructuredAgentSessionStatusState(
       ...(toolInput ? { toolInput } : {}),
       ...(lastAssistantMessage ? { lastAssistantMessage } : {}),
       ...(turnOutcome ? { turnOutcome } : {}),
+      ...(automationTurn ? { automationTurn } : {}),
       ...(statusStartedAt !== undefined ? { statusStartedAt } : {}),
       ...structuredAgentSessionAwaitedPrompt(pending)
     }

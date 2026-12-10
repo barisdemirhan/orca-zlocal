@@ -18,6 +18,7 @@ import {
 } from '../../../../shared/rpc-contract/bots-items-params'
 import { noteBotItemWrite } from '../../../bots/bot-item-chat-notes'
 import { BotItemError } from '../../../bots/bot-item-error'
+import { botOfCaller } from '../../../bots/bot-of-caller'
 import { botItemListScope } from '../../../bots/bot-item-access'
 import { botHomeFolder } from '../../../bots/bot-home'
 import { assertBotItemVersion } from '../../../bots/bot-items-edits'
@@ -57,8 +58,8 @@ const LIST = defineMethod({
   params: BotItemsList,
   handler: async (params, context) => {
     const { runtime } = context
-    runtime.bots.assertEnabled()
     const bot = itemsReader(params, context)
+    runtime.bots.assertEnabled(bot)
     const statuses: readonly BotItemStatus[] = params.statuses?.length
       ? botItemStatusesForClient(params.statuses, context)
       : params.all
@@ -100,9 +101,10 @@ const SHOW = defineMethod({
   params: BotItemsShow,
   handler: async (params, context) => {
     const { runtime } = context
-    runtime.bots.assertEnabled()
+    runtime.bots.assertEnabled(botOfCaller(runtime, params.callerSessionId, context.pairedDeviceId))
     const store = runtime.botItems.store()
     const record = await resolveItem(store, params.item)
+    runtime.bots.assertEnabled(runtime.bots.list().find((entry) => entry.id === record.ownerBotId))
     const after = params.after !== undefined ? parseBotItemEventId(params.after) : 0
     if (after === null) {
       throw new BotItemError('invalid_argument', '--after takes an event id such as e41.')

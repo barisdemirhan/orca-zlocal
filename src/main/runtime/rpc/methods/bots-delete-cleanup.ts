@@ -137,7 +137,8 @@ export async function deleteBotHandler(
   params: BotDeleteParams,
   runtime: OrcaRuntimeService
 ): Promise<{ deleted: boolean }> {
-  const bot = runtime.bots.list().find((entry) => entry.id === params.botId)
+  // A reserved bot (the Orb) is left out, so its delete refuses below before any cleanup runs.
+  const bot = runtime.bots.list().find((entry) => entry.id === params.botId && !entry.role)
   const sessionIds = bot ? collectBotSessionIds(bot) : []
   if (bot) {
     refuseUnsavedFolderDrafts(runtime.requireStore(), bot.folderWorkspaceId)

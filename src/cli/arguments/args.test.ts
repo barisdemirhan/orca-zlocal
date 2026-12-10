@@ -39,6 +39,15 @@ describe('parseArgs', () => {
     expect(parsed.flags.get(positional)).toBe(value)
   })
 
+  it('reads the Hub wait duration without changing orchestration’s boolean wait', () => {
+    const hub = parseArgs(['hub', 'ask', 'Go?', '--wait', '2s'], undefined, COMMAND_SPECS)
+    expect(hub.commandPath).toEqual(['hub', 'ask', 'Go?'])
+    expect(hub.flags.get('wait')).toBe('2s')
+    const orchestration = parseArgs(['orchestration', 'check', '--wait'], undefined, COMMAND_SPECS)
+    expect(orchestration.commandPath).toEqual(['orchestration', 'check'])
+    expect(orchestration.flags.get('wait')).toBe(true)
+  })
+
   it.each([
     [['terminal', 'send', '--text', 'hi', '--enter=true'], 'enter'],
     [['orchestration', 'reset', '--all=false'], 'all'],

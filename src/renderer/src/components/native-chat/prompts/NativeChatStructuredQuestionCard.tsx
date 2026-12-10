@@ -24,6 +24,7 @@ type Props = {
   isSubmitting?: boolean
   shouldFocus?: boolean
   answerInputRef?: RefObject<HTMLTextAreaElement | null>
+  multiline?: boolean
   joinedAbove?: React.ReactNode
   attachTo?: NativeChatQuestionAttachTo
   collapsed?: boolean
@@ -63,6 +64,7 @@ function StructuredQuestionCard({
   isSubmitting,
   shouldFocus,
   answerInputRef,
+  multiline = false,
   memoryKey,
   joinedAbove,
   attachments
@@ -70,10 +72,14 @@ function StructuredQuestionCard({
   const card = structuredQuestionCard(questions)
   return (
     <NativeChatQuestionCard
+      layout={multiline ? 'embedded' : 'composer'}
       prompt={card.prompt}
       memoryKey={memoryKey}
       allowOther={card.allowOther}
-      freeTextInputs={card.freeTextInputs}
+      freeTextInputs={card.freeTextInputs.map((input) => ({
+        ...input,
+        multiline: input?.multiline ?? multiline
+      }))}
       onAnswer={(selections) => {
         const answers = structuredQuestionAnswers(questions, selections)
         if (answers) {

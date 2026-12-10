@@ -16,6 +16,7 @@ import {
   NativeChatCodeBlock,
   NativeChatPlainCodeBlock
 } from '../../markdown/code/NativeChatCodeBlock'
+import { NativeChatSpokenLabel } from '../../NativeChatSpokenLabel'
 import { NATIVE_CHAT_ROW_LANDING_RING } from './native-chat-row-landing-ring'
 import { NativeChatAgentControls } from '../actions/NativeChatAgentControls'
 import { NativeChatImageAttachments } from '../../media/images/NativeChatImageAttachments'
@@ -106,6 +107,7 @@ export function NativeChatAssistantMessageRow({
         isSystem && 'text-xs text-chat-foreground-faint'
       )}
     >
+      <NativeChatSpokenLabel message={message} />
       <NativeChatImageAttachments
         blocks={prose}
         runtimeContext={runtimeContext}

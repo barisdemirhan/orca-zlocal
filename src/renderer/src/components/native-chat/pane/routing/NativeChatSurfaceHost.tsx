@@ -1,23 +1,21 @@
-import { Activity, memo, Suspense, useCallback, useMemo, useState } from 'react'
-import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
+import { useShallow } from 'zustand/react/shallow'
+import { NativeChatSurfaceMount } from './NativeChatSurfaceMount'
+import { useAgentHubRetainedChatIds } from '../../../agent-hub/agent-hub-chat-destinations'
+import {
+  chatWorkspaceByTabId,
+  structuredChatTabById
+} from '@/lib/agent-session/tab-identity/structured-chat-tab-index'
+import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../../../../shared/workspace/identity/floating-workspace-id'
+import { memo, useCallback, useMemo, useState } from 'react'
 import type { Tab, TabGroup } from '../../../../../../shared/workspace-layout/tab-groups/tab-types'
 import { useAppStore } from '@/store'
 import type { WorktreeRuntimeOwnerState } from '@/lib/workspace/ownership/worktree-runtime-owner-state'
 import {
   sameStructuredAgentSessionOwnerInputs,
   snapshotStructuredAgentSessionOwnerInputs,
-  structuredAgentSessionOwnerForTab,
-  structuredAgentSessionTargetForHost
+  structuredAgentSessionOwnerForTab
 } from '@/runtime/native-chat/session-ownership/structured-agent-session-owner'
-import { ActivityPortalContainer } from '@/components/ui/activity-portal-container'
-import { takePendingChatPaneFlash } from '@/components/terminal-pane/input/focus/focused-pane-rim-flash'
-import { RetainedPaneHost } from '../../../tab-group/retained-pane/RetainedPaneHost'
-import { PaneCard } from '../../../tab-group/panel/PaneCard'
-import { NativeChatComposerEditorOwner } from '../../composer/editor/native-chat-composer-editor-owner'
-import { NativeChatHostOutageOwner } from '../../host-access/native-chat-host-outage-owner'
-import { NativeChatPaneLifetime } from '../ownership/native-chat-pane-lifetime'
 import { isStructuredTab } from '../../../../../../shared/agent-session/view/structured-agent-session-tab'
-import { NativeChatViewTabContext } from '../ownership/native-chat-view-memory'
 import {
   assignNativeChatSurfaceSlots,
   EMPTY_NATIVE_CHAT_SURFACE_SLOT_STATE,
@@ -25,8 +23,6 @@ import {
   type ShownNativeChatSurfaceEntry,
   type StructuredAgentSessionTab
 } from './native-chat-surface-slots'
-
-const NativeChatView = lazy(() => import('../../NativeChatView'))
 
 const EMPTY_UNIFIED_TABS: readonly Tab[] = []
 const EMPTY_GROUPS: readonly TabGroup[] = []
@@ -136,67 +132,22 @@ export const NativeChatSurfaceSlot = memo(function NativeChatSurfaceSlot({
 }: {
   entry: ShownNativeChatSurfaceEntry
 }): React.JSX.Element | null {
-  const { tab, groupId, owner, worktreeId, isActive, isFocusedGroup, preparingHandoff } = entry
+  const { tab, groupId, worktreeId, isActive, isFocusedGroup, preparingHandoff } = entry
   const focusGroup = useAppStore((state) => state.focusGroup)
   const focusOwningGroup = useCallback(
     (targetGroupId: string) => focusGroup(worktreeId, targetGroupId),
     [focusGroup, worktreeId]
   )
-  const target = useMemo(() => structuredAgentSessionTargetForHost(owner), [owner])
-  const effectsConnected = isActive || preparingHandoff
-  const conversationKey = `${owner}:${tab.entityId}`
-  const viewTab = useMemo(
-    () => ({ tabId: tab.id, worktreeId: tab.worktreeId, conversation: conversationKey }),
-    [tab.id, tab.worktreeId, conversationKey]
-  )
-  const takeChatPaneFlash = useCallback(
-    (pane: HTMLElement) => takePendingChatPaneFlash(tab.id, pane),
-    [tab.id]
-  )
-  if (!target) {
-    return null
-  }
   return (
-    <RetainedPaneHost
-      worktreeId={worktreeId}
+    <NativeChatSurfaceMount
+      tab={tab}
       groupId={groupId}
-      isVisible={isActive}
-      unfocusedSplitGroup={entry.hasSplitGroups && !isFocusedGroup}
-      data-structured-agent-session-overlay-tab-id={tab.id}
+      isActive={isActive}
+      isFocusedGroup={isFocusedGroup}
+      preparingHandoff={preparingHandoff}
+      hasSplitGroups={entry.hasSplitGroups}
       onFocusOwningGroup={focusOwningGroup}
-      onShown={takeChatPaneFlash}
-    >
-      <PaneCard>
-        <NativeChatViewTabContext value={viewTab}>
-          <NativeChatPaneLifetime
-            isVisible={effectsConnected}
-            shown={isActive}
-            conversationKey={conversationKey}
-          >
-            <NativeChatHostOutageOwner target={target}>
-              <NativeChatComposerEditorOwner>
-                <ActivityPortalContainer visible={isActive}>
-                  <Activity mode={effectsConnected ? 'visible' : 'hidden'}>
-                    <Suspense fallback={null}>
-                      <NativeChatView
-                        mode="structured"
-                        tabId={tab.id}
-                        groupId={groupId}
-                        sessionId={tab.entityId}
-                        agent={tab.agentSessionAgent}
-                        isVisible={isActive}
-                        isFocusedGroup={isFocusedGroup}
-                        target={target}
-                      />
-                    </Suspense>
-                  </Activity>
-                </ActivityPortalContainer>
-              </NativeChatComposerEditorOwner>
-            </NativeChatHostOutageOwner>
-          </NativeChatPaneLifetime>
-        </NativeChatViewTabContext>
-      </PaneCard>
-    </RetainedPaneHost>
+    />
   )
 })
 
@@ -210,6 +161,7 @@ function sameEntry(a: ShownNativeChatSurfaceEntry, b: ShownNativeChatSurfaceEntr
     a.isFocusedGroup === b.isFocusedGroup &&
     a.preparingHandoff === b.preparingHandoff &&
     a.hasSplitGroups === b.hasSplitGroups &&
+    a.external === b.external &&
     a.handoffId === b.handoffId
   )
 }
@@ -374,10 +326,56 @@ export const NativeChatSurfaceHost = memo(function NativeChatSurfaceHost({
   isTerminalViewActive: boolean
 }): React.JSX.Element {
   const selectEntries = useMemo(() => createNativeChatSurfaceEntriesSelector(), [])
-  const shownEntries = useAppStore((state) =>
+  const workspaceEntries = useAppStore((state) =>
     selectEntries(state, activeWorktreeId, isTerminalViewActive)
   )
 
+  const externalIds = useAgentHubRetainedChatIds()
+  const externalTabs = useAppStore(
+    useShallow((state) =>
+      externalIds.flatMap((id) => {
+        const workspace = chatWorkspaceByTabId(state.unifiedTabsByWorktree, id)
+        if (!workspace || workspace === FLOATING_TERMINAL_WORKTREE_ID) {
+          return []
+        }
+        const tab = structuredChatTabById(state.unifiedTabsByWorktree, workspace, id)
+        return tab && isStructuredAgentSessionTab(tab) ? [tab] : []
+      })
+    )
+  )
+  const owners = useAppStore(
+    useShallow((state) => externalTabs.map((tab) => structuredAgentSessionOwnerForTab(state, tab)))
+  )
+  const shownEntries = useMemo(() => {
+    if (externalTabs.length === 0) {
+      return workspaceEntries
+    }
+    const entries = [...workspaceEntries]
+    for (const [i, tab] of externalTabs.entries()) {
+      const owner = owners[i]
+      if (!owner) {
+        continue
+      }
+      const index = entries.findIndex((entry) => entry.tab.id === tab.id && entry.owner === owner)
+      if (index !== -1) {
+        entries[index] = { ...entries[index]!, external: true }
+      } else {
+        entries.push({
+          tab,
+          worktreeId: tab.worktreeId,
+          groupId: tab.groupId,
+          owner,
+          external: true,
+          isActive: false,
+          isFocusedGroup: false,
+          preparingHandoff: false,
+          hasSplitGroups: false,
+          handoffId: null
+        })
+      }
+    }
+    return entries
+  }, [workspaceEntries, externalTabs, owners])
   const [heldSlots, setHeldSlots] = useState<{
     entries: readonly ShownNativeChatSurfaceEntry[]
     slotState: NativeChatSurfaceSlotState

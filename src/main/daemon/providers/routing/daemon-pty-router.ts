@@ -20,8 +20,8 @@ import type {
 } from '../../protocol/daemon-pty-router-events'
 import { DaemonSessionOwnerResolver } from './daemon-session-owner-resolution'
 import { DaemonRouterRetirement } from './daemon-router-retirement'
-import { attachOrHold, routeSpawnOrHold } from './daemon-router-newer-daemon-hold'
-import { findLegacySessionOwner } from './daemon-router-legacy-owner'
+import { routeDaemonSpawn } from './daemon-router-spawn'
+import { attachOrHold } from './daemon-router-newer-daemon-hold'
 import { retireExitedLegacyAdapter, type ExitedLegacyVerdict } from './daemon-router-exited-legacy'
 import { DaemonDrainedLegacyRetirement } from './daemon-router-drained-legacy'
 import type { WriteSettlement } from '../../../../shared/terminal/pty/lifecycle/pty-write-settlement'
@@ -97,15 +97,14 @@ export class DaemonPtyRouter implements IPtyProvider {
         this.drainedLegacy.dropAlreadyRetired()
         return await attachOrHold(opts, opts.sessionId, this.ownerResolver, this.current)
       }
-      const adapter =
-        (opts.sessionId ? this.sessionAdapters.get(opts.sessionId) : undefined) ??
-        (await findLegacySessionOwner(opts, this.current, this.legacy, this.legacyExitProof))
-      const target = await routeSpawnOrHold(opts, adapter, this.current, this.ownerResolver)
-      const result = await target.spawn(opts)
-      if (!result.exitedBeforeSpawnReply) {
-        this.ownerResolver.recordRoute(result.id, target, result.incarnationId)
-      }
-      return result
+      return await routeDaemonSpawn({
+        opts,
+        current: this.current,
+        legacy: this.legacy,
+        sessionAdapters: this.sessionAdapters,
+        ownerResolver: this.ownerResolver,
+        legacyExitProof: this.legacyExitProof
+      })
     } finally {
       this.retirement.spawnInFlight--
       // A no-op while other spawns are still in flight.
@@ -203,6 +202,9 @@ export class DaemonPtyRouter implements IPtyProvider {
     this.adapterFor(id).canProvideAuthoritativeBufferSnapshot(id)
   clearBuffer = async (id: string): Promise<void> => this.adapterFor(id).clearBuffer(id)
   resetInputModes = async (id: string): Promise<void> => this.adapterFor(id).resetInputModes(id)
+  terminalSuspension: NonNullable<IPtyProvider['terminalSuspension']> = (id, options) =>
+    this.adapterFor(id).terminalSuspension(id, options)
+
   reportFocusLost = async (id: string): Promise<void> => this.adapterFor(id).reportFocusLost?.(id)
   requestRepaint = async (id: string): Promise<void> => this.adapterFor(id).requestRepaint?.(id)
   closeStartupQueryAuthority = async (id: string): Promise<number> =>

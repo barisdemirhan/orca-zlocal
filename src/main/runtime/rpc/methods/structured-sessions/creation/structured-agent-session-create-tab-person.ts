@@ -7,7 +7,7 @@ import {
 } from '../../../../../bots/team-share/bot-share-chats'
 
 export type { ChatAuthor }
-import type { PreparedStructuredAgentSessionCreate } from './structured-agent-session-create'
+import type { PreparedStructuredAgentSessionCreate } from './structured-agent-session-create-types'
 import type { AgentSessionAttachParams } from '../../../../../native-chat/agent-session-wire/acquisition/structured-agent-session-attach'
 
 type PersonTab = NonNullable<PreparedStructuredAgentSessionCreate['tab']> & { person: TabPerson }

@@ -49,8 +49,8 @@ import { botShareScopedView } from '../../../bots/team-share/bot-share-scoped-vi
 /** New Home Chat: from Orca, a script, or the bot's own Home Chat, whatever started its turn. */
 async function newHomeChat(params: BotChatResetParams, context: RpcContext) {
   const { runtime } = context
-  runtime.bots.assertEnabled()
   const { bot, caller, callerBot } = namedOrCallerBot(params, context)
+  runtime.bots.assertEnabled(bot)
   const of = newHomeChatOf({
     scope: botShareScopeOf(context),
     bot,

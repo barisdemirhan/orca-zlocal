@@ -17,10 +17,10 @@ vi.mock('electron', () => ({
   }
 }))
 
-const {
-  registerRuntimeEnvironmentConnectivityHandlers,
-  registerRuntimeEnvironmentPassiveHandlers
-} = await import('./runtime-environment-connectivity-handlers')
+const { registerRuntimeEnvironmentConnectivityHandlers } =
+  await import('./runtime-environment-connectivity-handlers')
+const { registerRuntimeEnvironmentPassiveHandlers } =
+  await import('./runtime-environment-passive-handlers')
 
 const userDataPath = mkdtempSync(join(tmpdir(), 'ended-share-'))
 afterEach(() => setSharedHostsOwner(null))

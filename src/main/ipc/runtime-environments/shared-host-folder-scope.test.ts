@@ -472,7 +472,7 @@ describe('shared-host folder identity seam', () => {
       await import('./requests/runtime-environment-transport-routing')
     const { setSharedHostsOwner } = await import('./requests/runtime-environment-shared-hosts')
     const { registerRuntimeEnvironmentPassiveHandlers } =
-      await import('./connectivity/runtime-environment-connectivity-handlers')
+      await import('./connectivity/runtime-environment-passive-handlers')
     const { subscribeRuntimeEnvironmentForDocument } =
       await import('./subscriptions/runtime-environment-document-subscription')
 

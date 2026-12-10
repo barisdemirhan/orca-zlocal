@@ -342,14 +342,4 @@ export type DispatchContextRow = DispatchBriefRowFields & {
   starter_person: string | null
 }
 
-export type DecisionGateRow = {
-  id: string
-  run_id: string
-  task_id: string
-  question: string
-  options: string
-  status: GateStatus
-  resolution: string | null
-  created_at: string
-  resolved_at: string | null
-}
+export type { DecisionGateRow } from './decision-gates/decision-gate-row'

@@ -44,7 +44,8 @@ export function retainedStructuredAgentSessionWork(
       deps.adapter.holdsDispatch?.(id) === true ||
       [...(sessions.get(id)?.child?.heldSends?.() ?? [])].some(
         (message) => message !== continuingId
-      )
+      ),
+    providerHoldsVoice: () => deps.adapter.voice?.holds(id) === true
   }
 }
 

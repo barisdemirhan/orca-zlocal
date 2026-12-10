@@ -26,7 +26,7 @@ export function BotPictureRowFold({
     >
       {/* Padding lives inside the clipped box, or a closed row would keep it as height; the clip
           margin leaves room for selection and focus rings. */}
-      <div className="min-h-0 overflow-clip [overflow-clip-margin:6px]">
+      <div className="min-h-0 min-w-0 overflow-clip [overflow-clip-margin:6px]">
         {className ? <div className={className}>{children}</div> : children}
       </div>
     </div>

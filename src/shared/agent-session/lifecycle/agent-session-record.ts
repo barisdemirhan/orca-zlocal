@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- Why: the personal Orb session origin field (1 line) sits on top of upstream's file, already at the limit. */
 import { isAgentSessionId } from '../identity/agent-session-id'
 import { isOptionalUsageLimitContinueCancel } from './stopping/agent-session-usage-limit-continue'
 import type { AgentSessionDeathEvidence } from './leases/agent-session-death-evidence'
@@ -128,6 +129,7 @@ export type AgentSessionRecord = AgentSessionProviderSwitchFields & {
   location: AgentSessionExecutionLocation
   /** The agent this session names, whether this build can run it or not. */
   provider: string
+  origin?: 'agent-hub-orb'
   providerHandleChain: AgentSessionProviderHandleLink[]
   providerContextBoundary?: AgentSessionProviderContextBoundary
   accountHome: AgentSessionAccountHome

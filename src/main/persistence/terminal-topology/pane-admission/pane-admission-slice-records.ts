@@ -54,6 +54,7 @@ export const SLICE_FIELD_SCOPES = {
   tabListChangedAtByWorktree: CARRIED,
   defaultTerminalTabsAppliedByWorktreeId: 'workspace',
   sleepingAgentSessionsByPaneKey: 'pane',
+  terminalSpawnedByPaneKey: CARRIED,
   terminalPtyIncarnationsByPaneKey: 'pane',
   terminalTopologyRevisionByRepoId: { partition: 'keyed by repo, carried as stored' },
   terminalSurfaceTombstonesByPaneKey: { partition: 'a session holding any is never sliced' },

@@ -15,6 +15,7 @@ import type { AgentSessionWireRefusal } from './agent-session-wire-refusals'
 import {
   agentSessionRefusalNamesTooOldCli,
   agentSessionRefusalFailure,
+  agentSessionVoiceStartRefused,
   parseAgentSessionWriteFailure,
   type AgentSessionWriteFailure,
   type AgentSessionWriteKind,
@@ -42,7 +43,8 @@ const NOT_DONE: Record<AgentSessionWriteKind, AgentSessionWriteNoticeSentence> =
   'queued-edit': 'notDoneQueuedEdit',
   clear: 'notDoneCommand',
   compact: 'notDoneCommand',
-  goal: 'notDoneGoalChangeIncomplete'
+  goal: 'notDoneGoalChangeIncomplete',
+  voice: 'notDoneVoice'
 }
 
 /** Share actionable wording for /clear and /compact blocked by running work. */
@@ -228,7 +230,7 @@ export function agentSessionWriteNoticeParts(
   context: AgentSessionFailureWordsContext = {}
 ): AgentSessionWriteNoticePart[] {
   const notDone = NOT_DONE[write]
-  if (failure.kind === 'failed') {
+  if (failure.kind === 'failed' || agentSessionVoiceStartRefused(failure, write)) {
     return agentSessionWriteNotDoneParts(write)
   }
   if (failure.kind === 'unconfirmed') {

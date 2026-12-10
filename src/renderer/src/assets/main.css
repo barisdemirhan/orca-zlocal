@@ -125,6 +125,9 @@
   --color-agent-working: var(--agent-working);
   --color-agent-working-text: var(--agent-working-text);
   --color-agent-question-text: var(--agent-question-text);
+  --color-agent-orb-listening: var(--agent-orb-listening);
+  --color-agent-orb-working: var(--agent-orb-working);
+  --color-agent-orb-attention: var(--agent-orb-attention);
   --color-question-card-border: var(--question-card-border);
   --color-question-option-border: var(--question-option-border);
   --color-chat-focus-ring: var(--chat-focus-ring);
@@ -383,6 +386,9 @@
   --agent-question: var(--color-orange-600);
   /* The working-state yellow every agent working/monitoring glyph paints. */
   --agent-working: var(--color-yellow-500);
+  --agent-orb-listening: var(--color-blue-600);
+  --agent-orb-working: var(--color-indigo-600);
+  --agent-orb-attention: var(--color-sky-600);
   /* High-contrast amber ink for thin working/monitoring glyphs on light/dark cards. */
   --agent-working-text: var(--color-amber-700);
   /* Legible weight for text/glyphs on a tinted --agent-question surface. */
@@ -569,6 +575,9 @@
   --terminal-pane-locate: var(--color-blue-400);
   --ai-action-accent: var(--color-violet-400);
   --agent-question: var(--color-orange-500);
+  --agent-orb-listening: var(--color-blue-400);
+  --agent-orb-working: var(--color-indigo-400);
+  --agent-orb-attention: var(--color-sky-300);
   --agent-working-text: var(--color-yellow-400);
   --agent-question-text: var(--color-orange-300);
   --question-card-border-mix: 16%;
@@ -1711,6 +1720,12 @@ body[data-modal-overlay-open]
   height: 100dvh;
   width: 100vw;
   overflow: hidden;
+}
+
+/* The portaled canvas covers the outer resize handle. Keep its hit area inside the list. */
+body:has(> [data-agent-hub-canvas]) [data-sidebar-resize-handle],
+body:has(> [data-agent-hub-canvas]) [data-sidebar-resize-handle] + div {
+  right: 0;
 }
 
 /* An app theme's image (lib/theme-background.ts): one static layer, veiled toward --background by its opacity. */

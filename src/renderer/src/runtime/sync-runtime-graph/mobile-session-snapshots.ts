@@ -36,6 +36,7 @@ import {
 } from './mobile-session-dirty-workspaces'
 import { hostSessionTabMappingRevision } from '../web-session-tabs-sync/state'
 import { ORCA_LAYOUT_OWNER_IS_MAIN } from '../../../../shared/workspace-layout/layout-owner-switch'
+import { AGENT_HUB_PEEK_WORKTREE_ID } from '../../../../shared/agent-hub-peek-workspace'
 import { mainListsWorkspaceTerminals } from './main-owned-terminal-list'
 import type { AppState } from '@/store/types'
 import type { RuntimeMobileSessionTabsSnapshot } from '../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
@@ -64,7 +65,9 @@ export function buildMobileSessionTabSnapshots(
 
   for (const worktreeId of worktreeIds) {
     // Switch point: main writes the rows of the workspaces it owns; this window reports its view.
-    if (ORCA_LAYOUT_OWNER_IS_MAIN && mainListsWorkspaceTerminals(state, worktreeId)) {
+    // WHY peek: a private viewport, not an execution workspace that peers can select.
+    const mainOwned = ORCA_LAYOUT_OWNER_IS_MAIN && mainListsWorkspaceTerminals(state, worktreeId)
+    if (mainOwned || worktreeId === AGENT_HUB_PEEK_WORKTREE_ID) {
       graphState.mobileSessionSnapshotCacheByWorktree.delete(worktreeId)
       continue
     }

@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- Why: the personal voice build's spoken field (1 line) sits on top of upstream's file, already at the limit. */
 import type { BotTidyUpNote } from '../bots/bot-tidy-up'
 import type { LookAroundOffNote, TidyUpOffNote } from '../bots/bot-look-around-off-note'
 import type { TookOverNotice } from './took-over-notice'
@@ -291,6 +292,7 @@ export type NativeChatMessage = AgentJournalProducerLinkage & {
   command?: { name: string }
   /** On a user-role message another agent sent through Orca: who, as the journal recorded it. */
   from?: AgentMessageSource
+  spoken?: { provider: string; threadId: string; realtimeSessionId: string; itemId: string }
   /** On a user-role message Orca delivered from a connector: who asked and where, for its tag. */
   asker?: ConnectorMessageAsker
   /** On a person's message typed on a paired computer under a named account; drawn only when that is

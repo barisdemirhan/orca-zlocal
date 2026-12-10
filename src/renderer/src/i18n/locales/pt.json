@@ -23461,6 +23461,7 @@
         "interruptHint": "Parar o turno atual do agente e enviar esta mensagem agora",
         "sendHint": "Enviar esta mensagem agora",
         "delete": "Excluir",
+        "moreActions": "Mais ações",
         "editMessage": "Editar mensagem",
         "showFullMessage": "Mostrar mensagem completa",
         "showLess": "Mostrar menos",
@@ -23482,6 +23483,8 @@
         "imageCount_one": "{{count}} imagem",
         "imageCount_other": "{{count}} imagens",
         "imageCount_many": "{{count}} imagens",
+        "collapse": "Recolher",
+        "expand": "Expandir",
         "queued": "Na fila",
         "clearAll": "Limpar tudo",
         "moveChanged": "A fila mudou antes desta movimentação. Tente arrastar a mensagem novamente.",
@@ -29964,7 +29967,8 @@
         "cancel": "Cancelar",
         "done": "Concluído",
         "more": "Mais",
-        "select": "Selecionar {{title}}"
+        "select": "Selecionar {{title}}",
+        "openChat": "Abrir chat"
       },
       "snooze": {
         "back": "Voltar",

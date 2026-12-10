@@ -265,14 +265,14 @@ export function projectRuntimeMobileSessionTabs(
         retainedAgentStatus,
         getHookRowsForPane
       )
-    const { projectedTurnCompletedAt, ...clientAgentStatus } = frameAgentStatus(
+    const { projectedTurnCompletedAt, agentStatus: framedAgentStatus } = frameAgentStatus(
       projectedAgentStatus.agentStatus,
       snapshot.worktree,
       terminalPty
     )
     const title = surfaceTitles.title(tab, agentTitle, {
       worktreeId: snapshot.worktree,
-      agentStatus: clientAgentStatus.agentStatus,
+      agentStatus: framedAgentStatus,
       agentType: ownerAgent,
       titleEvidence: liveTitleEvidence ?? tab.title
     })
@@ -300,7 +300,9 @@ export function projectRuntimeMobileSessionTabs(
       ...(terminalPty?.incarnationId ? { incarnationId: terminalPty.incarnationId } : {}),
       ...(terminalTheme ? { terminalTheme } : {}),
       ...(launchAgent ? { launchAgent } : {}),
-      ...clientAgentStatus,
+      ...(framedAgentStatus && {
+        agentStatus: { ...framedAgentStatus, spawnedBy: host.getSpawnedBy?.(paneKey) }
+      }),
       ...(turnCompletedAt !== undefined ? { turnCompletedAt } : {}),
       ...(tab.parentLayout ? { parentLayout: tab.parentLayout } : {}),
       ...(tab.startupCwd ? { startupCwd: tab.startupCwd } : {}),

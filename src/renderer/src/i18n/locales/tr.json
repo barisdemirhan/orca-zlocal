@@ -1,4 +1,21 @@
 {
+  "agentHub": {
+    "inbox": {
+      "source": "Gelen kutusu kaynağı",
+      "view": "Gelen kutusu görünümü",
+      "resultsTab": "Sonuçlar",
+      "suggestionsTab": "Öneriler",
+      "noResults": "Sonuç yok",
+      "noSuggestions": "Öneri yok",
+      "openRequest": "İsteği aç"
+    },
+    "settings": {
+      "inboxDefault": "Varsayılan gelen kutusu"
+    },
+    "mirror": {
+      "newChat": "Yeni sohbet"
+    }
+  },
   "agentLaunch": {
     "connectSsh": "Bu çalışma alanının SSH ana bilgisayarına bağlanıp tekrar deneyin.",
     "sshUnavailable": "Bu SSH ana bilgisayarında aracıyı terminalde başlatma seçeneği kullanılamıyor. Çalışma alanında bir terminal açıp aracıyı orada başlatın.",
@@ -22345,6 +22362,7 @@
         "interruptHint": "Ajanın mevcut turunu durdur ve bu mesajı şimdi gönder",
         "sendHint": "Bu mesajı şimdi gönder",
         "delete": "Sil",
+        "moreActions": "Diğer işlemler",
         "moveChanged": "Bu taşımadan önce kuyruk değişti. Mesajı yeniden sürüklemeyi deneyin.",
         "reorderHint": "Sırayı değiştirmek için sürükleyin veya Up ve Down ok tuşlarını kullanın.",
         "reorderMessage": "Mesajın sırasını değiştir",
@@ -22368,6 +22386,8 @@
         "editGonePrompt": "Bu mesaj zaten gönderildi veya kaldırıldı. Ajana yanıt verdikten sonra düzenlediğiniz metin sohbet kutusuna getirilecek.",
         "imageCount_one": "{{count}} görsel",
         "imageCount_other": "{{count}} görsel",
+        "collapse": "Daralt",
+        "expand": "Genişlet",
         "queued": "Sıraya alındı",
         "clearAll": "Tümünü temizle",
         "couldNotSend": "Gönderilemedi",
@@ -29074,7 +29094,8 @@
         "cancel": "İptal et",
         "done": "Tamam",
         "more": "Daha fazla",
-        "select": "{{title}} öğesini seç"
+        "select": "{{title}} öğesini seç",
+        "openChat": "Sohbeti aç"
       },
       "snooze": {
         "back": "Geri",

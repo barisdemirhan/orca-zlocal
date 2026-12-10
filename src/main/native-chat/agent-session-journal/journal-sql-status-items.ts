@@ -104,10 +104,29 @@ export function* sqlJournalStatusItems(
       }
       single = selection.kind === 'prompt'
       break
+    case 'turn-answer':
     case 'assistant-prose':
-      predicates.push(
-        "root=1 AND message_role='assistant' AND command_entry=0 AND assistant_prose=1"
-      )
+      predicates.push("root=1 AND message_role='assistant' AND command_entry=0")
+      if (selection.kind === 'assistant-prose') {
+        predicates.push('assistant_prose=1')
+      } else {
+        const boundary = scope.db
+          .prepare(`SELECT sequence,sequence_index,ordinal FROM journal_items
+          INDEXED BY journal_items_stop_turn WHERE session_id=? AND epoch=? AND hidden=0
+          AND root=1 AND turn_item_id=? AND kind IN ('tool-call','diff')
+          ORDER BY sequence DESC,sequence_index DESC,ordinal DESC LIMIT 1`)
+          .get(...scope.prefix, selection.turnItemId)
+        if (boundary) {
+          scope.examined(boundary)
+          predicates.push('(sequence,sequence_index,ordinal)>(?,?,?)')
+          params.push(
+            Number(boundary.sequence),
+            Number(boundary.sequence_index),
+            Number(boundary.ordinal)
+          )
+        }
+        ascending = true
+      }
       if (selection.turnItemId !== undefined) {
         predicates.push('turn_item_id=?')
         params.push(selection.turnItemId)

@@ -43,7 +43,12 @@ describe('the workspace tier’s method table', () => {
       'agentSession.restartResumableDismiss',
       'agentSession.restartResume',
       'agentSession.subscribeTurnCompletions',
-      'agentSession.toolCaller'
+      'agentSession.toolCaller',
+      'agentSession.appendVoiceText',
+      'agentSession.voiceCapability',
+      'agentSession.startVoice',
+      'agentSession.stopVoice',
+      'agentSession.subscribeVoice'
     ])
     const refusedChat = ALL_RPC_METHODS.filter(
       (method) =>
@@ -121,6 +126,7 @@ describe('the workspace tier’s method table', () => {
       [
         'activateWorktree',
         'agentCliUpdateFinished',
+        'agentHub',
         'automationsChanged',
         'browserProfilesChanged',
         'mcpServersChanged',
@@ -290,12 +296,13 @@ describe('a teammate’s own Home tab list (rule 4)', () => {
         )
         .map(({ file }) => file)
     ).toEqual([])
-    // The host's own state names only the host's terminals' tabs.
+    // The host's own state names only the host's terminals' tabs and the owner-only Orb's chat.
     expect(
       calls.filter(
         (call) =>
           call.named === 'HOST_STATE_PERSON' &&
-          !call.at.includes('session-tabs/terminal-retirement/')
+          !call.at.includes('session-tabs/terminal-retirement/') &&
+          !call.at.startsWith('agent-hub/orb/')
       )
     ).toEqual([])
     // No ambient person: no async-context scope, and no write point that throws on one.

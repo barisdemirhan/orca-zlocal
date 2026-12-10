@@ -93,6 +93,7 @@ function TooltipContent({
   className,
   sideOffset = 0,
   showArrow = true,
+  respectReducedMotion = false,
   portalContainer,
   variant,
   wrap,
@@ -101,6 +102,7 @@ function TooltipContent({
 }: React.ComponentProps<typeof TooltipPrimitive.Content> &
   VariantProps<typeof tooltipContentVariants> & {
     showArrow?: boolean
+    respectReducedMotion?: boolean
     onPlaced?: () => void
     portalContainer?: HTMLElement | null
   }) {
@@ -112,7 +114,11 @@ function TooltipContent({
           data-slot="tooltip-content"
           sideOffset={sideOffset}
           // Tooltip portals must layer above the menus/popovers that trigger them.
-          className={cn(tooltipContentVariants({ variant, wrap }), className)}
+          className={cn(
+            tooltipContentVariants({ variant, wrap }),
+            respectReducedMotion && 'motion-reduce:animate-none!',
+            className
+          )}
           {...props}
         >
           {children}

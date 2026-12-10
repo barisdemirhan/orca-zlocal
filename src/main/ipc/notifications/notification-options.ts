@@ -15,12 +15,16 @@ import {
 } from '../../../shared/connectors/slack-message-markup'
 import { markdownPlainText } from '../../../shared/markdown/markdown-plain-text'
 import { sliceAtCodeUnitLimit } from '../../../shared/text/surrogate-safe-text-slice'
-
-type NotificationTranslator = (key: string, fallback: string) => string
+import {
+  botNotificationTitle,
+  fillNotificationPlaceholders,
+  NOTIFICATION_AGENT_LABEL_MAX_LENGTH,
+  normalizeNotificationText,
+  type NotificationTranslator
+} from './notification-bot-title'
 
 const englishNotificationCopy: NotificationTranslator = (_key, fallback) => fallback
 
-const NOTIFICATION_AGENT_LABEL_MAX_LENGTH = 40
 const NOTIFICATION_TITLE_CONTEXT_MAX_LENGTH = 80
 const NOTIFICATION_BODY_PREVIEW_MAX_LENGTH = 180
 // Bound Markdown stripping on huge replies while leaving ample headroom before the 180-char cut.
@@ -76,17 +80,6 @@ function translateWorkspace(translate: NotificationTranslator): string {
   return translate('notifications.workspaceFallback', 'workspace')
 }
 
-// Fill after translating: headless, pre-init and wrapped translators only map keys to templates.
-function fillNotificationPlaceholders(
-  template: string,
-  values: Record<string, string | undefined>
-): string {
-  return template.replace(/\{\{\s*(\w+)\s*\}\}/g, (placeholder, name: string) => {
-    const value = Object.hasOwn(values, name) ? values[name] : undefined
-    return value !== undefined ? value : placeholder
-  })
-}
-
 function buildAgentTaskCompleteNotificationOptions(
   args: NotificationDispatchRequest,
   translate: NotificationTranslator
@@ -100,7 +93,8 @@ function buildAgentTaskCompleteNotificationOptions(
   const statusText = formatAgentNotificationStatusText(args, translate)
 
   return {
-    title: `${worktreeContext} - ${agentLabel} ${statusText}`,
+    title:
+      botNotificationTitle(args, translate) ?? `${worktreeContext} - ${agentLabel} ${statusText}`,
     body: buildAgentTaskCompleteRichBody(args, translate) ?? `${agentLabel} ${statusText}.`
   }
 }
@@ -328,11 +322,4 @@ function formatNotificationAgentLabel(agentType: string | null | undefined): str
   return formatAgentTypeLabel(
     normalizeNotificationText(agentType, NOTIFICATION_AGENT_LABEL_MAX_LENGTH)
   )
-}
-
-function normalizeNotificationText(value: string | null | undefined, maxLength: number): string {
-  const normalized = value?.replace(/\s+/g, ' ').trim() ?? ''
-  return normalized.length <= maxLength
-    ? normalized
-    : `${sliceAtCodeUnitLimit(normalized, maxLength - 1)}…`
 }

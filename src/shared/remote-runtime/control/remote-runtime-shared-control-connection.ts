@@ -15,6 +15,7 @@ import { SharedControlReconnectScheduler } from './remote-runtime-shared-control
 import { SharedControlRetiredRequestIds } from '../requests/remote-runtime-shared-control-retired-request-ids'
 import { SharedControlReadinessTimer } from './remote-runtime-shared-control-stability'
 import * as sharedControlState from './remote-runtime-shared-control-state'
+import { rejectSharedControlOpenFailure } from './remote-runtime-shared-control-open-failure'
 import * as socketClose from './remote-runtime-shared-control-socket-close'
 import { SharedControlSocketGeneration } from './remote-runtime-shared-control-socket-generation'
 import { refreshRemoteRuntimeSharedControl } from './remote-runtime-shared-control-refresh'
@@ -23,6 +24,7 @@ import { ensureSharedControlReady } from './remote-runtime-shared-control-ready-
 import * as sharedControlActions from './remote-runtime-shared-control-connection-actions'
 import type * as SharedControlTypes from './remote-runtime-shared-control-types'
 import { closeSharedControlConnectionSubscription } from '../requests/remote-runtime-shared-control-subscription-close'
+import { retainRemoteRuntimeClientCapabilityUpdate } from './remote-runtime-client-capability-update'
 type PendingRequest = SharedControlTypes.SharedControlPendingRequest<unknown>
 type LogicalSubscription = SharedControlTypes.SharedControlLogicalSubscription<unknown>
 
@@ -86,7 +88,9 @@ export class RemoteRuntimeSharedControlConnection {
     })
   }
   request<TResult>(...args: Parameters<SharedControlRequests['request']>) {
-    return this.requests.request<TResult>(...args)
+    return this.requests
+      .request<TResult>(...args)
+      .then(retainRemoteRuntimeClientCapabilityUpdate<TResult>(this.options, args[0], args[1]))
   }
   subscribe<TResult>(
     method: string,
@@ -207,14 +211,10 @@ export class RemoteRuntimeSharedControlConnection {
         this.publishDiagnostics()
       }
     }).catch((error: unknown) => {
-      if (!this.socketGeneration.isCurrent(generation)) {
-        return
-      }
-      this.opening = null
-      sharedControlState.rejectSharedControlReadyWaiters(
-        this.readyWaiters,
-        error instanceof Error ? error : new Error(String(error))
-      )
+      const fail = rejectSharedControlOpenFailure
+      this.opening = fail(this.socketGeneration, generation, this.readyWaiters, error)
+        ? null
+        : this.opening
     })
   }
 

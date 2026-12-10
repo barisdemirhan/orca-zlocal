@@ -254,7 +254,9 @@ function hookStatusRows(r: Rig): {
         mutate = listener
         return () => {}
       },
-      subscribeStatusFreshness: () => () => {}
+      subscribeStatusFreshness: () => () => {},
+      subscribeStatusChanges: () => () => {},
+      getStatusChangeSnapshot: () => []
     },
     () => r.runtime
   )

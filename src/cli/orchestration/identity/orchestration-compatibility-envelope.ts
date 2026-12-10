@@ -43,6 +43,7 @@ const SESSION_EVIDENCE_METHODS: ReadonlySet<string> = new Set([
   ...BOT_ITEM_WRITE_METHOD_NAMES,
   ...CONNECTOR_POST_METHOD_NAMES
 ])
+const SESSION_WRITE_METHODS: ReadonlySet<string> = new Set(['terminal.send', 'agentSession.send'])
 
 const BOT_ITEM_READS: ReadonlySet<string> = new Set(BOT_ITEM_READ_METHOD_NAMES)
 
@@ -83,6 +84,16 @@ export class OrchestrationRequestEvidence {
     if ((method === 'terminal.create' || method === 'terminal.split') && !request.remote) {
       return {
         orchestrationCompatibilityEvidence: this.orchestration.orchestrationCompatibilityEvidence
+      }
+    }
+    // A write into another session names the chat it came from.
+    if (
+      SESSION_WRITE_METHODS.has(method) &&
+      this.orchestration.orchestrationCompatibilityEvidence?.agentSessionId
+    ) {
+      return {
+        ...this.orchestration,
+        compatibilityInvocationId: request.requestId ?? this.orchestration.compatibilityInvocationId
       }
     }
     // An item read names its chat, or its worker's terminal, so it reaches only what that caller may.

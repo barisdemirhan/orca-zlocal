@@ -1,19 +1,25 @@
 // Opening an item from outside the panel (a chat's item chip): that bot's Items tab shows it. The ask
-// names its bot and is taken once, by that bot's panel, however often panels remount.
+// names its bot (and the surface it is meant for) and is taken once, by that bot's panel on that
+// surface, however often panels remount.
 import { useEffect, useSyncExternalStore } from 'react'
 import { botRefKey, callBotRpc, type BotRef } from '@/lib/bot-hosts'
-import { readBots } from '@/lib/bot-catalog'
 import { readHostBots } from '@/lib/bot-catalog-snapshot'
-import { readBotGroups } from '@/lib/bot-group-catalog-snapshot'
 import { RuntimeRpcCallError } from '@/runtime/rpc/calls/runtime-rpc-result'
+import { openBotHomeTab } from '@/lib/bot-catalog'
 import { useAppStore } from '@/store'
+import { closeAgentHubCanvas } from '../../agent-hub/agent-hub-canvas-store'
 import type { Bot } from '../../../../../shared/bot-types'
 import type { BotItem } from '../../../../../shared/bots/bot-items'
-import { botOfHomeWorkspace } from '../../../../../shared/bots/bot-homes'
-import { findBotByWorkspace } from '../bot-workspace'
 import { botItemPanel } from '../../../../../shared/bots/bot-item-number-panel'
 
-export type BotItemOpenRequest = { bot: string; uid: string; ownerBotId?: string }
+/** Where an ask is meant to open: a mirror window's Activity tab; the right sidebar's panel when unnamed.
+ *  `ownerBotId` names the member whose item it is when a group's panel opens it. */
+export type BotItemOpenRequest = {
+  bot: string
+  uid: string
+  surface: string | undefined
+  ownerBotId?: string
+}
 
 let request: BotItemOpenRequest | null = null
 const listeners = new Set<() => void>()
@@ -23,20 +29,16 @@ function announce(): void {
 }
 
 export function openBotItem(bot: BotRef, uid: string, ownerBotId?: string): void {
-  request = { bot: botRefKey(bot), uid, ownerBotId }
+  request = { bot: botRefKey(bot), uid, surface: undefined, ownerBotId }
   useAppStore.getState().setRightSidebarTab('bot-activity')
   useAppStore.getState().setRightSidebarOpen(true)
   announce()
 }
 
-/** A chat's item chip: the Items panel of the chat's home, a bot's or a group's, opens the item. */
-export function openBotItemInHome(uid: string, ownerBotId?: string): void {
-  const workspaceId = useAppStore.getState().activeWorktreeId
-  const home =
-    findBotByWorkspace(readBots(), workspaceId) ?? botOfHomeWorkspace(readBotGroups(), workspaceId)
-  if (home) {
-    openBotItem(home, uid, ownerBotId)
-  }
+/** Asks one surface's Activity panel (not the right sidebar) to open the item. */
+export function openBotItemOnSurface(bot: BotRef, uid: string, surface: string): void {
+  request = { bot: botRefKey(bot), uid, surface }
+  announce()
 }
 
 /** How an item link's open ended: `unreachable` when its computer didn't answer, as opposed to
@@ -80,7 +82,7 @@ export async function openBotItemNumber(
 
 /** Whether `bot`'s panel is about to open straight into one item instead of showing its Items list. */
 export function hasPendingBotItemOpenRequest(bot: BotRef): boolean {
-  return request !== null && request.bot === botRefKey(bot)
+  return request !== null && request.bot === botRefKey(bot) && !request.surface
 }
 
 function subscribe(listener: () => void): () => void {
@@ -88,10 +90,13 @@ function subscribe(listener: () => void): () => void {
   return () => listeners.delete(listener)
 }
 
-/** The ask waiting for `bot`'s panel to take it, or null. */
-export function usePendingBotItemOpenRequest(bot: BotRef): BotItemOpenRequest | null {
+/** The ask waiting for `bot`'s panel on `surface` to take it, or null. */
+export function usePendingBotItemOpenRequest(
+  bot: BotRef,
+  surface?: string
+): BotItemOpenRequest | null {
   const pending = useSyncExternalStore(subscribe, () => request)
-  return pending?.bot === botRefKey(bot) ? pending : null
+  return pending?.bot === botRefKey(bot) && pending.surface === surface ? pending : null
 }
 
 /** Drops `ask` when the user stayed where they were instead of going to it, so nothing opens it later. */
@@ -102,12 +107,13 @@ export function declineBotItemOpenRequest(ask: BotItemOpenRequest): void {
   }
 }
 
-/** Takes the ask for an item of `bot`, once, and hands its uid to `open`. */
+/** Takes the ask for an item of `bot` meant for `surface`, once, and hands its uid to `open`. */
 export function useBotItemOpenRequest(
   bot: BotRef,
-  open: (uid: string, ownerBotId?: string) => void
+  open: (uid: string, ownerBotId?: string) => void,
+  surface?: string
 ): void {
-  const pending = usePendingBotItemOpenRequest(bot)
+  const pending = usePendingBotItemOpenRequest(bot, surface)
   useEffect(() => {
     if (pending && request === pending) {
       request = null
@@ -115,4 +121,13 @@ export function useBotItemOpenRequest(
       open(pending.uid, pending.ownerBotId)
     }
   }, [pending, open])
+}
+
+/** From outside the bot's workspace (the hub, a mirror): its Home opens first, so the panel is on screen. */
+export async function openBotItemInHome(bot: Bot, uid: string): Promise<void> {
+  if (await openBotHomeTab(bot)) {
+    // An open canvas snaps the right sidebar back, so the panel would never show.
+    closeAgentHubCanvas()
+    openBotItem(bot, uid)
+  }
 }

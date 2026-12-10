@@ -26,7 +26,7 @@ import {
   type BotHomeOpenOptions
 } from './shared-bot-pending-open'
 import { isSharedBotPlaceholder } from './shared-bot-placeholder'
-import { activateAndRevealFolderWorkspace } from './workspace/activation/worktree-activation'
+import { activateAndRevealFolderWorkspaceWithOutcome } from './workspace/activation/worktree-activation'
 
 /** Keeps the bot's Chat, its Home tab, or creates one if it has none that still fits. */
 export async function openBotChat(bot: BotRef, rpc?: BotHomeOpenOptions['rpc']): Promise<string> {
@@ -40,15 +40,18 @@ export async function openBotChat(bot: BotRef, rpc?: BotHomeOpenOptions['rpc']):
   return sessionId
 }
 
-/** False when the home is not in the catalog (or not reachable) yet. */
-export const openBotHome = (bot: Bot): boolean =>
-  activateAndRevealFolderWorkspace(bot.folderWorkspaceId, {
+/** Opens the bot's home, saying why when it couldn't. */
+export const openBotHomeWithOutcome = (bot: Bot) =>
+  activateAndRevealFolderWorkspaceWithOutcome(bot.folderWorkspaceId, {
     executionHostId: bot.hostId,
     // Bots are not rows of the workspace list, so there is nothing there to reveal.
     revealInSidebar: false,
     // Its surface is this account's Home chat, which BotHomeChat opens on the page: never a seeded terminal.
     providesInitialSurface: true
-  }) !== false
+  })
+
+/** False when the home is not in the catalog (or not reachable) yet. */
+export const openBotHome = (bot: Bot): boolean => 'opened' in openBotHomeWithOutcome(bot)
 
 /**
  * Opens the bot's workspace on its last active tab, falling back to Home only when the workspace

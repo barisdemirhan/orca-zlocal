@@ -3,7 +3,7 @@
 
 import type { StructuredAgentSessionGoneRun } from '../host/structured-agent-session-conversation-open'
 import type { StructuredAgentSessionAdapterPermission } from './structured-agent-session-adapter-permission'
-import type { StructuredAgentSessionAdapterStop } from './structured-agent-session-adapter-stop'
+import type { StructuredAgentSessionAdapterControls as ProviderStopAndVoice } from './structured-agent-session-adapter-stop'
 
 export type StructuredAgentSessionAdapterAccount = {
   /** The account key a start of this session would record now; a running child whose
@@ -14,6 +14,6 @@ export type StructuredAgentSessionAdapterAccount = {
 }
 
 /** How a provider stops, changes the permission mode of, and names the account of its children. */
-export type StructuredAgentSessionAdapterControls = StructuredAgentSessionAdapterStop &
+export type StructuredAgentSessionAdapterControls = ProviderStopAndVoice &
   StructuredAgentSessionAdapterPermission &
   StructuredAgentSessionAdapterAccount

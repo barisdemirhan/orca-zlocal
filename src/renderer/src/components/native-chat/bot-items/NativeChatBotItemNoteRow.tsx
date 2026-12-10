@@ -1,3 +1,4 @@
+import { useChatWorktreeId, useOpenChipItem } from './use-bot-item-chip-navigation'
 // Item changes in a bot chat: the shared status row for every change, item names as chips that open
 // the item in the Items tab (a one-item line opens it from anywhere on the line); the owner's comment
 // is their own message, headed by the item's chip. A run of the owner's quick changes to one item
@@ -8,14 +9,11 @@ import { ListTodo, MessageSquare } from 'lucide-react'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
-import { useAppStore } from '@/store'
 import { BotItemStatusIcon } from '@/components/bots/items/BotItemStatusIcon'
 import { botItemStatusName } from '@/components/bots/items/bot-item-status-name'
-import { openBotItemInHome } from '@/components/bots/items/bot-item-open'
 import { BotItemCommentImages } from '@/components/bots/items/BotItemCommentImages'
-import { findBotForChat, useBotForChat } from '@/components/bots/bot-workspace'
+import { useBotForChat } from '@/components/bots/bot-workspace'
 import { openBotSession } from '@/components/bots/bot-session-open'
-import { readBots } from '@/lib/bot-catalog'
 import { useBotItemOwnerName } from '@/lib/bot-item-owner-name'
 import type { BotItemNoteItem, BotItemNoteView } from '../../../../../shared/bots/bot-item-note'
 import { stripSentImagePromptMarkers } from '../../../../../shared/native-chat/transcript/images/native-chat-sent-image-prompt-markers'
@@ -27,6 +25,7 @@ import {
 import { NativeChatUserBubble } from '../messages/rows/NativeChatUserBubble'
 import { NativeChatUserMessageBody } from '../messages/rows/NativeChatUserMessageBody'
 import { useBotItemChipPreview } from './bot-item-chip-preview'
+import { NativeChatBotItemAnswerAction } from './NativeChatBotItemAnswerAction'
 import {
   botItemNoteLines,
   botItemNoteRunLine,
@@ -41,10 +40,7 @@ import { useNativeChatWorkers } from '../native-chat-workers-context'
 
 function ChipPreview({ item }: { item: BotItemNoteItem }): React.JSX.Element {
   const t = useTranslate()
-  const bot = useBotForChat(
-    useNativeChatVisualOwner(),
-    useAppStore((state) => state.activeWorktreeId)
-  )
+  const bot = useBotForChat(useNativeChatVisualOwner(), useChatWorktreeId())
   const live = useBotItemChipPreview(bot, item.uid)
   return (
     <span className="flex flex-col gap-0.5">
@@ -64,6 +60,7 @@ export function ItemChip({
   ownerBotId?: string
 }): React.JSX.Element {
   const t = useTranslate()
+  const openItem = useOpenChipItem()
   // The preview, and its live read, exist only while the tooltip is open.
   const [open, setOpen] = useState(false)
   return (
@@ -77,7 +74,7 @@ export function ItemChip({
             status: botItemStatusName(item.status, t)
           })}
           className={cn(NATIVE_CHAT_INLINE_CHIP, className)}
-          onClick={() => openBotItemInHome(item.uid, ownerBotId)}
+          onClick={() => openItem(item.uid, ownerBotId)}
         >
           <BotItemStatusIcon status={item.status} />
           <span className="min-w-0 truncate">{item.title}</span>
@@ -93,14 +90,13 @@ export function ItemChip({
 /** The chat that made a change, opening that chat. */
 function ChatChip({ chat }: { chat: BotItemNoteLineChat }): React.JSX.Element {
   const t = useTranslate()
-  const owner = useNativeChatVisualOwner()
+  const bot = useBotForChat(useNativeChatVisualOwner(), useChatWorktreeId())
   return (
     <button
       type="button"
       aria-label={t('bots.items.chat.openChat', 'Open {{chat}}', { chat: chat.name })}
       className={NATIVE_CHAT_INLINE_CHIP}
       onClick={() => {
-        const bot = findBotForChat(readBots(), owner, useAppStore.getState().activeWorktreeId)
         if (bot) {
           // Home Chat by its live session, which a /clear moved past the chat id.
           openBotSession(bot, (chat.home && bot.chatSessionId) || chat.chatId)
@@ -120,7 +116,7 @@ const CHIPS_SHOWN = 3
  *  Any other link's name cuts short as a chip does, whole on hover. */
 function LinkName({ link }: { link: BotItemNoteLineLink }): React.JSX.Element {
   const owner = useNativeChatVisualOwner()
-  const activeWorktreeId = useAppStore((state) => state.activeWorktreeId)
+  const chatWorktreeId = useChatWorktreeId()
   const worker = useNativeChatWorkers().find((each) => each.dispatchId === link.dispatchId)
   if (worker?.address) {
     const sender: AgentMessageSender = {
@@ -135,7 +131,7 @@ function LinkName({ link }: { link: BotItemNoteLineLink }): React.JSX.Element {
       <SenderChip
         from={{ kind: 'agent', senders: [sender], orchestration: null }}
         sender={sender}
-        chatWorktreeId={owner?.worktreeId ?? activeWorktreeId}
+        chatWorktreeId={chatWorktreeId}
         target={owner?.target}
         dispatchId={worker.dispatchId}
       />
@@ -242,6 +238,7 @@ function QuietLine({
   ownerName?: string | null
   ownerBotId?: string
 }): React.JSX.Element {
+  const openItem = useOpenChipItem()
   const t = useTranslate()
   const [allChips, setAllChips] = useState(false)
   const [cut, setCut] = useState(false)
@@ -275,7 +272,7 @@ function QuietLine({
         opens
           ? (event) => {
               if (!(event.target instanceof Element && event.target.closest('button'))) {
-                openBotItemInHome(opens, ownerBotId)
+                openItem(opens, ownerBotId)
               }
             }
           : undefined
@@ -295,6 +292,7 @@ function QuietLine({
           ownerName={ownerName}
           ownerBotId={ownerBotId}
         />
+        <NativeChatBotItemAnswerAction items={line.items} />
       </NativeChatEventRow>
     </div>
   )

@@ -5,6 +5,7 @@ import {
   type BotStore,
   persistBotStore,
   requireBotStore,
+  requireDeletableBot,
   requireStoredBot,
   saveBotHomeChange
 } from './bot-controller-store'
@@ -22,9 +23,8 @@ import {
   type BotCreateParams,
   type BotDeleteParams
 } from '../../shared/rpc-contract/bots-params'
-import type { RuntimeStore } from '../runtime/construction/runtime-store-contract'
 import { botOfferCreation } from './bot-offer-creation'
-import { assertBotOwnsHome, type BotHomeFilesystem, botHomeFolder, writeBotHome } from './bot-home'
+import { assertBotOwnsHome, botHomeFolder, writeBotHome } from './bot-home'
 import { type BotSlackIcons, botSlackIconsOf } from './bot-slack-icon-store'
 import { type BotMemoryRecord, hostBotMemoryRecord } from './bot-memory-record'
 import { stampBotLinkOwners } from '../../shared/bot-link-owners'
@@ -34,40 +34,15 @@ import {
   readBotHomePicture,
   writeBotAvatarImage
 } from './bot-avatar-revision'
-import { allocateBotHome, makeBotsHome, type BotsHomeCreateInput } from './bot-home-workspace'
+import { allocateBotHome, makeBotsHome } from './bot-home-workspace'
 import { withoutBotHandover } from './bot-side-chat-handover'
 import { newBotRecord } from './bot-new-record'
-import type { FolderWorkspace } from '../../shared/folder-workspaces/folder-workspace-types'
+import type { BotControllerDependencies } from './bot-controller-dependencies'
+export type { BotControllerDependencies } from './bot-controller-dependencies'
 import type { BotHomeOf } from '../../shared/bots/bot-home-of'
 
 /** Where a new bot came from, kept on its record. */
 export type BotOrigin = Partial<Pick<Bot, 'sharedFrom' | 'templateId'>>
-
-export type BotControllerDependencies = {
-  getStore: () => RuntimeStore | null
-  /** A bot record was saved or removed; `catalogChanged` when its home workspace was added, renamed
-   *  or removed with it, which the project catalog also announces. */
-  notifyBotsWritten: (catalogChanged: boolean) => void
-  /** The project-group controller's own create, so path checks match any folder workspace's. */
-  createFolderWorkspace: (input: BotsHomeCreateInput) => Promise<FolderWorkspace>
-  /** Ends the work held in the workspace (terminals, agent status) before it is forgotten. */
-  deleteFolderWorkspace: (folderWorkspaceId: string) => Promise<unknown>
-  /** Removes the automations that run as the bot, as their own delete does. */
-  deleteBotAutomations: (botId: string) => Promise<void>
-  /** Saved on another agent: its automations that follow it record that agent. */
-  botAgentChanged?: (bot: Bot) => void
-  /** Takes the bot out of every group room, as removing it from each would. */
-  leaveBotGroups?: (botId: string) => Promise<void>
-  botsRoot: () => string
-  /** App-owned folder for the bots' drawn Slack icons, outside their homes. */
-  slackIconsRoot: () => string
-  filesystem: BotHomeFilesystem
-  /** The Orca account signed in now, recorded on the links a bot gets. */
-  accountUserId?: () => string | null
-  /** Drops what this host keeps for a bot outside its record (its Look around), once it is deleted;
-   *  the delete answers after it, so teammates' devices are ended by then. */
-  forgetBot?: (botId: string) => Promise<void>
-}
 
 export class BotController {
   // One change at a time: two creates must never write the same home folder.
@@ -86,13 +61,16 @@ export class BotController {
     this.slackIcons = botSlackIconsOf(this, deps, (work) => this.serialize(work))
   }
 
-  /** Off, bots take no conversations or runs, and nothing creates or opens one; their homes stay. */
-  enabled(): boolean {
-    return areHostBotsEnabled(this.deps.getStore()?.getSettings())
+  /** Off, bots take no conversations or runs, and nothing creates or opens one; their homes stay.
+   *  The Orb bot keeps working for its own calls: it is the Orb, not one of the Bots. */
+  enabled(bot?: Pick<Bot, 'role'> | null): boolean {
+    return bot?.role === 'orb' || areHostBotsEnabled(this.deps.getStore()?.getSettings())
   }
 
-  assertEnabled(): void {
-    assertHostBotsEnabled(this.deps.getStore()?.getSettings())
+  assertEnabled(bot?: Pick<Bot, 'role'> | null): void {
+    if (bot?.role !== 'orb') {
+      assertHostBotsEnabled(this.deps.getStore()?.getSettings())
+    }
   }
 
   list(): Bot[] {
@@ -323,7 +301,7 @@ export class BotController {
     const { botId, deleteFolder } = params
     return this.serialize(async () => {
       const store = requireBotStore(this.deps.getStore())
-      const bot = requireStoredBot(store, botId, includePending)
+      const bot = requireDeletableBot(store, botId, includePending)
       const folderPath = botHomeFolder(bot, this.deps.botsRoot())
       if (deleteFolder) {
         await assertBotOwnsHome(this.deps.filesystem, folderPath, botId)

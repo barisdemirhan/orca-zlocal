@@ -4,6 +4,7 @@ import { parsePaneKey } from '../../../../../../shared/workspace-layout/stable-p
 
 export type PaneSpawnDeferral = {
   reason: SpawnDeferralReason
+  manual?: boolean
   resume: () => void
   /** The retry is in flight; the pane still owns the session but shows no overlay. */
   resuming?: true
@@ -16,8 +17,12 @@ const deferralsByPaneKey = new Map<string, PaneSpawnDeferral>()
 // Why: a hidden pane holding its sleeping agent's resume until shown owns that session too, with no overlay.
 const revealHoldsByPaneKey = new Map<string, () => boolean>()
 const listenersByPaneKey = new Map<string, Set<() => void>>()
+const anyPaneListeners = new Set<() => void>()
 
 function notify(paneKey: string): void {
+  for (const listener of anyPaneListeners) {
+    listener()
+  }
   const paneListeners = listenersByPaneKey.get(paneKey)
   if (!paneListeners) {
     return
@@ -88,6 +93,14 @@ export function getTabIdsResumingInPlace(): Set<string> {
     }
   }
   return tabIds
+}
+
+/** Fires on any pane's deferral change; for non-React observers like Agent Hub sleep. */
+export function subscribePaneSpawnDeferrals(listener: () => void): () => void {
+  anyPaneListeners.add(listener)
+  return () => {
+    anyPaneListeners.delete(listener)
+  }
 }
 
 function subscribePane(paneKey: string, listener: () => void): () => void {
