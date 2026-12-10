@@ -1,5 +1,6 @@
 // A bot's chats with the workers each one started nested under it: the Activity panel's and sidebar's one list.
 import { isBotGroupMemberSession } from './bot-group'
+import { botChatArchived, type BotChatMeta } from './chat-manage/bot-chat-meta'
 
 /** What a chat row's icon shows: Home Chat, an outside thread's mark, an automation or a side chat. */
 export type BotChatOrigin = 'home' | 'slack' | 'linear' | 'github' | 'automation' | 'side'
@@ -47,7 +48,7 @@ export type BotChatPerson = { accountId: string; name: string }
 /** Whose work a chat or worker is: one teammate's, else the owner's (whose workspace runs it). */
 export type BotChatWhose = 'owner' | BotChatPerson
 
-export type BotChatTreeChat = {
+export type BotChatTreeChat = BotChatMeta & {
   chatId: string
   title: string
   origin: BotChatOrigin
@@ -113,6 +114,12 @@ function orderRank(chat: BotChatTreeChat): number {
   if (chat.origin === 'home' && !chat.closed) {
     return 0
   }
+  if (botChatArchived(chat, Date.now())) {
+    return 5
+  }
+  if (chat.pinnedAt !== undefined && !chat.closed) {
+    return 0.5
+  }
   if (chat.closed) {
     return 4
   }
@@ -125,7 +132,7 @@ function orderRank(chat: BotChatTreeChat): number {
   return 3
 }
 
-/** Home pinned, then chats waiting on the owner, then replying, then newest; closed last. */
+/** Home pinned, then pinned chats, then chats waiting on the owner, then replying, then newest; closed last. */
 export function orderBotChats(chats: readonly BotChatTreeChat[]): BotChatTreeChat[] {
   return [...chats].sort((a, b) => orderRank(a) - orderRank(b) || b.lastActiveAt - a.lastActiveAt)
 }

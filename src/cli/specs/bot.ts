@@ -66,12 +66,15 @@ export const BOT_COMMAND_SPECS: CommandSpec[] = [
     path: ['bot', 'chats'],
     summary:
       "List a bot's chats: each one's id, title, last activity, and what it was last asked and said",
-    usage: 'orca bot chats [--bot <name>] [--all] [--json]',
-    allowedFlags: [...GLOBAL_FLAGS, 'bot', 'all'],
+    usage: 'orca bot chats [--bot <name>] [--all] [--archived] [--tag <tag>] [--json]',
+    allowedFlags: [...GLOBAL_FLAGS, 'bot', 'all', 'archived', 'tag'],
+    booleanFlags: ['archived'],
     notes: [
       ...BOT_NOTES,
       "Run from a bot's chat it lists that bot's own chats, this one marked; --bot lists another bot's. Each row starts with the chat's id, the only thing --chat takes; the title only helps match your owner's words.",
       'Closed chats, such as earlier Home Chats and chats Orca closed once finished or quiet, take no mail and are hidden; --all shows them too.',
+      'Archived chats are hidden too; --archived lists only those, and --tag <tag> only the chats with that tag. Pinned chats come first.',
+      'Manage a chat with `orca bot chats archive|unarchive|pin|unpin|rename|tag|snooze|handoff|delete <chat-id>`, find one with `orca bot chats search <query>`, and archive old ones with `orca bot chats tidy --older-than <30d>`; each has its own --help.',
       '`orca orchestration send --to bot:<name> --chat <id> --type question|handoff` mails that chat instead of the Home Chat, and its answer comes back to you the same way. Your own other chats take mail too, --chat new starts a new one titled from --subject, and with no --chat it lands in the Home Chat; only the chat you send from is refused.'
     ]
   },

@@ -7,6 +7,24 @@ export const BOT_HANDLER_GROUPS: HandlerGroup[] = [
     load: async () => (await import('./bot.js')).BOT_HANDLERS
   },
   {
+    name: 'bot-chats-manage',
+    keys: [
+      'bot chats archive',
+      'bot chats unarchive',
+      'bot chats pin',
+      'bot chats unpin',
+      'bot chats rename',
+      'bot chats tag',
+      'bot chats search',
+      'bot chats tidy',
+      'bot chats auto-archive',
+      'bot chats snooze',
+      'bot chats handoff',
+      'bot chats delete'
+    ],
+    load: async () => (await import('./bot-chats-manage.js')).BOT_CHATS_MANAGE_HANDLERS
+  },
+  {
     name: 'bot-create',
     keys: ['bot create'],
     load: async () => (await import('./bot-create.js')).BOT_CREATE_HANDLERS

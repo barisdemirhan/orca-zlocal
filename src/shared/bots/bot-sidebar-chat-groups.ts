@@ -1,3 +1,4 @@
+import { botChatArchived } from './chat-manage/bot-chat-meta'
 import { CHAT_TREE_CAPS, type BotChatTreeChat, type BotChatTreeWorker } from './bot-chat-tree'
 
 export type BotSidebarChatGroup<T> = { chat: BotChatTreeChat; workspaces: T[] }
@@ -19,7 +20,11 @@ export function withViewerChatTabs(
 /** The chats the sidebar lists: Home always, on any agent, owned or shared, made yet or not; the rest
  *  only with an open tab (an older host doesn't say, so its open chats all list). */
 export function botSidebarListedChats(chats: readonly BotChatTreeChat[]): BotChatTreeChat[] {
-  return chats.filter((chat) => !chat.closed && (chat.origin === 'home' || chat.tab !== false))
+  const now = Date.now()
+  return chats.filter(
+    (chat) =>
+      !chat.closed && !botChatArchived(chat, now) && (chat.origin === 'home' || chat.tab !== false)
+  )
 }
 
 /** The sidebar's chats (`botSidebarListedChats`) in the panel's order, each with the bot workspaces its

@@ -1,10 +1,11 @@
 import type { BotHomeOf } from './bot-home-of'
+import type { BotChatMeta } from './chat-manage/bot-chat-meta'
 
 /** How a chat is printed and named in `--chat`; `--chat` takes it with or without the prefix. */
 export const BOT_CHAT_ID_PREFIX = 'chat:'
 
 /** One of a bot's chats, as `orca bot chats` lists it; `id` is its Orca session id, for `--chat`. */
-export type BotChatRow = {
+export type BotChatRow = BotChatMeta & {
   id: string
   title: string | null
   lastActivityAt: number

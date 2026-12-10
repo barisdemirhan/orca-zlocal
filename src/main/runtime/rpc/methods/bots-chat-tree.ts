@@ -1,4 +1,6 @@
 import { SHARE_BY_BOT, SHARE_SCOPED } from '../../../../shared/bots/bot-share-rpc-methods'
+import { BOT_CHATS_MANAGE_METHODS } from './bots-chats-manage'
+import { markBotChatTree } from '../../../bots/chat-manage/bot-chat-marks'
 import {
   BotChatAdoptContinuedHome,
   BotChatSearch,
@@ -76,7 +78,8 @@ export const BOT_CHAT_TREE_METHODS = [
           : { ...params, chatId: hostChatId(params.chatId, viewer.person) }
       const parts = await readSharedBotChatTreeParts(runtime, read)
       const view = botChatTreeForViewer(parts.tree, viewer, { page: params.chatId !== undefined })
-      return withBotChatPeople(runtime, bot, view, viewer.person, hostWorkOf(parts))
+      const people = withBotChatPeople(runtime, bot, view, viewer.person, hostWorkOf(parts))
+      return bot && viewer.person === 'owner' ? markBotChatTree(bot.id, people) : people
     }
   }),
   // Each bot's own side chats, pane and title, so its row's line says what any of them is doing.
@@ -141,5 +144,6 @@ export const BOT_CHAT_TREE_METHODS = [
       )
       return { adopted }
     }
-  })
+  }),
+  ...BOT_CHATS_MANAGE_METHODS
 ]

@@ -98,6 +98,10 @@ const chatSchema = lazyZodSchema(() =>
       })
     ),
     preview: salvagedOptional('preview', z.string()),
+    archivedAt: salvagedOptional('archivedAt', z.number()),
+    pinnedAt: salvagedOptional('pinnedAt', z.number()),
+    snoozeUntil: salvagedOptional('snoozeUntil', z.number()),
+    tags: salvagedOptional('tags', z.array(z.string())),
     person: salvagedOptional('person', z.looseObject({ accountId: z.string(), name: z.string() })),
     workPeople: salvagedOptional('workPeople', z.array(whoseSchema())),
     running: salvagingArray(workerSchema),

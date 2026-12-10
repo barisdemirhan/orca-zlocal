@@ -1,4 +1,6 @@
+/* eslint-disable max-lines -- Why: the chat-marks hook is the one added line of the chat-management feature. */
 import { SHARE_BY_BOT } from '../../../../shared/bots/bot-share-rpc-methods'
+import { markBotChatRows } from '../../../bots/chat-manage/bot-chat-marks'
 // `bots.chats`: a bot's chats that mail can reach, newest first, so a bot can pick one by title and
 // last ask and send it `--chat <id>`.
 import { isBotAgent, type Bot } from '../../../../shared/bot-types'
@@ -68,7 +70,11 @@ const BOT_CHATS_METHOD = defineMethod({
       : (caller ?? (params.botId ? params.callerSessionId : undefined))
     return {
       bot: bot.name,
-      chats: await readBotChats(runtime, bot, asking ?? null, params.all ?? false)
+      chats: await markBotChatRows(
+        bot.id,
+        await readBotChats(runtime, bot, asking ?? null, params.all ?? false),
+        params
+      )
     }
   }
 })

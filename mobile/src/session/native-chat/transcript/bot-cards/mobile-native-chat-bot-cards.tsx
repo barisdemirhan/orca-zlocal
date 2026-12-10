@@ -76,6 +76,8 @@ const MOBILE_BOT_CARDS: NativeChatPhoneBotCardRenderers<
       fontScale={fontScale}
     />
   ),
+  // Deleting is the owner's choice in Orca on the computer; the phone shows the host's line.
+  chatDeleteOffer: () => null,
   toolAdded: (added, { timestamp, fontScale }) => (
     <MobileBotToolAddedCard added={added} timestamp={timestamp} fontScale={fontScale} />
   ),

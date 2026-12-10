@@ -30,6 +30,7 @@ import { BotChatStatusSlot, useBotChatLabel } from './BotChatOriginIcon'
 import { BotChatPaging, FOLD_TOGGLE_CLASS, MENU_TAKES_PLACE } from './BotChatRowControls'
 import { BotChatTreeWorkerRow } from './BotChatTreeWorkerRow'
 import { BotChatContextMenu, BotChatMoreButton, botChatHasMenu } from './BotChatRowMenu'
+import { BotChatPinMark } from './BotChatsArchive'
 import { openWorkspaceChatRow } from './bot-session-open'
 import { BotChatOpenOverrideContext } from './bot-chat-open-override'
 
@@ -334,6 +335,7 @@ export function BotChatTreeGroup({
               >
                 {title}
               </span>
+              <BotChatPinMark pinnedAt={chat.pinnedAt} />
               {chat.unseen ? (
                 <span className="shrink-0 rounded border border-input px-1 text-[10px] leading-[14px] font-semibold text-foreground">
                   {t('bots.chats.newTag', 'New')}
