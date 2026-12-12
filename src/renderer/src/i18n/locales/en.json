@@ -22697,15 +22697,7 @@
         "toggle": "Toggle Agent Hub Orb",
         "talkShortcut": "Talk shortcut",
         "notSet": "Not set",
-        "agent": "Agent",
-        "model": "Model",
-        "agentDefault": "Agent default",
-        "approvals": "Approvals",
         "placement": "Placement",
-        "freeWarning": "The Orb runs commands without asking. Use with care.",
-        "ask": "Ask",
-        "free": "Act freely",
-        "workingFolder": "Working folder",
         "hidden": "Hidden",
         "speakReplies": "Speak replies",
         "comingLater": "Coming later",
@@ -22727,7 +22719,6 @@
         "openDenyKeys": "Open ↵ / Deny esc",
         "toSend": "to send",
         "approvalKeys": "Allow ↵ / Deny esc",
-        "piRequiresFree": "Pi requires Full access. Choose another agent to ask before running commands.",
         "size": "Orb size",
         "sizePixels": "{{value0}} pixels",
         "endLiveVoice": "End live voice",
@@ -22770,7 +22761,8 @@
         "connectionWarning": "1 connection warning",
         "connectionWarnings": "{{value0}} connection warnings",
         "hideConnectionWarnings": "Hide",
-        "showConnectionWarnings": "Show"
+        "showConnectionWarnings": "Show",
+        "agentDefault": "Agent default"
       },
       "alerts": {
         "info": "When an agent shares information",
@@ -33784,7 +33776,9 @@
         "heldTextLimit": "Your answers go as one comment, which takes up to {{max}} characters. Shorten an answer and try again.",
         "previous": "Previous question",
         "next": "Next question",
-        "step": "{{n}} of {{total}}"
+        "step": "{{n}} of {{total}}",
+        "sendSomeLabel": "Send {{count}} of {{total}} answers",
+        "sendSome": "Send {{count}}/{{total}}"
       },
       "readMoreClosedFailed": "Reading more Closed items failed",
       "wait": {
@@ -35497,7 +35491,14 @@
       "workerOf": "worker of {{agent}}",
       "earlierResults": "Earlier results",
       "replyTo": "Reply to {{name}}…",
-      "replyFailed": "Could not send your reply. Try again."
+      "replyFailed": "Could not send your reply. Try again.",
+      "failed": "Failed",
+      "interrupted": "Interrupted",
+      "more": "More",
+      "failedCount": "{{value0}} failed",
+      "runningLink": "{{value0}} running · Show in Running",
+      "markedRead": "{{value0}} marked read",
+      "undo": "Undo"
     },
     "running": {
       "empty": "No agent is working right now",
@@ -35505,7 +35506,29 @@
       "popOutAll": "Pop out all",
       "automationRunLine": "Automation run",
       "bots": "Bots",
-      "replying": "Replying…"
+      "replying": "Replying…",
+      "subagents": "{{count}} subagents",
+      "subagents_one": "{{count}} subagent",
+      "waitingOnWorkers": "waiting on {{count}} workers",
+      "waitingOnWorkers_one": "waiting on {{count}} worker",
+      "waitingOnSubagents": "waiting on {{count}} subagents",
+      "waitingOnSubagents_one": "waiting on {{count}} subagent",
+      "subagentTag": "subagent",
+      "chats": "{{count}} chats",
+      "chats_one": "{{count}} chat",
+      "automations": "{{count}} automations",
+      "automations_one": "{{count}} automation",
+      "runningCount": "{{count}} running",
+      "extraSubagents": "+{{count}} subagents",
+      "extraSubagents_one": "+{{count}} subagent",
+      "longest": "longest {{value0}}",
+      "projects": "Projects",
+      "extraSubagents_other": "+{{count}} subagents",
+      "chats_other": "{{count}} chats",
+      "subagents_other": "{{count}} subagents",
+      "automations_other": "{{count}} automations",
+      "waitingOnWorkers_other": "waiting on {{count}} workers",
+      "waitingOnSubagents_other": "waiting on {{count}} subagents"
     },
     "footer": {
       "move": "Move",
@@ -35602,7 +35625,10 @@
       "openCanvas": "Open the canvas",
       "arrange": "Arrange mirrors",
       "muteBots": "Mute bots only (1 hour)",
-      "unmuteBots": "Turn bot alerts back on"
+      "unmuteBots": "Turn bot alerts back on",
+      "dragToMove": "Drag to move",
+      "center": "Center",
+      "failed": "Failed or interrupted"
     },
     "children": {
       "agentOne": "1 agent",
@@ -35672,7 +35698,6 @@
       "improveWithAgent": "Improve with an agent",
       "improveSettings": "Improve transcription settings",
       "modeSwitchCopy": "When on, the mirror microphone dictates and improves; Shift-click does the opposite.",
-      "improveRequired": "Requires the Improve transcriptions feature.",
       "listeningTab": "Dictation in this terminal"
     },
     "shortcut": {
@@ -35821,7 +35846,13 @@
       "layout": "Layout",
       "layoutClassic": "Classic",
       "layoutCopy": "List: one list split by state, the selected agent beside it. Classic: the tabbed hub.",
-      "layoutList": "List"
+      "layoutList": "List",
+      "autoReadNever": "Never",
+      "autoReadDay": "1 day",
+      "autoReadDays": "{{value0}} days",
+      "autoRead": "Mark finished agents read after",
+      "autoReadCopy": "Old results leave the finished count, the Inbox and the Agents tab. Terminals stay open.",
+      "autoReadKeepFailed": "Keep failed and interrupted until I look"
     },
     "requests": {
       "decisionGate": "Decision gate",
@@ -35907,40 +35938,6 @@
       "talkNamed": "Talk to {{name}}",
       "disabledNamed": "Enable Agent control to talk to {{name}}",
       "asleepNamed": "{{name}} is asleep. The conversation is in History.",
-      "identity": {
-        "name": "Name",
-        "nameHint": "What it calls itself and how it appears in the Orb.",
-        "tone": "Tone",
-        "toneCalm": "Calm",
-        "toneBrief": "Brief",
-        "toneWarm": "Warm",
-        "toneMentor": "Mentor",
-        "toneCustom": "Custom",
-        "tint": "Colour",
-        "tintSilver": "Silver",
-        "tintTeal": "Teal",
-        "tintEmerald": "Emerald",
-        "tintViolet": "Violet",
-        "tintRose": "Rose",
-        "soul": "Personality",
-        "user": "About me",
-        "userPlaceholder": "Your role, preferences, how you like to work.",
-        "changedNotice": "Identity changed. The open conversation keeps the old one; a new conversation reads the new one.",
-        "startNew": "Start new conversation",
-        "saveFailed": "Could not save. Try again."
-      },
-      "memory": {
-        "title": "Memory",
-        "suggest": "Suggest memories",
-        "suggestHint": "Orb may propose lasting facts about you or your work. Nothing is saved until you accept it.",
-        "empty": "Nothing remembered yet. Accepted proposals appear here.",
-        "truncated": "Memory is too long to send in full. The oldest entries are left out.",
-        "forget": "Forget",
-        "forgetAll": "Forget all…",
-        "confirmAll": "Forget every memory?",
-        "confirmForgetAll": "Forget all",
-        "cancel": "Cancel"
-      },
       "defaultAction": "Open Orb with",
       "defaultActionHint": "Used by the Orb button and shortcut.",
       "alternateAction": "{{modifier}}-click action",
@@ -35949,12 +35946,6 @@
       "textAction": "Text",
       "microphoneBusy": "The microphone is already in use by another recording.",
       "modifierClickHint": "{{modifier}}-click · {{action}}",
-      "modelsLoading": "Loading available models…",
-      "modelsUnavailable": "Could not load available models. Open the model menu to retry.",
-      "modelUnavailable": "Unavailable",
-      "settingsApply": "Agent, model and approval changes start a new conversation when Orb is idle. Past conversations keep their agent and model.",
-      "ownFolder": "Orb works in its own folder. Its instructions are written there as CLAUDE.md and AGENTS.md.",
-      "openFolder": "Open folder",
       "unmuteSpeaker": "Unmute Orb",
       "muteSpeaker": "Mute Orb",
       "showCaptions": "Show captions",
@@ -36036,7 +36027,10 @@
         "asks": "{{name}} asks",
         "otherBots": "Other bots' questions",
         "otherBotsHint": "Questions from your other bots also appear beside the Orb and count on its badge.",
-        "replyTo": "Re: {{subject}}"
+        "replyTo": "Re: {{subject}}",
+        "choose": "Orb bot",
+        "chooseFailed": "Could not change the Orb bot.",
+        "openPage": "Open bot page"
       },
       "motion": {
         "label": "Orb motion",
@@ -36107,7 +36101,8 @@
         "openAsTab": "Open as tab",
         "talkInTerminal": "Talk to this worker in its terminal.",
         "transcriptNote": "Worker transcript, read only"
-      }
+      },
+      "botCopy": "The Orb is one of your bots. Its name, look, personality, memory, agent, model and approvals are set on that bot's page."
     },
     "sleep": {
       "waking": "Waking…",
@@ -36203,7 +36198,8 @@
       "idle": "Idle",
       "label": "Filter by state",
       "sleep": "Sleeping",
-      "work": "Working"
+      "work": "Working",
+      "failed": "Failed"
     },
     "list": {
       "back": "List",
@@ -36256,7 +36252,12 @@
         "all": "All",
         "bots": "Bots"
       },
-      "showLabel": "Show"
+      "showLabel": "Show",
+      "showMore": "Show {{count}} more",
+      "workers": "Workers {{count}}"
+    },
+    "older": {
+      "group": "Older"
     }
   }
 }

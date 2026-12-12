@@ -148,7 +148,9 @@
       "hostRowNamed": "Hébergé le {{device}}",
       "hostRow": "Hébergé sur un autre appareil",
       "teammatePaneTitle": "Ouvert sur l’ordinateur de {{name}}",
-      "teammatePaneDescription": "Les onglets du navigateur de {{name}} s’affichent sur son propre ordinateur."
+      "teammatePaneDescription": "Les onglets du navigateur de {{name}} s’affichent sur son propre ordinateur.",
+      "statusUnavailable": "Cette page est diffusée depuis {{value0}}",
+      "statusUnavailableDetail": "Orca n’a pas pu confirmer que {{value0}} peut prêter son réseau à cet appareil. Utilisez l’icône de la barre d’adresse pour rouvrir la page ici."
     },
     "navigation": {
       "back": "Retour",
@@ -193,7 +195,11 @@
       "clientHostedDetail": "La page s'affiche sur cet appareil. Le trafic réseau et le DNS passent par l'hôte distant.",
       "streamedDetail": "La page s'exécute sur l'hôte distant et est diffusée sur cet appareil.",
       "teammateTooltip": "Localhost via {{value0}}",
-      "teammateDetail": "La page s'affiche sur cet appareil. Les pages localhost passent par l'hôte partagé ; les autres sites se chargent depuis votre réseau."
+      "teammateDetail": "La page s'affiche sur cet appareil. Les pages localhost passent par l'hôte partagé ; les autres sites se chargent depuis votre réseau.",
+      "channelLabel": "Ouvrir les nouvelles pages sur",
+      "moveHere": "Rouvrir cette page ici",
+      "moveToHost": "Rouvrir cette page sur {{value0}}",
+      "moveCaveat": "Ouvre une nouvelle page à la dernière adresse de celle-ci et ferme celle-ci. La session et d’autres états temporaires de la page peuvent différer."
     },
     "remote": {
       "findUnavailable": "Rechercher dans la page n'est pas disponible pendant la diffusion de cette page à partir de l'hôte distant.",
@@ -19197,7 +19203,8 @@
           "cellCount_one": "{{count}} cellule",
           "cellCount_other": "{{count}} cellules",
           "cellCount_many": "{{count}} cellules",
-          "outputNotDrawn": "Sortie non affichée : ce notebook contient trop de sorties pour être affiché. Elles sont conservées dans le fichier."
+          "outputNotDrawn": "Sortie non affichée : ce notebook contient trop de sorties pour être affiché. Elles sont conservées dans le fichier.",
+          "07e7d96612": "cellules"
         },
         "MarkdownPreview": {
           "e4683f70c4": "Annuler",
@@ -19906,7 +19913,12 @@
           "finish": "Terminer",
           "oneMinuteLeft": "Plus qu’une minute.",
           "sendsWhenLanded": "Envoi dès que le texte arrive",
-          "entersWhenLanded": "Entrée dès que le texte arrive"
+          "entersWhenLanded": "Entrée dès que le texte arrive",
+          "7f3660a7ba": "Démarrage du micro…",
+          "f082d0cb9d": "Traitement…",
+          "3de5a129e7": "À l’écoute",
+          "25f2b7a6a5": "Parole en cours",
+          "335e1bc6cb": "Arrêter la dictée"
         },
         "DictationPillFailure": {
           "discard": "Supprimer l'enregistrement",
@@ -22285,15 +22297,7 @@
         "toggle": "Afficher ou masquer l’Orb d’Agent Hub",
         "talkShortcut": "Raccourci de conversation",
         "notSet": "Non défini",
-        "agent": "Agent",
-        "model": "Modèle",
-        "agentDefault": "Valeur par défaut de l’agent",
-        "approvals": "Approbations",
         "placement": "Emplacement",
-        "freeWarning": "L’Orb exécute des commandes sans demander. Utilisez-le avec prudence.",
-        "ask": "Demander",
-        "free": "Agir librement",
-        "workingFolder": "Dossier de travail",
         "hidden": "Masqué",
         "speakReplies": "Lire les réponses",
         "comingLater": "Disponible ultérieurement",
@@ -22314,7 +22318,6 @@
         "openDenyKeys": "Ouvrir ↵ / Refuser esc",
         "toSend": "pour envoyer",
         "approvalKeys": "Autoriser ↵ / Refuser esc",
-        "piRequiresFree": "Pi nécessite Agir librement. Choisissez un autre agent pour demander une autorisation avant d’exécuter des commandes.",
         "settings": "Paramètres d’Orb",
         "size": "Taille d’Orb",
         "sizePixels": "{{value0}} pixels",
@@ -22357,7 +22360,9 @@
         "floating": "Flottant",
         "hideConnectionWarnings": "Masquer",
         "readyPrompt": "Prêt. Écrivez ou appuyez sur la sphère pour parler.",
-        "showConnectionWarnings": "Afficher"
+        "showConnectionWarnings": "Afficher",
+        "botPaused": "En pause · conserve le message",
+        "agentDefault": "Par défaut de l'agent"
       },
       "alerts": {
         "info": "Lorsqu’un agent partage des informations",
@@ -22656,7 +22661,8 @@
         "pendingWork": "Attendez la fin du travail et des messages en attente avant d'utiliser cette commande.",
         "notDoneGoalChangeIncomplete": "Impossible de terminer la modification de l’objectif. Consultez le chat.",
         "pickDropsApprovals": "Cet agent ne peut pas demander d’autorisation avant d’agir, et ce chat demande votre approbation ; il conserve donc son agent actuel.",
-        "pickUnavailable": "Cet agent n’est pas disponible sur l’ordinateur qui exécute ce chat ; ce chat conserve donc son agent actuel. Installez-le là-bas ou choisissez un autre agent."
+        "pickUnavailable": "Cet agent n’est pas disponible sur l’ordinateur qui exécute ce chat ; ce chat conserve donc son agent actuel. Installez-le là-bas ou choisissez un autre agent.",
+        "notDoneVoice": "Impossible de démarrer la voix en direct."
       },
       "composer": {
         "planMode": "Planifier",
@@ -27693,7 +27699,8 @@
     "delete": "Supprimer",
     "close": "Fermer",
     "save": "Enregistrer",
-    "undo": "Annuler"
+    "undo": "Annuler",
+    "open": "Ouvrir"
   },
   "fileExplorer": {
     "root": {
@@ -29240,7 +29247,21 @@
       "botItemBack": "Retour aux éléments",
       "botItemPrevious": "Élément précédent",
       "botItemNext": "Élément suivant",
-      "pageSearch": "Rechercher dans cette page"
+      "pageSearch": "Rechercher dans cette page",
+      "agentHubOrbToggleLive": "Activer ou désactiver la voix en direct d’Orb",
+      "agentHubOrbToggleMicrophone": "Couper ou réactiver le micro d’Orb",
+      "agentHubOrbToggleSpeaker": "Couper ou réactiver le haut-parleur d’Orb",
+      "agentHubOrbToggleConversation": "Afficher la conversation d’Orb ou réduire Orb",
+      "agentHubToggle": "Activer ou désactiver Agent Hub",
+      "agentHubNextWaiting": "Aller à l’agent suivant qui vous attend",
+      "agentHubDockMirrors": "Envoyer les miroirs d’Agent Hub au Hub ou les ramener",
+      "agentHubToggleCanvas": "Ouvrir ou quitter le canevas d’Agent Hub",
+      "agentHubArrangeMirrors": "Organiser les miroirs d’Agent Hub selon la disposition par défaut",
+      "agentHubFocusMirror": "Mettre ou retirer le focus du miroir actif du canevas d’Agent Hub",
+      "agentHubPopOut": "Détacher le terminal actif d’Agent Hub",
+      "agentHubJumpToMirror": "Aller au miroir actif d’Agent Hub dans son espace de travail",
+      "agentHubNextMirrorTab": "Onglet de miroir Agent Hub suivant",
+      "agentHubPreviousMirrorTab": "Onglet de miroir Agent Hub précédent"
     },
     "group": {
       "global": "Global",
@@ -30948,7 +30969,8 @@
         "support": "Support et triage",
         "planning": "Planification et documents",
         "ops": "Exploitation",
-        "personal": "Assistant personnel"
+        "personal": "Assistant personnel",
+        "hub": "Agent Hub"
       },
       "paletteLine": "Modèle de bot",
       "pr-review": {
@@ -31339,6 +31361,96 @@
           "meeting-soon": {
             "trigger": "15 minutes avant une réunion",
             "action": "Note de préparation"
+          }
+        }
+      },
+      "hub-orb": {
+        "name": "Orb",
+        "line": "Pilote votre Agent Hub : voit qui attend et répond selon vos règles permanentes.",
+        "firstChat": "Demande vos règles permanentes (ce qu’il peut répondre seul, ce qui vous revient toujours), puis consulte Agent Hub avec `orca hub status` et `orca hub questions --all-hosts`. Il ne répond qu’à ce que vos règles couvrent et le dit en une ligne.",
+        "watches": "Agents et workers qui vous attendent, sur tous les hôtes",
+        "does": "Répond aux questions en attente selon vos règles permanentes et vous laisse le reste.",
+        "reports": "Ici, une ligne par tour",
+        "example1": "A répondu à 2 invites « continuer ? » selon votre règle. 1 vous attend : supprimer l’ancienne migration ?",
+        "example2": "Aucun agent n’est bloqué."
+      },
+      "hub-secretary": {
+        "name": "Secrétaire du Hub",
+        "line": "Lit la boîte de réception toutes les heures et vous envoie un résumé de ce qui vous attend.",
+        "firstChat": "Lit ce qui attend dans Agent Hub avec `orca hub questions --all-hosts`, le regroupe par agent et par hôte, et vous dit d’abord ce qui vous concerne. Il ne répond à rien.",
+        "watches": "La boîte de réception d’Agent Hub : questions, approbations et travail terminé",
+        "does": "Regroupe ce qui attend par agent et par hôte et place en premier ce qui vous concerne.",
+        "reports": "Ici, toutes les heures",
+        "example1": "3 vous attendent : une approbation de déploiement (api), une question de nommage (docs), un test en échec (app).",
+        "example2": "5 agents travaillent ; aucun n’est bloqué.",
+        "schedules": {
+          "hourly-inbox": {
+            "when": "Toutes les heures",
+            "what": "Ce qui vous attend"
+          }
+        }
+      },
+      "night-watch": {
+        "name": "Veille de nuit",
+        "line": "Surveille les agents la nuit et ne vous réveille que pour les blocages.",
+        "firstChat": "Demande quand votre nuit commence et finit, puis surveille Agent Hub toute la nuit. Ce qui peut attendre va dans une liste du matin ; seul un agent bloqué déclenche une notification, avec `orca hub notify`.",
+        "watches": "Agents et workers en cours la nuit",
+        "does": "Garde pour le matin ce qui peut attendre et ne vous prévient que des blocages.",
+        "reports": "Ici, chaque nuit, et une notification en cas de blocage",
+        "example1": "2 agents ont terminé, 1 a posé une question de style. Tout attend le matin.",
+        "example2": "Bloqué à 02:10 : l’agent de release a besoin d’un mot de passe de signature.",
+        "schedules": {
+          "nightly-watch": {
+            "when": "Chaque nuit à 23 h",
+            "what": "Veille de nuit"
+          }
+        }
+      },
+      "review-sentry": {
+        "name": "Sentinelle de revue",
+        "line": "Suit les fils de revue, répond aux relecteurs et demande avant un force-push.",
+        "firstChat": "Demande quels dépôts suivre, lit les commentaires de revue de vos pull requests ouvertes et rédige une réponse pour chacun. Il vous demande avant de répondre à votre place, et toujours avant un force-push.",
+        "watches": "Commentaires de revue sur vos pull requests et agents qui y travaillent",
+        "does": "Répond aux relecteurs avec ce que l’agent a modifié et vous demande avant un force-push.",
+        "reports": "Ici, quand un relecteur écrit",
+        "example1": "#212 : le relecteur demande pourquoi les nouvelles tentatives sont limitées à 3. Brouillon de réponse ci-dessous.",
+        "example2": "Le correctif nécessite un force-push après un rebase. On y va ?",
+        "events": {
+          "review-comment": {
+            "trigger": "Quand un relecteur commente votre pull request",
+            "action": "Rédiger une réponse"
+          }
+        }
+      },
+      "upstream-watch": {
+        "name": "Veille upstream",
+        "line": "Attend les nouvelles versions upstream et rédige les notes de mise à jour.",
+        "firstChat": "Demande quel dépôt upstream vous suivez, puis attend ses nouvelles versions. Quand l’une sort, il la compare à vos branches et rédige ce qui arrive et ce que cela touche.",
+        "watches": "Nouvelles versions du dépôt upstream choisi",
+        "does": "Rédige les notes de mise à jour : ce qui arrive et lesquelles de vos fonctions sont touchées.",
+        "reports": "Ici, quand une version sort",
+        "example1": "v1.4.272 est sortie : 14 changements. 2 touchent les onglets d’Agent Hub.",
+        "example2": "Notes rédigées. Lancer la mise à jour sur la branche de fonctionnalité ?",
+        "schedules": {
+          "daily-upstream": {
+            "when": "En semaine à 8 h",
+            "what": "Nouvelles versions upstream"
+          }
+        }
+      },
+      "machine-hygiene": {
+        "name": "Hygiène de la machine",
+        "line": "Repère les workers en veille et les worktrees obsolètes sur chaque hôte et propose de nettoyer.",
+        "firstChat": "Liste les workers avec `orca orchestration worker-list` et les espaces de travail avec `orca worktree list` sur chaque hôte, et vous dit lesquels sont en veille ou obsolètes. Il ne supprime rien tant que vous n’avez pas choisi.",
+        "watches": "Workers et espaces de travail sur tous les hôtes",
+        "does": "Repère les workers en veille et les espaces de travail obsolètes, et supprime ceux que vous choisissez.",
+        "reports": "Ici, le lundi à 9 h",
+        "example1": "mac : 4 workers en veille, 2 espaces de travail obsolètes. pd : 1 worker, 6 espaces de travail fusionnés.",
+        "example2": "Supprimer les 6 fusionnés sur pd ?",
+        "schedules": {
+          "weekly-hygiene": {
+            "when": "Le lundi à 9 h",
+            "what": "Liste de nettoyage"
           }
         }
       }
@@ -31990,7 +32102,8 @@
         "waitingOnEvent": "En attente : {{what}}",
         "waitingOnReminder": "En attente du rappel",
         "waitingOnReminderAt": "En attente du rappel · {{when}}",
-        "waitingOnUntil": "En attente : {{what}} · jusqu’à {{when}}"
+        "waitingOnUntil": "En attente : {{what}} · jusqu’à {{when}}",
+        "openChat": "Ouvrir le chat"
       },
       "selected": "Sélection : {{count}}",
       "stale": {
@@ -32051,7 +32164,9 @@
         "skipQuestion": "Ignorer cette question",
         "previous": "Question précédente",
         "next": "Question suivante",
-        "step": "{{n}} sur {{total}}"
+        "step": "{{n}} sur {{total}}",
+        "sendSomeLabel": "Envoyer {{count}} réponses sur {{total}}",
+        "sendSome": "Envoyer {{count}}/{{total}}"
       },
       "readMoreClosedFailed": "Impossible de lire plus d’éléments fermés",
       "link": {
@@ -34608,7 +34723,8 @@
       "customize": "Personnaliser",
       "featureOff": "Désactivé",
       "turnOn": "Désactivé. Affichez-le pour le réactiver.",
-      "moreOptions": "Plus d'options"
+      "moreOptions": "Plus d'options",
+      "hint": "Faites glisser pour réordonner, ou {{modifier}}↑/↓. Espace affiche ou masque. Les éléments masqués s’ouvrent toujours depuis la recherche et leurs raccourcis."
     }
   },
   "emulatorPane": {
@@ -35003,7 +35119,8 @@
         "ownWords": "Répondre avec vos propres mots",
         "useThese": "Utiliser celles-ci",
         "contextMore": "Afficher plus",
-        "contextLess": "Afficher moins"
+        "contextLess": "Afficher moins",
+        "heldFiles": "{{count}} joint(s)"
       },
       "tab": {
         "alreadyRead": "Déjà lu",
@@ -35039,7 +35156,69 @@
         "toggleWorkers": "Afficher les workers de {{title}}",
         "unmute": "Réactiver le son",
         "unread": "Non lu",
-        "unreadChats": "{{count}} non lus"
+        "unreadChats": "{{count}} non lus",
+        "title": "Bots",
+        "newBot": "Nouveau bot",
+        "empty": "Aucun bot pour l’instant. Créez-en un pour lui confier du travail.",
+        "groups": "Groupes",
+        "automations": "Automatisations",
+        "treeEmpty": "Rien ici pour l’instant",
+        "toggleTree": "Afficher les chats de {{name}}",
+        "runsOn": "S’exécute sur {{host}}",
+        "needsYou": "{{count}} vous attendent"
+      },
+      "dock": "Bots",
+      "needsYou": "Bots",
+      "openItem": "Ouvrir",
+      "mirror": "Ouvrir dans le miroir",
+      "connector": "{{name}} a besoin de vous",
+      "connectorHint": "Reconnectez-vous pour que cela continue de fonctionner",
+      "fixConnector": "Ouvrir {{name}}",
+      "access": "{{person}} a demandé l’accès",
+      "accessReview": "Examiner et approuver",
+      "accessDeny": "Refuser",
+      "suggestionStart": "Démarrer",
+      "suggestionDismiss": "Ignorer",
+      "origin": {
+        "home": "Chat principal",
+        "github": "Depuis GitHub",
+        "slack": "Depuis Slack",
+        "linear": "Depuis Linear",
+        "automation": "Depuis une automatisation",
+        "side": "Chat latéral",
+        "worker": "Worker"
+      },
+      "family": {
+        "chatOne": "1 chat",
+        "chatMany": "{{value0}} chats",
+        "workerOne": "1 worker",
+        "workerMany": "{{value0}} workers",
+        "chats": "Chats",
+        "workers": "Workers",
+        "asks": "Questions",
+        "toggle": "Chats parqués de {{name}}",
+        "close": "Tout fermer pour {{name}}"
+      },
+      "page": {
+        "tabHome": "Accueil",
+        "tabConnectors": "Connecteurs",
+        "tabChats": "Chats",
+        "tabFiles": "Fichiers",
+        "needsYou": "Vous attend",
+        "nothingNeeded": "Rien ne vous attend",
+        "suggestions": "Suggestions",
+        "openTab": "Ouvrir la page de {{name}}",
+        "settings": "Réglages du bot",
+        "disconnected": "Déconnecté",
+        "paused": "En pause",
+        "idle": "Inactif",
+        "ask": "Demander à {{name}}…",
+        "askLabel": "Message à {{name}}",
+        "sent": "Envoyé",
+        "sendFailed": "Envoi impossible",
+        "filesFailed": "Impossible de lire le dossier",
+        "filesLoading": "Lecture du dossier…",
+        "filesEmpty": "Aucun fichier dans ce dossier"
       }
     },
     "attention": {
@@ -35057,7 +35236,9 @@
       "closeShell": "Fermer le terminal",
       "workers_one": "{{count}} worker",
       "workers_other": "{{count}} workers",
-      "workers_many": "{{count}} workers"
+      "workers_many": "{{count}} workers",
+      "mirrorOpen": "Le miroir est ouvert",
+      "mirrorInDock": "Le miroir est dans le dock"
     },
     "mirror": {
       "newAgent": "Nouvel agent",
@@ -35247,8 +35428,15 @@
         "runsOn": "Fonctionne sur",
         "host": "Hôte",
         "showInOrb": "Afficher dans Orb",
-        "showInBots": "Afficher dans Bots"
-      }
+        "showInBots": "Afficher dans Bots",
+        "chatsWaiting": "Chats qui vous attendent : {{value0}}",
+        "pageUnavailable": "Le foyer de {{name}} n’est pas disponible ici pour le moment, sa page ne peut donc pas s’ouvrir.",
+        "pageUnavailableOnHost": "Le foyer de {{name}} sur {{host}} n’est pas disponible pour le moment, sa page ne peut donc pas s’ouvrir. Reconnectez {{host}}, puis réessayez.",
+        "backToActivity": "Retour à l’activité",
+        "workerNoPane": "Ce worker n’a pas de volet ouvert ; il s’ouvre donc dans la fenêtre principale."
+      },
+      "newChat": "Nouveau chat",
+      "terminalSwitchWhileWorking": "Vous pourrez continuer dans le terminal quand cette réponse sera terminée."
     },
     "title": "Agents",
     "tab": {
@@ -35329,7 +35517,21 @@
       "workerOf": "worker de {{agent}}",
       "earlierResults": "Résultats précédents",
       "replyTo": "Répondre à {{name}}…",
-      "replyFailed": "Impossible d'envoyer votre réponse. Réessayez."
+      "replyFailed": "Impossible d'envoyer votre réponse. Réessayez.",
+      "source": "Source de la boîte de réception",
+      "view": "Vue de la boîte de réception",
+      "resultsTab": "Résultats",
+      "suggestionsTab": "Suggestions",
+      "noResults": "Aucun résultat",
+      "noSuggestions": "Aucune suggestion",
+      "openRequest": "Ouvrir la demande",
+      "failed": "Échec",
+      "interrupted": "Interrompu",
+      "more": "Plus",
+      "failedCount": "{{value0}} en échec",
+      "runningLink": "{{value0}} en cours · Afficher dans En cours",
+      "markedRead": "Marqués comme lus : {{value0}}",
+      "undo": "Annuler"
     },
     "running": {
       "empty": "Aucun agent ne travaille pour le moment",
@@ -35337,7 +35539,35 @@
       "popOutAll": "Tout détacher",
       "automationRunLine": "Exécution d'automatisation",
       "bots": "Bots",
-      "replying": "Répond…"
+      "replying": "Répond…",
+      "subagents": "{{count}} sous-agents",
+      "subagents_one": "{{count}} sous-agent",
+      "waitingOnWorkers": "en attente de {{count}} workers",
+      "waitingOnWorkers_one": "en attente de {{count}} worker",
+      "waitingOnSubagents": "en attente de {{count}} sous-agents",
+      "waitingOnSubagents_one": "en attente de {{count}} sous-agent",
+      "subagentTag": "sous-agent",
+      "chats": "{{count}} chats",
+      "chats_one": "{{count}} chat",
+      "automations": "{{count}} automatisations",
+      "automations_one": "{{count}} automatisation",
+      "runningCount": "{{count}} en cours",
+      "extraSubagents": "+{{count}} sous-agents",
+      "extraSubagents_one": "+{{count}} sous-agent",
+      "longest": "le plus long {{value0}}",
+      "projects": "Projets",
+      "extraSubagents_many": "+{{count}} sous-agents",
+      "extraSubagents_other": "+{{count}} sous-agents",
+      "chats_many": "{{count}} chats",
+      "chats_other": "{{count}} chats",
+      "subagents_many": "{{count}} sous-agents",
+      "subagents_other": "{{count}} sous-agents",
+      "automations_many": "{{count}} automatisations",
+      "automations_other": "{{count}} automatisations",
+      "waitingOnWorkers_many": "en attente de {{count}} workers",
+      "waitingOnWorkers_other": "en attente de {{count}} workers",
+      "waitingOnSubagents_many": "en attente de {{count}} sous-agents",
+      "waitingOnSubagents_other": "en attente de {{count}} sous-agents"
     },
     "footer": {
       "move": "Déplacer",
@@ -35437,7 +35667,10 @@
       "openCanvas": "Ouvrir le canevas",
       "arrange": "Disposer les miroirs",
       "muteBots": "Couper uniquement les bots (1 heure)",
-      "unmuteBots": "Réactiver les alertes des bots"
+      "unmuteBots": "Réactiver les alertes des bots",
+      "dragToMove": "Faire glisser pour déplacer",
+      "center": "Centrer",
+      "failed": "En échec ou interrompus"
     },
     "children": {
       "agentOne": "1 agent",
@@ -35506,7 +35739,6 @@
       "improveWithAgent": "Améliorer avec un agent",
       "improveSettings": "Paramètres d’amélioration des transcriptions",
       "modeSwitchCopy": "Quand cette option est active, le microphone du miroir dicte et améliore ; Maj-clic fait l’inverse.",
-      "improveRequired": "Nécessite la fonction d’amélioration des transcriptions.",
       "listeningTab": "Dictée dans ce terminal",
       "answering": "La carte de question est ouverte : dictez votre réponse avec le micro de son champ."
     },
@@ -35619,7 +35851,18 @@
       "showBotChats": "Afficher les chats des bots dans Agents",
       "showBotChatsCopy": "Désactivé, une ligne en fin de liste ouvre Bots.",
       "workStrip": "Bande de travail",
-      "workStripCopy": "Une fine ligne sur un miroir montrant ce que fait l'agent en ce moment."
+      "workStripCopy": "Une fine ligne sur un miroir montrant ce que fait l'agent en ce moment.",
+      "inboxDefault": "Boîte de réception par défaut",
+      "layout": "Disposition",
+      "layoutClassic": "Classique",
+      "layoutCopy": "Liste : une liste répartie par état, avec l’agent sélectionné à côté. Classique : le hub à onglets.",
+      "layoutList": "Liste",
+      "autoReadNever": "Jamais",
+      "autoReadDay": "1 jour",
+      "autoReadDays": "{{value0}} jours",
+      "autoRead": "Marquer les agents terminés comme lus après",
+      "autoReadCopy": "Les anciens résultats quittent le compteur des terminés, la boîte de réception et l’onglet Agents. Les terminaux restent ouverts.",
+      "autoReadKeepFailed": "Garder les échecs et interruptions jusqu’à ce que je les voie"
     },
     "requests": {
       "decisionGate": "Point de décision",
@@ -35653,7 +35896,12 @@
       "peekLink": "voir {{link}} dans Peek",
       "arrangeMirrors": "disposer les miroirs",
       "openCanvas": "ouvrir le canevas",
-      "closeCanvas": "fermer le canevas"
+      "closeCanvas": "fermer le canevas",
+      "mirrorIntoMissing": "Le terminal --into n’est pas dans une carte Agent Hub. Exécutez hub status pour voir les cartes.",
+      "mirrorInOtherCard": "Ce terminal est déjà un onglet d’une autre carte. Fermez d’abord cet onglet.",
+      "closePeek": "fermer Peek",
+      "goBackInPeek": "revenir en arrière dans Peek",
+      "regardingAgent": "À propos de {{agent}}"
     },
     "answerQueue": {
       "answeredElsewhere": "Répondu ailleurs",
@@ -35716,10 +35964,6 @@
       "textAction": "Texte",
       "microphoneBusy": "Le microphone est déjà utilisé par un autre enregistrement.",
       "modifierClickHint": "{{modifier}}+clic · {{action}}",
-      "modelsLoading": "Chargement des modèles disponibles…",
-      "modelsUnavailable": "Impossible de charger les modèles disponibles. Ouvrez le menu des modèles pour réessayer.",
-      "modelUnavailable": "Indisponible",
-      "settingsApply": "Les changements d’agent, de modèle et d’approbation démarrent une nouvelle conversation quand Orb est inactif. Les conversations passées gardent leur agent et leur modèle.",
       "liveHoldsInput": "La voix en direct est active. Arrêtez-la pour écrire.",
       "bot": {
         "greetingMorning": "Bonjour",
@@ -35742,7 +35986,10 @@
         "asks": "{{name}} demande",
         "otherBots": "Questions des autres bots",
         "otherBotsHint": "Les questions de vos autres bots apparaissent aussi près de l'Orb et comptent sur son badge.",
-        "replyTo": "Re : {{subject}}"
+        "replyTo": "Re : {{subject}}",
+        "choose": "Bot de l’Orb",
+        "chooseFailed": "Impossible de changer le bot de l’Orb.",
+        "openPage": "Ouvrir la page du bot"
       },
       "motion": {
         "label": "Mouvement d’Orb",
@@ -35813,7 +36060,89 @@
         "openAsTab": "Ouvrir comme onglet",
         "talkInTerminal": "Parlez à ce worker dans son terminal.",
         "transcriptNote": "Transcription du worker, lecture seule"
-      }
+      },
+      "memoryProposal": {
+        "added": "Ajouté à la mémoire · Réglages › Orb › Mémoire",
+        "declined": "Ne s’en souviendra pas.",
+        "edit": "Texte de la mémoire",
+        "editAction": "Modifier",
+        "hint": "Suggestion de mémoire",
+        "label": "Suggestion de mémoire",
+        "no": "Non",
+        "openConversation": "Ouvrir la conversation",
+        "remember": "Retenir",
+        "wants": "{{name}} veut retenir ceci"
+      },
+      "quickInputNamed": "Message à {{name}}",
+      "quickPlaceholderNamed": "Demander à {{name}}…",
+      "sleepNamed": "Endormir {{name}}",
+      "hideNamed": "Masquer {{name}}",
+      "callBackNamed": "Rappeler {{name}}",
+      "talkNamed": "Parler à {{name}}",
+      "disabledNamed": "Activez le contrôle des agents pour parler à {{name}}",
+      "asleepNamed": "{{name}} dort. La conversation est dans l’Historique.",
+      "unmuteSpeaker": "Réactiver le son d’Orb",
+      "muteSpeaker": "Couper le son d’Orb",
+      "showCaptions": "Afficher les sous-titres",
+      "closeCaption": "Fermer",
+      "requestTitle": "Orb vous attend",
+      "answerLater": "Répondre plus tard",
+      "miniWindow": "Fenêtre flottante",
+      "pinToDock": "Épingler à côté du dock",
+      "unpinFromDock": "Détacher du dock",
+      "openFullChat": "Ouvrir le chat complet",
+      "backToOrb": "Retour à Orb",
+      "quickListening": "Écoute… relâchez pour envoyer",
+      "quickStarting": "Démarrage du micro… patientez avant de parler",
+      "quickNoSpeech": "Aucune parole entendue. Réessayez.",
+      "openChat": "Ouvrir le chat",
+      "captionYou": "Vous",
+      "captionThinking": "Réflexion…",
+      "captionRunning": "En cours",
+      "captionNoReply": "Aucune réponse n’est revenue.",
+      "requestDescription": "Votre réponse reviendra dans cette conversation Orb.",
+      "needsApproval": "En attente de votre approbation",
+      "taskFailed": "La tâche n’a pas pu se terminer.",
+      "transcribing": "Préparation du texte dicté…",
+      "operation": {
+        "working": "Orb travaille ici",
+        "takeControl": "Prendre le contrôle",
+        "unverifiable": "Le contrôle n’a pas pu être vérifié. Reconnectez-vous et réessayez."
+      },
+      "attention": "Un agent a envoyé une mise à jour",
+      "deliveryUnverifiable": "Orb n’a peut-être pas les derniers états des agents",
+      "newConversationTitle": "Nouvelle conversation",
+      "quota": {
+        "low": "{{provider}} {{percent}} %",
+        "limitUntil": "Limite · {{time}}",
+        "limit": "Limite",
+        "show": "Afficher les limites d’utilisation",
+        "thisComputer": "Cet ordinateur",
+        "agentsOne": "1 agent utilise ce compte",
+        "agentsMany": "{{count}} agents utilisent ce compte"
+      },
+      "notices": {
+        "approval": "En attente d’approbation",
+        "question": "Demande : {{question}}",
+        "questionOneOption": "Demande : {{question}} · 1 option",
+        "questionOptions": "Demande : {{question}} · {{count}} options",
+        "attention": "Requiert votre attention",
+        "done": "Terminé",
+        "needsYouOne": "1 agent vous attend",
+        "needsYouMany": "{{count}} agents vous attendent",
+        "updateOne": "1 mise à jour",
+        "updateMany": "{{count}} mises à jour",
+        "finishedOne": "1 terminé",
+        "finishedMany": "{{count}} terminés",
+        "updates": "Mises à jour",
+        "finished": "Terminés",
+        "answer": "Répondre",
+        "goToAgent": "Aller à l’agent"
+      },
+      "sleepFailed": "Impossible de mettre Orb en veille. Réessayez.",
+      "menuNamed": "Menu de {{name}}",
+      "moreActions": "Plus d’actions",
+      "botCopy": "L’Orb est l’un de vos bots. Son nom, son apparence, sa personnalité, sa mémoire, son agent, son modèle et ses approbations se règlent sur la page de ce bot."
     },
     "botBubble": {
       "access": "{{value0}} demande à me parler sur {{value1}}.",
@@ -35877,7 +36206,106 @@
       "idle": "Inactifs",
       "label": "Filtrer par état",
       "sleep": "En veille",
-      "work": "Au travail"
+      "work": "Au travail",
+      "failed": "Échecs"
+    },
+    "hostFilter": {
+      "title": "Hôte",
+      "any": "Tous les hôtes"
+    },
+    "sleep": {
+      "waking": "Réveil…",
+      "pending": "Mise en veille…",
+      "unverifiable": "Hôte indisponible",
+      "wake": "Réveiller",
+      "action": "Mettre en veille",
+      "wakeFailed": "Impossible de réveiller ce volet. Réessayez.",
+      "failed": "Impossible de mettre ce volet en veille. Réessayez.",
+      "agentTitle": "Mettre cet agent en veille ?",
+      "terminalTitle": "Mettre ce terminal en pause ?",
+      "agentDetail": "La session est enregistrée et l’agent s’arrête. Réveillez-le ici pour reprendre la session enregistrée. Le travail en cours sera interrompu.",
+      "terminalDetail": "Les processus sont suspendus et n’utilisent plus le CPU. La mémoire reste allouée. Réveillez ce terminal pour poursuivre les mêmes processus.",
+      "group": "En veille",
+      "verifyDetail": "Reconnectez-vous à l’hôte d’exécution pour vérifier l’état de ce volet.",
+      "transitionDetail": "En attente de la confirmation du changement par l’hôte d’exécution…",
+      "savedDetail": "La session de l’agent est enregistrée. Réveillez-le ici pour reprendre.",
+      "pausedDetail": "Les processus sont suspendus. L’utilisation du CPU a cessé ; la mémoire est conservée.",
+      "empty": "Aucun terminal en veille",
+      "askingQuestion": "Cet agent attend votre réponse. La question est conservée et votre réponse part à son réveil.",
+      "askingPermission": "Cet agent attend une autorisation. Le réveiller la redemande."
+    },
+    "slept": {
+      "needsPermission": "demande une autorisation",
+      "permissionHint": "En veille. Le réveiller redemande l’autorisation ; la demande s’affiche alors ici.",
+      "questionHint": "En veille. Votre réponse part sous forme de message à son réveil.",
+      "wakeAndRetry": "Réveiller et réessayer",
+      "wakeAndAnswer": "Réveiller et répondre…",
+      "waking": "Réveil de l’agent…",
+      "waitingReady": "En attente qu’il soit prêt…",
+      "sent": "Envoyé",
+      "deliverFailed": "Impossible de remettre pour l’instant.",
+      "sendAgain": "Renvoyer"
+    },
+    "list": {
+      "back": "Liste",
+      "calmBody": "Les agents qui posent une question apparaîtront ici.",
+      "calmTitle": "Personne ne vous attend",
+      "classicLayout": "Disposition classique",
+      "clearFilters": "Effacer les filtres",
+      "close": "Fermer",
+      "goToTerminal": "Aller au terminal",
+      "goToWorktree": "Aller au worktree",
+      "lastUpdate": "Dernière mise à jour",
+      "mirror": "Miroir",
+      "more": "Plus",
+      "nobodyNeedsYou": "Personne ne vous attend",
+      "noMatch": "Aucun résultat pour « {{query}} »",
+      "open": "Ouvrir",
+      "openChat": "Ouvrir le chat",
+      "pickRow": "Choisissez une ligne",
+      "request": "Demande",
+      "reset": "Réinitialiser",
+      "results_one": "{{count}} résultat",
+      "results_other": "{{count}} résultats",
+      "results_many": "{{count}} résultats",
+      "searchLabel": "Rechercher des agents",
+      "searchPlaceholder": "Rechercher agents, projets, #numéro",
+      "section": {
+        "ask": "Vous attend",
+        "sleep": "En veille",
+        "wait": "Inactif",
+        "work": "En cours"
+      },
+      "shell": "Shell",
+      "showMore_one": "Afficher {{count}} de plus",
+      "showMore_other": "Afficher {{count}} de plus",
+      "showMore_many": "Afficher {{count}} de plus",
+      "showShells": "Afficher les terminaux shell",
+      "sleepingNote": "En veille. Le réveiller reprend là où il s’était arrêté.",
+      "stateAsk": "Vous attend",
+      "stateSleep": "En veille",
+      "stateUnread": "Terminé · non lu",
+      "stateWork": "En cours",
+      "view": "Vue",
+      "worker": "worker",
+      "workers_one": "Workers {{count}}",
+      "workers_other": "Workers {{count}}",
+      "workers_many": "Workers {{count}}",
+      "computer": {
+        "all": "Tous les ordinateurs"
+      },
+      "computerLabel": "Ordinateur",
+      "show": {
+        "agents": "Agents",
+        "all": "Tout",
+        "bots": "Bots"
+      },
+      "showLabel": "Afficher",
+      "showMore": "Afficher {{count}} de plus",
+      "workers": "Workers {{count}}"
+    },
+    "older": {
+      "group": "Plus anciens"
     }
   }
 }

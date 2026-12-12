@@ -18341,7 +18341,8 @@
           "invalidNotebook": "无效的笔记本",
           "cellCount_other": "{{count}} 个单元格",
           "outputNotDrawn": "未显示输出：此 Notebook 的输出过多，无法渲染。内容仍保留在文件中。",
-          "cellCount_one": "{{count}} 个单元格"
+          "cellCount_one": "{{count}} 个单元格",
+          "07e7d96612": "单元格"
         },
         "MarkdownPreview": {
           "e4683f70c4": "取消",
@@ -19046,7 +19047,12 @@
           "finish": "完成",
           "oneMinuteLeft": "还剩 1 分钟",
           "sendsWhenLanded": "文字送达后自动发送",
-          "entersWhenLanded": "文字送达后自动按 Enter"
+          "entersWhenLanded": "文字送达后自动按 Enter",
+          "7f3660a7ba": "正在启动麦克风…",
+          "f082d0cb9d": "处理中…",
+          "3de5a129e7": "聆听中",
+          "25f2b7a6a5": "说话中",
+          "335e1bc6cb": "停止听写"
         },
         "DictationPillFailure": {
           "discard": "舍弃录音",
@@ -21385,15 +21391,7 @@
         "toggle": "切换 Agent Hub Orb",
         "talkShortcut": "对话快捷键",
         "notSet": "未设置",
-        "agent": "智能体",
-        "model": "模型",
-        "agentDefault": "智能体默认值",
-        "approvals": "审批",
         "placement": "位置",
-        "freeWarning": "Orb 执行命令时不会询问。请谨慎使用。",
-        "ask": "询问",
-        "free": "自由执行",
-        "workingFolder": "工作文件夹",
         "hidden": "隐藏",
         "speakReplies": "朗读回复",
         "comingLater": "稍后推出",
@@ -21414,7 +21412,6 @@
         "openDenyKeys": "打开 ↵ / 拒绝 esc",
         "toSend": "发送",
         "approvalKeys": "允许 ↵ / 拒绝 esc",
-        "piRequiresFree": "Pi 需要“自由执行”模式。如需在执行命令前询问，请选择其他代理。",
         "settings": "Orb 设置",
         "size": "Orb 大小",
         "sizePixels": "{{value0}} 像素",
@@ -21457,7 +21454,9 @@
         "floating": "浮动",
         "hideConnectionWarnings": "隐藏",
         "readyPrompt": "已就绪。输入文字，或按下球体开始说话。",
-        "showConnectionWarnings": "显示"
+        "showConnectionWarnings": "显示",
+        "botPaused": "已暂停 · 保留消息",
+        "agentDefault": "智能体默认"
       },
       "alerts": {
         "info": "智能体分享信息时",
@@ -21740,7 +21739,8 @@
         "pendingWork": "在使用此命令之前，请等待挂起的工作和消息完成",
         "mailOwnerUnconfirmed": "Orca 无法确认此消息是否仍是发给此聊天的",
         "pickDropsApprovals": "该智能体无法在操作前请求批准，而此聊天要求批准，因此将继续使用当前智能体。",
-        "pickUnavailable": "运行此聊天的电脑无法使用所选智能体，因此会继续使用当前智能体。请在该电脑上安装所选智能体或选择其他智能体。"
+        "pickUnavailable": "运行此聊天的电脑无法使用所选智能体，因此会继续使用当前智能体。请在该电脑上安装所选智能体或选择其他智能体。",
+        "notDoneVoice": "无法启动实时语音。"
       },
       "composer": {
         "planMode": "规划",
@@ -25707,7 +25707,9 @@
       "hostRowNamed": "托管于 {{device}}",
       "hostRow": "托管于其他设备",
       "teammatePaneTitle": "已在 {{name}} 的电脑上打开",
-      "teammatePaneDescription": "{{name}} 的浏览器标签页显示在其自己的电脑上。"
+      "teammatePaneDescription": "{{name}} 的浏览器标签页显示在其自己的电脑上。",
+      "statusUnavailable": "此页面从 {{value0}} 串流",
+      "statusUnavailableDetail": "Orca 无法确认 {{value0}} 能否将其网络共享给此设备。请使用地址栏图标在此重新打开页面。"
     },
     "navigation": {
       "back": "后退",
@@ -25752,7 +25754,11 @@
       "clientHostedDetail": "页面在此设备上渲染，网络流量和 DNS 仍通过远程主机",
       "streamedDetail": "页面在远程主机上运行，并流式传输到此设备",
       "teammateTooltip": "正通过 {{value0}} 浏览 localhost",
-      "teammateDetail": "页面在此设备上渲染。localhost 页面通过共享主机，其他网站从你的网络加载。"
+      "teammateDetail": "页面在此设备上渲染。localhost 页面通过共享主机，其他网站从你的网络加载。",
+      "channelLabel": "新页面打开于",
+      "moveHere": "在此重新打开此页面",
+      "moveToHost": "在 {{value0}} 上重新打开此页面",
+      "moveCaveat": "在此页面最后的地址打开新页面并关闭当前页面。登录状态及其他临时页面状态可能不同。"
     },
     "remote": {
       "findUnavailable": "当页面从远程主机流式传输时，无法使用页内查找",
@@ -27218,7 +27224,8 @@
     "delete": "删除",
     "close": "关闭",
     "save": "保存",
-    "undo": "撤销"
+    "undo": "撤销",
+    "open": "打开"
   },
   "fileExplorer": {
     "root": {
@@ -28799,7 +28806,21 @@
       "5468defe61": "折叠/展开所有项目",
       "botItemPrevious": "上一个事项",
       "botItemNext": "下一个事项",
-      "pageSearch": "在此页面中搜索"
+      "pageSearch": "在此页面中搜索",
+      "agentHubOrbToggleLive": "切换 Orb 实时语音",
+      "agentHubOrbToggleMicrophone": "将 Orb 麦克风静音或取消静音",
+      "agentHubOrbToggleSpeaker": "将 Orb 扬声器静音或取消静音",
+      "agentHubOrbToggleConversation": "显示 Orb 对话或最小化 Orb",
+      "agentHubToggle": "切换 Agent Hub",
+      "agentHubNextWaiting": "跳转到下一个等你的智能体",
+      "agentHubDockMirrors": "将 Agent Hub 镜像发送到 Hub 或带回",
+      "agentHubToggleCanvas": "打开或离开 Agent Hub 画布",
+      "agentHubArrangeMirrors": "按默认布局排列 Agent Hub 镜像",
+      "agentHubFocusMirror": "聚焦或取消聚焦当前 Agent Hub 画布镜像",
+      "agentHubPopOut": "弹出当前 Agent Hub 终端",
+      "agentHubJumpToMirror": "在工作区中跳转到当前 Agent Hub 镜像",
+      "agentHubNextMirrorTab": "下一个 Agent Hub 镜像标签页",
+      "agentHubPreviousMirrorTab": "上一个 Agent Hub 镜像标签页"
     },
     "group": {
       "global": "全局",
@@ -30205,7 +30226,8 @@
         "support": "支持与分诊",
         "planning": "规划与文档",
         "ops": "运维",
-        "personal": "个人助理"
+        "personal": "个人助理",
+        "hub": "Agent Hub"
       },
       "paletteLine": "Bot 模板",
       "pr-review": {
@@ -30596,6 +30618,96 @@
           "meeting-soon": {
             "trigger": "会议开始前 15 分钟",
             "action": "准备笔记"
+          }
+        }
+      },
+      "hub-orb": {
+        "name": "Orb",
+        "line": "负责运行你的 Agent Hub：查看谁在等待，并按你的常设规则回答。",
+        "firstChat": "询问你的常设规则（哪些可自行回答、哪些始终交给你），然后用 `orca hub status` 和 `orca hub questions --all-hosts` 查看 Agent Hub。只回答规则涵盖的内容，并用一行说明。",
+        "watches": "所有主机上等你的智能体和工作者",
+        "does": "按你的常设规则回答等待中的问题，其余留给你。",
+        "reports": "在此，每轮一行",
+        "example1": "按你的规则回答了 2 个“继续？”提示。1 个等你：删除旧的迁移？",
+        "example2": "没有智能体被卡住。"
+      },
+      "hub-secretary": {
+        "name": "Hub 秘书",
+        "line": "每小时读取收件箱，并发给你一份需要你处理事项的摘要。",
+        "firstChat": "用 `orca hub questions --all-hosts` 读取 Agent Hub 中等待的项目，按智能体和主机分组，并先告诉你哪些需要你。不回答任何问题。",
+        "watches": "Agent Hub 收件箱：问题、批准和已完成的工作",
+        "does": "按智能体和主机将等待项目分组，并把需要你的放在最前面。",
+        "reports": "在此，每小时",
+        "example1": "3 项需要你：部署批准 (api)、命名问题 (docs)、失败的测试 (app)。",
+        "example2": "5 个智能体正在工作；没有卡住的。",
+        "schedules": {
+          "hourly-inbox": {
+            "when": "每小时",
+            "what": "需要你处理的事项"
+          }
+        }
+      },
+      "night-watch": {
+        "name": "夜间值守",
+        "line": "整夜监看智能体，只在遇到阻碍时叫醒你。",
+        "firstChat": "询问你的夜晚何时开始和结束，然后整夜检查 Agent Hub。可以等的事项放进早晨清单；只有被阻碍的智能体会通过 `orca hub notify` 发出通知。",
+        "watches": "整夜运行中的智能体和工作者",
+        "does": "把可以等的事留到早上，只就阻碍通知你。",
+        "reports": "在此，每晚，遇到阻碍时另发通知",
+        "example1": "2 个智能体已完成，1 个问了样式问题。全部等到早上。",
+        "example2": "02:10 受阻：发布智能体需要签名密码。",
+        "schedules": {
+          "nightly-watch": {
+            "when": "每晚 23:00",
+            "what": "夜间值守"
+          }
+        }
+      },
+      "review-sentry": {
+        "name": "评审哨兵",
+        "line": "跟进评审讨论串、回复评审者，并在 force-push 前询问。",
+        "firstChat": "询问要跟进哪些仓库，然后读取你已打开的 PR 上的评审评论，并为每条起草回复。代你回复前会先问你，force-push 前始终先问。",
+        "watches": "你的 PR 上的评审评论，以及处理这些评论的智能体",
+        "does": "用智能体的更改内容回复评审者，并在 force-push 前询问你。",
+        "reports": "在此，评审者留言时",
+        "example1": "#212：评审者问为什么重试上限是 3。回复草稿如下。",
+        "example2": "rebase 后修复需要 force-push。要继续吗？",
+        "events": {
+          "review-comment": {
+            "trigger": "评审者在你的 PR 上评论时",
+            "action": "起草回复"
+          }
+        }
+      },
+      "upstream-watch": {
+        "name": "上游监视",
+        "line": "等待新的上游版本，并起草更新说明。",
+        "firstChat": "询问你关注哪个上游仓库，然后等待其新版本。新版本发布时，会与你的分支比较，并起草新增内容及其影响范围。",
+        "watches": "你所选上游仓库的新版本",
+        "does": "起草更新说明：新增了什么，以及影响你的哪些功能。",
+        "reports": "在此，版本发布时",
+        "example1": "v1.4.272 已发布：14 项更改。2 项影响 Agent Hub 标签页。",
+        "example2": "说明已起草。要在功能分支上开始更新吗？",
+        "schedules": {
+          "daily-upstream": {
+            "when": "工作日上午 8 点",
+            "what": "新的上游版本"
+          }
+        }
+      },
+      "machine-hygiene": {
+        "name": "机器整理",
+        "line": "找出各主机上休眠的工作者和过时的工作树，并提议清理。",
+        "firstChat": "在各主机上用 `orca orchestration worker-list` 列出工作者，用 `orca worktree list` 列出工作区，并告诉你哪些已休眠或过时。在你选择之前不会删除任何内容。",
+        "watches": "所有主机上的工作者和工作区",
+        "does": "找出休眠的工作者和过时的工作区，并删除你选择的项目。",
+        "reports": "在此，每周一上午 9 点",
+        "example1": "mac：4 个休眠的工作者、2 个过时的工作区。pd：1 个工作者、6 个工作区已合并。",
+        "example2": "要删除 pd 上 6 个已合并的吗？",
+        "schedules": {
+          "weekly-hygiene": {
+            "when": "每周一上午 9 点",
+            "what": "清理列表"
           }
         }
       }
@@ -31429,7 +31541,9 @@
         "change": "更改",
         "previous": "上一个问题",
         "next": "下一个问题",
-        "step": "第 {{n}} 个，共 {{total}} 个"
+        "step": "第 {{n}} 个，共 {{total}} 个",
+        "sendSomeLabel": "发送回答 {{count}}/{{total}}",
+        "sendSome": "发送 {{count}}/{{total}}"
       },
       "readMoreClosedFailed": "无法读取更多已关闭的条目",
       "wait": {
@@ -34045,7 +34159,8 @@
       "customize": "自定义",
       "featureOff": "已关闭",
       "turnOn": "已关闭，显示它即可重新开启",
-      "moreOptions": "更多选项"
+      "moreOptions": "更多选项",
+      "hint": "拖动以重新排序，或按 {{modifier}}↑/↓。空格键可显示或隐藏。隐藏的项目仍可从搜索及其快捷键打开。"
     }
   },
   "emulatorPane": {
@@ -34425,7 +34540,8 @@
         "ownWords": "用你自己的话回复",
         "useThese": "使用这些",
         "contextMore": "展开",
-        "contextLess": "收起"
+        "contextLess": "收起",
+        "heldFiles": "已附加 {{count}} 个"
       },
       "tab": {
         "alreadyRead": "已读",
@@ -34461,7 +34577,69 @@
         "toggleWorkers": "显示 {{title}} 的 worker",
         "unmute": "取消静音",
         "unread": "未读",
-        "unreadChats": "{{count}} 条未读"
+        "unreadChats": "{{count}} 条未读",
+        "title": "机器人",
+        "newBot": "新建机器人",
+        "empty": "还没有机器人。创建一个来交办工作。",
+        "groups": "分组",
+        "automations": "自动化",
+        "treeEmpty": "这里还没有内容",
+        "toggleTree": "显示 {{name}} 的聊天",
+        "runsOn": "在 {{host}} 上运行",
+        "needsYou": "{{count}} 项需要你"
+      },
+      "dock": "机器人",
+      "needsYou": "机器人",
+      "openItem": "打开",
+      "mirror": "在镜像中打开",
+      "connector": "{{name}} 需要你",
+      "connectorHint": "请重新登录以保持运行",
+      "fixConnector": "打开 {{name}}",
+      "access": "{{person}} 请求访问权限",
+      "accessReview": "查看并批准",
+      "accessDeny": "拒绝",
+      "suggestionStart": "开始",
+      "suggestionDismiss": "忽略",
+      "origin": {
+        "home": "主聊天",
+        "github": "来自 GitHub",
+        "slack": "来自 Slack",
+        "linear": "来自 Linear",
+        "automation": "来自自动化",
+        "side": "侧边聊天",
+        "worker": "工作者"
+      },
+      "family": {
+        "chatOne": "1 个聊天",
+        "chatMany": "{{value0}} 个聊天",
+        "workerOne": "1 个工作者",
+        "workerMany": "{{value0}} 个工作者",
+        "chats": "聊天",
+        "workers": "工作者",
+        "asks": "提问",
+        "toggle": "{{name}} 已收起的聊天",
+        "close": "关闭 {{name}} 的全部"
+      },
+      "page": {
+        "tabHome": "主页",
+        "tabConnectors": "连接器",
+        "tabChats": "聊天",
+        "tabFiles": "文件",
+        "needsYou": "等你处理",
+        "nothingNeeded": "没有需要你处理的事",
+        "suggestions": "建议",
+        "openTab": "打开 {{name}} 的页面",
+        "settings": "机器人设置",
+        "disconnected": "已断开连接",
+        "paused": "已暂停",
+        "idle": "空闲",
+        "ask": "问问 {{name}}…",
+        "askLabel": "给 {{name}} 发消息",
+        "sent": "已发送",
+        "sendFailed": "无法发送",
+        "filesFailed": "无法读取文件夹",
+        "filesLoading": "正在读取文件夹…",
+        "filesEmpty": "此文件夹中没有文件"
       }
     },
     "attention": {
@@ -34477,7 +34655,10 @@
       "showInMirror": "在镜像窗口中显示",
       "closeAgent": "关闭智能体",
       "closeShell": "关闭终端",
-      "workers_other": "{{count}} 个 worker"
+      "workers_other": "{{count}} 个 worker",
+      "mirrorOpen": "镜像已打开",
+      "mirrorInDock": "镜像在程序坞中",
+      "workers_one": "{{count}} 个工作者"
     },
     "mirror": {
       "newAgent": "新建智能体",
@@ -34618,7 +34799,9 @@
         "workerDone": "已完成",
         "workerIdle": "空闲",
         "workerWorking": "工作中",
-        "workers": "Worker"
+        "workers": "Worker",
+        "checksPassed_one": "{{count}} 项检查已通过",
+        "checksPending_one": "{{count}} 项检查运行中"
       },
       "menu": "镜像菜单",
       "menuAgentCard": "允许此智能体使用自己的卡片",
@@ -34640,7 +34823,10 @@
         "settings": "设置",
         "subagents_other": "{{count}} 个子智能体",
         "workers_other": "{{count}} 个 Worker",
-        "review": "PR #{{number}}"
+        "review": "PR #{{number}}",
+        "commands_one": "{{count}} 条命令",
+        "subagents_one": "{{count}} 个子智能体",
+        "workers_one": "{{count}} 个工作者"
       },
       "bot": {
         "openPage": "打开机器人页面",
@@ -34656,8 +34842,15 @@
         "runsOn": "运行于",
         "host": "主机",
         "showInOrb": "在 Orb 中显示",
-        "showInBots": "在机器人中显示"
-      }
+        "showInBots": "在机器人中显示",
+        "chatsWaiting": "等你的聊天：{{value0}}",
+        "pageUnavailable": "{{name}} 的主页目前在此不可用，因此无法打开其页面。",
+        "pageUnavailableOnHost": "{{host}} 上 {{name}} 的主页目前不可用，因此无法打开其页面。请重新连接 {{host}}，然后再试。",
+        "backToActivity": "返回动态",
+        "workerNoPane": "此工作者没有打开的窗格，因此在主窗口中打开。"
+      },
+      "newChat": "新聊天",
+      "terminalSwitchWhileWorking": "此回复完成后，你可以在终端中继续。"
     },
     "title": "智能体",
     "tab": {
@@ -34738,7 +34931,21 @@
       "workerOf": "{{agent}} 的 worker",
       "earlierResults": "更早的结果",
       "replyTo": "回复 {{name}}…",
-      "replyFailed": "无法发送你的回复。请重试。"
+      "replyFailed": "无法发送你的回复。请重试。",
+      "source": "收件箱来源",
+      "view": "收件箱视图",
+      "resultsTab": "结果",
+      "suggestionsTab": "建议",
+      "noResults": "无结果",
+      "noSuggestions": "无建议",
+      "openRequest": "打开请求",
+      "failed": "失败",
+      "interrupted": "已中断",
+      "more": "更多",
+      "failedCount": "{{value0}} 个失败",
+      "runningLink": "{{value0}} 个运行中 · 在“运行中”中查看",
+      "markedRead": "已将 {{value0}} 项标为已读",
+      "undo": "撤销"
     },
     "running": {
       "empty": "当前没有智能体在工作",
@@ -34746,7 +34953,29 @@
       "popOutAll": "全部弹出",
       "automationRunLine": "自动化运行",
       "bots": "机器人",
-      "replying": "正在回复…"
+      "replying": "正在回复…",
+      "subagents": "{{count}} 个子智能体",
+      "subagents_one": "{{count}} 个子智能体",
+      "subagents_other": "{{count}} 个子智能体",
+      "waitingOnWorkers": "等待 {{count}} 个工作者",
+      "waitingOnWorkers_one": "等待 {{count}} 个工作者",
+      "waitingOnWorkers_other": "等待 {{count}} 个工作者",
+      "waitingOnSubagents": "等待 {{count}} 个子智能体",
+      "waitingOnSubagents_one": "等待 {{count}} 个子智能体",
+      "waitingOnSubagents_other": "等待 {{count}} 个子智能体",
+      "chats": "{{count}} 个聊天",
+      "chats_one": "{{count}} 个聊天",
+      "chats_other": "{{count}} 个聊天",
+      "automations": "{{count}} 个自动化",
+      "automations_one": "{{count}} 个自动化",
+      "automations_other": "{{count}} 个自动化",
+      "extraSubagents": "+{{count}} 个子智能体",
+      "extraSubagents_one": "+{{count}} 个子智能体",
+      "extraSubagents_other": "+{{count}} 个子智能体",
+      "subagentTag": "子智能体",
+      "runningCount": "{{count}} 个运行中",
+      "longest": "最长 {{value0}}",
+      "projects": "项目"
     },
     "footer": {
       "move": "移动",
@@ -34784,7 +35013,10 @@
       "byBot": "由 {{name}} 启动",
       "idleFold": "{{count}} 个空闲",
       "searchHub": "搜索智能体、项目、机器人",
-      "sortHost": "主机"
+      "sortHost": "主机",
+      "botChatsCount_one": "{{count}} 个聊天",
+      "botHit_one": "{{name}} · 机器人中有 {{count}} 个聊天",
+      "botsCount_one": "{{count}} 个机器人"
     },
     "card": {
       "recommended": "推荐",
@@ -34840,7 +35072,10 @@
       "openCanvas": "打开画布",
       "arrange": "排列镜像窗口",
       "muteBots": "仅静音机器人（1 小时）",
-      "unmuteBots": "重新开启机器人提醒"
+      "unmuteBots": "重新开启机器人提醒",
+      "dragToMove": "拖动以移动",
+      "center": "居中",
+      "failed": "失败或已中断"
     },
     "children": {
       "agentOne": "1 个智能体",
@@ -34909,7 +35144,6 @@
       "improveWithAgent": "使用智能体优化",
       "improveSettings": "转写优化设置",
       "modeSwitchCopy": "开启后，镜像窗口的麦克风会听写并优化；按住 Shift 点击则执行相反操作。",
-      "improveRequired": "需要开启转写优化功能。",
       "listeningTab": "正在此终端中听写",
       "answering": "问题卡片已打开：请用其输入框中的麦克风口述你的回答。"
     },
@@ -35022,7 +35256,18 @@
       "showBotChats": "在智能体中显示机器人聊天",
       "showBotChatsCopy": "关闭后,列表末尾的一行会打开机器人页面。",
       "workStrip": "工作条",
-      "workStripCopy": "在镜像窗口上用细条显示智能体当前正在做的事。"
+      "workStripCopy": "在镜像窗口上用细条显示智能体当前正在做的事。",
+      "inboxDefault": "默认收件箱",
+      "layout": "布局",
+      "layoutClassic": "经典",
+      "layoutCopy": "列表：按状态划分的一个列表，所选智能体显示在旁边。经典：带标签页的中心。",
+      "layoutList": "列表",
+      "autoReadNever": "从不",
+      "autoReadDay": "1 天",
+      "autoReadDays": "{{value0}} 天",
+      "autoRead": "已完成的智能体自动标为已读",
+      "autoReadCopy": "旧结果会从已完成计数、收件箱和“智能体”标签页中移除。终端保持打开。",
+      "autoReadKeepFailed": "失败和已中断的项目保留到我查看为止"
     },
     "requests": {
       "decisionGate": "决策关卡",
@@ -35056,7 +35301,12 @@
       "peekLink": "在 Peek 中查看 {{link}}",
       "arrangeMirrors": "排列镜像窗口",
       "openCanvas": "打开画布",
-      "closeCanvas": "关闭画布"
+      "closeCanvas": "关闭画布",
+      "mirrorIntoMissing": "--into 终端不在 Agent Hub 卡片中。运行 hub status 查看卡片。",
+      "mirrorInOtherCard": "此终端已是另一张卡片中的标签页。请先关闭那个标签页。",
+      "closePeek": "关闭 Peek",
+      "goBackInPeek": "在 Peek 中返回",
+      "regardingAgent": "关于 {{agent}}"
     },
     "answerQueue": {
       "answeredElsewhere": "已在别处回答",
@@ -35119,10 +35369,6 @@
       "textAction": "文字",
       "microphoneBusy": "麦克风正被另一个录音使用。",
       "modifierClickHint": "{{modifier}}+点击 · {{action}}",
-      "modelsLoading": "正在加载可用模型…",
-      "modelsUnavailable": "无法加载可用模型。请打开模型菜单重试。",
-      "modelUnavailable": "不可用",
-      "settingsApply": "Orb 空闲时，更改代理、模型或审批设置会开始新对话。过去的对话会保留其代理和模型。",
       "liveHoldsInput": "实时语音已开启。停止后即可输入。",
       "bot": {
         "greetingMorning": "早上好",
@@ -35141,7 +35387,12 @@
         "asks": "{{name}} 提问",
         "otherBots": "其他机器人的问题",
         "otherBotsHint": "其他机器人的问题也会显示在 Orb 旁边，并计入徽章。",
-        "replyTo": "Re: {{subject}}"
+        "replyTo": "Re: {{subject}}",
+        "briefQuestions_one": "{{count}} 个问题在等待",
+        "briefFinished_one": "{{count}} 个自动化在夜间完成",
+        "choose": "Orb 机器人",
+        "chooseFailed": "无法更换 Orb 机器人。",
+        "openPage": "打开机器人页面"
       },
       "motion": {
         "label": "Orb 动效",
@@ -35212,7 +35463,89 @@
         "openAsTab": "作为标签页打开",
         "talkInTerminal": "请在终端中与此 worker 对话。",
         "transcriptNote": "Worker 记录,只读"
-      }
+      },
+      "memoryProposal": {
+        "added": "已添加到记忆 · 设置 › Orb › 记忆",
+        "declined": "不会记住这个。",
+        "edit": "记忆文本",
+        "editAction": "编辑",
+        "hint": "记忆建议",
+        "label": "记忆建议",
+        "no": "否",
+        "openConversation": "打开对话",
+        "remember": "记住",
+        "wants": "{{name}} 想记住这件事"
+      },
+      "quickInputNamed": "给 {{name}} 发消息",
+      "quickPlaceholderNamed": "问问 {{name}}…",
+      "sleepNamed": "让 {{name}} 休眠",
+      "hideNamed": "隐藏 {{name}}",
+      "callBackNamed": "召回 {{name}}",
+      "talkNamed": "与 {{name}} 对话",
+      "disabledNamed": "启用智能体控制以与 {{name}} 对话",
+      "asleepNamed": "{{name}} 正在休眠。对话在历史记录中。",
+      "unmuteSpeaker": "取消 Orb 静音",
+      "muteSpeaker": "将 Orb 静音",
+      "showCaptions": "显示字幕",
+      "closeCaption": "关闭",
+      "requestTitle": "Orb 正在等你",
+      "answerLater": "稍后回答",
+      "miniWindow": "浮动窗口",
+      "pinToDock": "固定在程序坞旁",
+      "unpinFromDock": "从程序坞释放",
+      "openFullChat": "打开完整聊天",
+      "backToOrb": "返回 Orb",
+      "quickListening": "聆听中… 松开发送",
+      "quickStarting": "正在启动麦克风… 请稍候再说话",
+      "quickNoSpeech": "没有听到语音。请重试。",
+      "openChat": "打开聊天",
+      "captionYou": "你",
+      "captionThinking": "思考中…",
+      "captionRunning": "运行中",
+      "captionNoReply": "没有收到回复。",
+      "requestDescription": "你的回答将返回到此 Orb 对话。",
+      "needsApproval": "等待你的批准",
+      "taskFailed": "任务无法完成。",
+      "transcribing": "正在准备听写文本…",
+      "operation": {
+        "working": "Orb 正在此处工作",
+        "takeControl": "接管控制",
+        "unverifiable": "无法验证控制权。请重新连接后再试。"
+      },
+      "attention": "有智能体发来了更新",
+      "deliveryUnverifiable": "Orb 可能没有最新的智能体状态",
+      "newConversationTitle": "新对话",
+      "quota": {
+        "low": "{{provider}} {{percent}}%",
+        "limitUntil": "限额 · {{time}}",
+        "limit": "限额",
+        "show": "显示用量限额",
+        "thisComputer": "这台电脑",
+        "agentsOne": "1 个智能体正在使用此账户",
+        "agentsMany": "{{count}} 个智能体正在使用此账户"
+      },
+      "notices": {
+        "approval": "等待批准",
+        "question": "提问：{{question}}",
+        "questionOneOption": "提问：{{question}} · 1 个选项",
+        "questionOptions": "提问：{{question}} · {{count}} 个选项",
+        "attention": "需要关注",
+        "done": "已完成",
+        "needsYouOne": "1 个智能体在等你",
+        "needsYouMany": "{{count}} 个智能体在等你",
+        "updateOne": "1 条更新",
+        "updateMany": "{{count}} 条更新",
+        "finishedOne": "1 个已完成",
+        "finishedMany": "{{count}} 个已完成",
+        "updates": "更新",
+        "finished": "已完成",
+        "answer": "回答",
+        "goToAgent": "转到智能体"
+      },
+      "sleepFailed": "无法让 Orb 休眠。请重试。",
+      "menuNamed": "{{name}} 菜单",
+      "moreActions": "更多操作",
+      "botCopy": "Orb 是你的机器人之一。其名称、外观、个性、记忆、智能体、模型和审批均在该机器人的页面上设置。"
     },
     "botBubble": {
       "access": "{{value0}} 请求在 {{value1}} 上与我对话。",
@@ -35253,7 +35586,8 @@
       "newAgent": "在此新建智能体",
       "open": "打开项目",
       "sleepIdle": "休眠空闲智能体",
-      "sleepSkipped_other": "{{count}} 个智能体无法休眠"
+      "sleepSkipped_other": "{{count}} 个智能体无法休眠",
+      "sleepSkipped_one": "{{count}} 个智能体无法休眠"
     },
     "rowMenu": {
       "canvas": "添加到画布",
@@ -35274,7 +35608,103 @@
       "idle": "空闲",
       "label": "按状态筛选",
       "sleep": "休眠中",
-      "work": "工作中"
+      "work": "工作中",
+      "failed": "失败"
+    },
+    "hostFilter": {
+      "title": "主机",
+      "any": "所有主机"
+    },
+    "sleep": {
+      "waking": "唤醒中…",
+      "pending": "休眠中…",
+      "unverifiable": "主机不可用",
+      "wake": "唤醒",
+      "action": "休眠",
+      "wakeFailed": "无法唤醒此窗格。请重试。",
+      "failed": "无法让此窗格休眠。请重试。",
+      "agentTitle": "让此智能体休眠？",
+      "terminalTitle": "暂停此终端？",
+      "agentDetail": "会话会被保存，智能体将停止。在此唤醒可恢复已保存的会话。进行中的工作会被中断。",
+      "terminalDetail": "进程会暂停并停止占用 CPU。内存仍保持分配。唤醒此终端可继续相同的进程。",
+      "group": "休眠中",
+      "verifyDetail": "请重新连接到执行主机以验证此窗格的状态。",
+      "transitionDetail": "正在等待执行主机确认更改…",
+      "savedDetail": "智能体会话已保存。在此唤醒即可恢复。",
+      "pausedDetail": "进程已暂停。CPU 使用已停止；内存保留。",
+      "empty": "没有休眠中的终端",
+      "askingQuestion": "此智能体正在等你的回答。问题会保留，唤醒后会发送你的回答。",
+      "askingPermission": "此智能体正在等待权限。唤醒后会再次询问。"
+    },
+    "slept": {
+      "needsPermission": "需要权限",
+      "permissionHint": "已休眠。唤醒后会再次询问，权限提示随后会显示在这里。",
+      "questionHint": "已休眠。唤醒后你的回答会作为消息发送。",
+      "wakeAndRetry": "唤醒并重试",
+      "wakeAndAnswer": "唤醒并回答…",
+      "waking": "正在唤醒智能体…",
+      "waitingReady": "正在等待其就绪…",
+      "sent": "已发送",
+      "deliverFailed": "暂时无法送达。",
+      "sendAgain": "重新发送"
+    },
+    "list": {
+      "back": "列表",
+      "calmBody": "提问的智能体会显示在这里。",
+      "calmTitle": "没有需要你处理的事",
+      "classicLayout": "经典布局",
+      "clearFilters": "清除筛选",
+      "close": "关闭",
+      "goToTerminal": "转到终端",
+      "goToWorktree": "转到工作树",
+      "lastUpdate": "最后更新",
+      "mirror": "镜像",
+      "more": "更多",
+      "nobodyNeedsYou": "没有需要你处理的事",
+      "noMatch": "没有与“{{query}}”匹配的内容",
+      "open": "打开",
+      "openChat": "打开聊天",
+      "pickRow": "选择一行",
+      "request": "请求",
+      "reset": "重置",
+      "results_one": "{{count}} 个结果",
+      "results_other": "{{count}} 个结果",
+      "searchLabel": "搜索智能体",
+      "searchPlaceholder": "搜索智能体、项目、#编号",
+      "section": {
+        "ask": "等你处理",
+        "sleep": "休眠中",
+        "wait": "空闲",
+        "work": "工作中"
+      },
+      "shell": "Shell",
+      "showMore_one": "再显示 {{count}} 个",
+      "showMore_other": "再显示 {{count}} 个",
+      "showShells": "显示 Shell 终端",
+      "sleepingNote": "休眠中。唤醒后会从中断处继续。",
+      "stateAsk": "等你处理",
+      "stateSleep": "休眠中",
+      "stateUnread": "已完成 · 未读",
+      "stateWork": "工作中",
+      "view": "视图",
+      "worker": "工作者",
+      "workers_one": "工作者 {{count}}",
+      "workers_other": "工作者 {{count}}",
+      "computer": {
+        "all": "所有电脑"
+      },
+      "computerLabel": "电脑",
+      "show": {
+        "agents": "智能体",
+        "all": "全部",
+        "bots": "机器人"
+      },
+      "showLabel": "显示",
+      "showMore": "再显示 {{count}} 个",
+      "workers": "工作者 {{count}}"
+    },
+    "older": {
+      "group": "更早"
     }
   }
 }

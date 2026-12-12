@@ -9566,10 +9566,10 @@
             "confirmAppRailConfirm": "둘 다 켜기"
           },
           "agentHub": {
-            "title": "Agent Hub",
+            "title": "에이전트 허브",
             "description": "모든 에이전트와 터미널을 한곳에서: 질문에 답하고, 명령을 승인하고, 어떤 창으로든 이동하세요.",
             "copy": "도움이 필요한, 작업 중인, 방금 끝난 에이전트와 열려 있는 모든 터미널을 보여 주는 독(또는 상태 표시줄 항목)을 추가합니다. 현재 워크스페이스를 벗어나지 않고 답변, 승인 또는 라이브 미러 열기를 할 수 있습니다.",
-            "toggleLabel": "Agent Hub 전환",
+            "toggleLabel": "에이전트 허브 전환",
             "clearNever": "안 함",
             "clearHour": "1시간",
             "clearMinutes": "{{value0}}분",
@@ -11774,7 +11774,7 @@
               "bots": "봇"
             },
             "agentHub": {
-              "title": "Agent Hub",
+              "title": "에이전트 허브",
               "description": "모든 에이전트와 터미널을 한곳에서: 질문에 답하고, 명령을 승인하고, 어떤 창으로든 이동하세요.",
               "agents": "에이전트",
               "inbox": "받은 편지함",
@@ -18341,7 +18341,8 @@
           "invalidNotebook": "유효하지 않은 노트북",
           "cellCount_one": "셀 {{count}}개",
           "cellCount_other": "셀 {{count}}개",
-          "outputNotDrawn": "출력 표시 안 됨: 이 노트북은 출력이 너무 많아 그릴 수 없습니다. 파일에는 그대로 유지됩니다."
+          "outputNotDrawn": "출력 표시 안 됨: 이 노트북은 출력이 너무 많아 그릴 수 없습니다. 파일에는 그대로 유지됩니다.",
+          "07e7d96612": "셀"
         },
         "MarkdownPreview": {
           "e4683f70c4": "취소",
@@ -19046,7 +19047,12 @@
           "finish": "완료",
           "oneMinuteLeft": "1분 남았습니다.",
           "sendsWhenLanded": "텍스트가 입력되면 전송합니다",
-          "entersWhenLanded": "텍스트가 입력되면 Enter를 누릅니다"
+          "entersWhenLanded": "텍스트가 입력되면 Enter를 누릅니다",
+          "7f3660a7ba": "마이크 시작 중…",
+          "f082d0cb9d": "처리 중…",
+          "3de5a129e7": "듣는 중",
+          "25f2b7a6a5": "말하는 중",
+          "335e1bc6cb": "받아쓰기 중지"
         },
         "DictationPillFailure": {
           "discard": "녹음 삭제",
@@ -21374,26 +21380,18 @@
         "mirrors": "미러 및 캔버스",
         "voice": "음성",
         "orb": "Orb",
-        "title": "Agent Hub",
+        "title": "에이전트 허브",
         "description": "독, 알림, 미러, 음성 및 Orb 환경설정.",
-        "open": "Agent Hub 설정 열기"
+        "open": "에이전트 허브 설정 열기"
       },
       "shortcuts": {
-        "group": "Agent Hub"
+        "group": "에이전트 허브"
       },
       "orb": {
-        "toggle": "Agent Hub Orb 전환",
+        "toggle": "에이전트 허브 Orb 전환",
         "talkShortcut": "대화 단축키",
         "notSet": "설정되지 않음",
-        "agent": "에이전트",
-        "model": "모델",
-        "agentDefault": "에이전트 기본값",
-        "approvals": "승인",
         "placement": "위치",
-        "freeWarning": "Orb가 확인 없이 명령을 실행합니다. 주의해서 사용하세요.",
-        "ask": "확인 요청",
-        "free": "자유롭게 실행",
-        "workingFolder": "작업 폴더",
         "hidden": "숨김",
         "speakReplies": "응답 읽어주기",
         "comingLater": "추후 제공",
@@ -21414,7 +21412,6 @@
         "openDenyKeys": "열기 ↵ / 거부 esc",
         "toSend": "눌러 보내기",
         "approvalKeys": "허용 ↵ / 거부 esc",
-        "piRequiresFree": "Pi는 자유롭게 실행 모드가 필요합니다. 명령 실행 전에 확인하려면 다른 에이전트를 선택하세요.",
         "settings": "Orb 설정",
         "size": "Orb 크기",
         "sizePixels": "{{value0}}픽셀",
@@ -21457,7 +21454,9 @@
         "floating": "플로팅",
         "hideConnectionWarnings": "숨기기",
         "readyPrompt": "준비되었습니다. 입력하거나 구를 눌러 말하세요.",
-        "showConnectionWarnings": "표시"
+        "showConnectionWarnings": "표시",
+        "botPaused": "일시 중지됨 · 메시지 보류",
+        "agentDefault": "에이전트 기본값"
       },
       "alerts": {
         "info": "에이전트가 정보를 공유할 때",
@@ -21490,7 +21489,7 @@
         "newAgentStartedInWorkspace": "{{agent}}이(가) {{workspace}}에서 시작되었습니다."
       }
     },
-    "agentHubPeekOutsideWorkspace": "Agent Peek 파일은 대상 워크스페이스 안에 있어야 합니다."
+    "agentHubPeekOutsideWorkspace": "에이전트 Peek 파일은 대상 워크스페이스 안에 있어야 합니다."
   },
   "components": {
     "onboarding": {
@@ -21863,7 +21862,8 @@
         "pendingWork": "이 명령을 사용하기 전에 보류 중인 작업과 메시지가 완료될 때까지 기다리세요.",
         "notDoneGoalChangeIncomplete": "목표 변경을 완료하지 못했습니다. 채팅을 확인하세요.",
         "pickDropsApprovals": "해당 에이전트는 작업 전에 승인을 요청할 수 없으며 이 채팅은 승인을 요청하므로 현재 에이전트를 계속 사용합니다.",
-        "pickUnavailable": "이 채팅을 실행하는 컴퓨터에서 해당 에이전트를 사용할 수 없어 현재 에이전트를 계속 사용합니다. 해당 컴퓨터에 설치하거나 다른 에이전트를 선택하세요."
+        "pickUnavailable": "이 채팅을 실행하는 컴퓨터에서 해당 에이전트를 사용할 수 없어 현재 에이전트를 계속 사용합니다. 해당 컴퓨터에 설치하거나 다른 에이전트를 선택하세요.",
+        "notDoneVoice": "라이브 음성을 시작하지 못했습니다."
       },
       "composer": {
         "planMode": "계획",
@@ -25667,7 +25667,9 @@
       "hostRowNamed": "{{device}}에서 호스팅됨",
       "hostRow": "다른 기기에서 호스팅됨",
       "teammatePaneTitle": "{{name}}의 컴퓨터에서 열림",
-      "teammatePaneDescription": "{{name}}의 브라우저 탭은 해당 사용자의 컴퓨터에 표시됩니다."
+      "teammatePaneDescription": "{{name}}의 브라우저 탭은 해당 사용자의 컴퓨터에 표시됩니다.",
+      "statusUnavailable": "이 페이지는 {{value0}}에서 스트리밍됩니다",
+      "statusUnavailableDetail": "{{value0}}이(가) 이 기기에 네트워크를 빌려줄 수 있는지 Orca가 확인하지 못했습니다. 주소 표시줄 아이콘으로 여기서 페이지를 다시 여세요."
     },
     "navigation": {
       "back": "뒤로",
@@ -25712,7 +25714,11 @@
       "clientHostedDetail": "페이지가 이 기기에서 렌더링됩니다. 네트워크 트래픽과 DNS는 원격 호스트를 통과합니다.",
       "streamedDetail": "페이지는 원격 호스트에서 실행되고 이 기기로 스트리밍됩니다.",
       "teammateTooltip": "{{value0}}을(를) 통해 localhost 탐색 중",
-      "teammateDetail": "페이지가 이 기기에서 렌더링됩니다. localhost 페이지는 공유 호스트를 거치고, 다른 사이트는 내 네트워크에서 로드됩니다."
+      "teammateDetail": "페이지가 이 기기에서 렌더링됩니다. localhost 페이지는 공유 호스트를 거치고, 다른 사이트는 내 네트워크에서 로드됩니다.",
+      "channelLabel": "새 페이지를 열 위치",
+      "moveHere": "이 페이지를 여기서 다시 열기",
+      "moveToHost": "이 페이지를 {{value0}}에서 다시 열기",
+      "moveCaveat": "이 페이지의 마지막 주소로 새 페이지를 열고 이 페이지를 닫습니다. 로그인 상태 등 일시적인 페이지 상태는 다를 수 있습니다."
     },
     "remote": {
       "findUnavailable": "이 페이지가 원격 호스트에서 스트리밍되는 동안에는 페이지에서 찾기를 사용할 수 없습니다.",
@@ -27202,7 +27208,8 @@
     "delete": "삭제",
     "close": "닫기",
     "save": "저장",
-    "undo": "실행 취소"
+    "undo": "실행 취소",
+    "open": "열기"
   },
   "fileExplorer": {
     "root": {
@@ -28712,7 +28719,21 @@
       "botItemBack": "항목으로 돌아가기",
       "botItemPrevious": "이전 항목",
       "botItemNext": "다음 항목",
-      "pageSearch": "이 페이지 검색"
+      "pageSearch": "이 페이지 검색",
+      "agentHubOrbToggleLive": "Orb 라이브 음성 전환",
+      "agentHubOrbToggleMicrophone": "Orb 마이크 음소거 또는 해제",
+      "agentHubOrbToggleSpeaker": "Orb 스피커 음소거 또는 해제",
+      "agentHubOrbToggleConversation": "Orb 대화 표시 또는 Orb 최소화",
+      "agentHubToggle": "에이전트 허브 전환",
+      "agentHubNextWaiting": "나를 기다리는 다음 에이전트로 이동",
+      "agentHubDockMirrors": "에이전트 허브 미러를 Hub로 보내기 또는 되돌리기",
+      "agentHubToggleCanvas": "에이전트 허브 캔버스 열기 또는 나가기",
+      "agentHubArrangeMirrors": "에이전트 허브 미러를 기본 레이아웃으로 정렬",
+      "agentHubFocusMirror": "활성 에이전트 허브 캔버스 미러에 포커스 설정 또는 해제",
+      "agentHubPopOut": "활성 에이전트 허브 터미널 분리하기",
+      "agentHubJumpToMirror": "활성 에이전트 허브 미러를 해당 워크스페이스에서 열기",
+      "agentHubNextMirrorTab": "다음 에이전트 허브 미러 탭",
+      "agentHubPreviousMirrorTab": "이전 에이전트 허브 미러 탭"
     },
     "group": {
       "global": "글로벌",
@@ -30627,7 +30648,8 @@
         "support": "지원 및 분류",
         "planning": "계획 및 문서",
         "ops": "운영",
-        "personal": "개인 비서"
+        "personal": "개인 비서",
+        "hub": "에이전트 허브"
       },
       "paletteLine": "봇 템플릿",
       "pr-review": {
@@ -31018,6 +31040,96 @@
           "meeting-soon": {
             "trigger": "미팅 15분 전",
             "action": "준비 노트"
+          }
+        }
+      },
+      "hub-orb": {
+        "name": "Orb",
+        "line": "에이전트 허브를 운영합니다. 누가 기다리는지 확인하고 상시 규칙에 따라 응답합니다.",
+        "firstChat": "상시 규칙(스스로 답해도 되는 것, 항상 나에게 오는 것)을 묻고, `orca hub status`와 `orca hub questions --all-hosts`로 에이전트 허브를 살펴봅니다. 규칙이 다루는 것에만 답하고 그 사실을 한 줄로 알립니다.",
+        "watches": "모든 호스트에서 나를 기다리는 에이전트와 워커",
+        "does": "상시 규칙에 따라 대기 중인 질문에 답하고 나머지는 나에게 남깁니다.",
+        "reports": "여기에, 한 차례당 한 줄",
+        "example1": "규칙에 따라 \"계속할까요?\" 2건에 답했습니다. 1건은 확인이 필요합니다: 이전 마이그레이션을 삭제할까요?",
+        "example2": "막힌 에이전트가 없습니다."
+      },
+      "hub-secretary": {
+        "name": "Hub 비서",
+        "line": "매시간 받은 편지함을 읽고 확인이 필요한 항목을 한 번에 요약해 보냅니다.",
+        "firstChat": "`orca hub questions --all-hosts`로 에이전트 허브에서 대기 중인 항목을 읽고, 에이전트와 호스트별로 묶어 확인이 필요한 것부터 알려 줍니다. 아무것에도 답하지 않습니다.",
+        "watches": "에이전트 허브 받은 편지함: 질문, 승인, 완료된 작업",
+        "does": "대기 중인 항목을 에이전트와 호스트별로 묶고 확인이 필요한 것을 맨 앞에 둡니다.",
+        "reports": "여기에, 매시간",
+        "example1": "3건 확인 필요: 배포 승인(api), 이름 질문(docs), 실패한 테스트(app).",
+        "example2": "에이전트 5개가 작업 중이며 막힌 것은 없습니다.",
+        "schedules": {
+          "hourly-inbox": {
+            "when": "매시간",
+            "what": "확인이 필요한 항목"
+          }
+        }
+      },
+      "night-watch": {
+        "name": "야간 감시",
+        "line": "밤새 에이전트를 지켜보다가 막혔을 때만 깨웁니다.",
+        "firstChat": "밤이 언제 시작하고 끝나는지 묻고, 밤새 에이전트 허브를 확인합니다. 기다려도 되는 것은 아침 목록에 넣고, 막힌 에이전트만 `orca hub notify`로 알립니다.",
+        "watches": "밤새 실행 중인 에이전트와 워커",
+        "does": "기다려도 되는 것은 아침까지 두고, 막힌 것만 알려 줍니다.",
+        "reports": "여기에, 매일 밤, 막히면 알림도",
+        "example1": "에이전트 2개가 완료됐고 1개가 스타일 질문을 했습니다. 모두 아침까지 기다립니다.",
+        "example2": "02:10에 막힘: 릴리스 에이전트에 서명 암호가 필요합니다.",
+        "schedules": {
+          "nightly-watch": {
+            "when": "매일 밤 23:00",
+            "what": "야간 감시"
+          }
+        }
+      },
+      "review-sentry": {
+        "name": "리뷰 파수꾼",
+        "line": "리뷰 스레드를 따라가며 리뷰어에게 답하고 force-push 전에 묻습니다.",
+        "firstChat": "따라갈 저장소를 묻고, 열려 있는 PR의 리뷰 댓글을 읽어 각각의 답변 초안을 작성합니다. 대신 답하기 전에 먼저 묻고, force-push 전에는 항상 묻습니다.",
+        "watches": "내 PR의 리뷰 댓글과 그 작업을 하는 에이전트",
+        "does": "에이전트가 변경한 내용으로 리뷰어에게 답하고 force-push 전에 나에게 묻습니다.",
+        "reports": "여기에, 리뷰어가 쓸 때",
+        "example1": "#212: 리뷰어가 재시도가 3회로 제한된 이유를 물었습니다. 답변 초안은 아래에 있습니다.",
+        "example2": "이 수정은 rebase 후 force-push가 필요합니다. 진행할까요?",
+        "events": {
+          "review-comment": {
+            "trigger": "리뷰어가 내 PR에 댓글을 달 때",
+            "action": "답변 초안 작성"
+          }
+        }
+      },
+      "upstream-watch": {
+        "name": "업스트림 감시",
+        "line": "새 업스트림 릴리스를 기다리고 업데이트 노트 초안을 작성합니다.",
+        "firstChat": "따라갈 업스트림 저장소를 묻고 새 릴리스를 기다립니다. 릴리스가 나오면 내 브랜치와 비교해 무엇이 왔고 무엇에 영향을 주는지 초안을 작성합니다.",
+        "watches": "선택한 업스트림 저장소의 새 릴리스",
+        "does": "업데이트 노트 초안: 무엇이 왔고 내 기능 중 무엇에 영향을 주는지.",
+        "reports": "여기에, 릴리스가 나올 때",
+        "example1": "v1.4.272가 나왔습니다: 변경 14건. 2건이 에이전트 허브 탭에 영향을 줍니다.",
+        "example2": "노트 초안을 작성했습니다. 기능 브랜치에서 업데이트를 시작할까요?",
+        "schedules": {
+          "daily-upstream": {
+            "when": "평일 8:00",
+            "what": "새 업스트림 릴리스"
+          }
+        }
+      },
+      "machine-hygiene": {
+        "name": "머신 정리",
+        "line": "각 호스트에서 절전 중인 워커와 오래된 워크트리를 찾아 정리를 제안합니다.",
+        "firstChat": "각 호스트에서 `orca orchestration worker-list`로 워커를, `orca worktree list`로 워크스페이스를 나열하고 절전 중이거나 오래된 것을 알려 줍니다. 선택하기 전에는 아무것도 삭제하지 않습니다.",
+        "watches": "모든 호스트의 워커와 워크스페이스",
+        "does": "절전 중인 워커와 오래된 워크스페이스를 찾아 선택한 것을 삭제합니다.",
+        "reports": "여기에, 매주 월요일 9:00",
+        "example1": "mac: 절전 중인 워커 4개, 오래된 워크스페이스 2개. pd: 워커 1개, 병합된 워크스페이스 6개.",
+        "example2": "pd에서 병합된 6개를 삭제할까요?",
+        "schedules": {
+          "weekly-hygiene": {
+            "when": "매주 월요일 9:00",
+            "what": "정리 목록"
           }
         }
       }
@@ -31682,7 +31794,8 @@
         "waitingOnEvent": "{{what}} 대기 중",
         "waitingOnReminder": "알림 대기 중",
         "waitingOnReminderAt": "알림 대기 중 · {{when}}",
-        "waitingOnUntil": "{{what}} 대기 중 · {{when}}까지"
+        "waitingOnUntil": "{{what}} 대기 중 · {{when}}까지",
+        "openChat": "채팅 열기"
       },
       "selected": "{{count}}개 선택됨",
       "stale": {
@@ -31749,7 +31862,9 @@
         "skipQuestion": "이 질문 건너뛰기",
         "previous": "이전 질문",
         "next": "다음 질문",
-        "step": "{{n}} / {{total}}"
+        "step": "{{n}} / {{total}}",
+        "sendSomeLabel": "{{total}}개 중 {{count}}개 답변 보내기",
+        "sendSome": "{{count}}/{{total}} 보내기"
       },
       "readMoreClosedFailed": "닫힌 항목을 더 읽지 못했습니다",
       "wait": {
@@ -34028,7 +34143,8 @@
       "customize": "사용자 지정",
       "featureOff": "꺼짐",
       "turnOn": "꺼져 있습니다. 표시하면 다시 켜집니다.",
-      "moreOptions": "옵션 더 보기"
+      "moreOptions": "옵션 더 보기",
+      "hint": "드래그하여 순서를 바꾸거나 {{modifier}}↑/↓를 누르세요. 스페이스로 표시하거나 숨깁니다. 숨긴 항목도 검색과 단축키로 열 수 있습니다."
     }
   },
   "emulatorPane": {
@@ -34408,7 +34524,8 @@
         "ownWords": "직접 답장 작성",
         "useThese": "이것들 사용",
         "contextMore": "더 보기",
-        "contextLess": "간략히 보기"
+        "contextLess": "간략히 보기",
+        "heldFiles": "{{count}}개 첨부됨"
       },
       "tab": {
         "alreadyRead": "이미 읽음",
@@ -34444,7 +34561,69 @@
         "toggleWorkers": "{{title}}의 워커 보기",
         "unmute": "음소거 해제",
         "unread": "읽지 않음",
-        "unreadChats": "읽지 않음 {{count}}개"
+        "unreadChats": "읽지 않음 {{count}}개",
+        "title": "봇",
+        "newBot": "새 봇",
+        "empty": "아직 봇이 없습니다. 작업을 맡길 봇을 만드세요.",
+        "groups": "그룹",
+        "automations": "자동화",
+        "treeEmpty": "아직 아무것도 없습니다",
+        "toggleTree": "{{name}}의 채팅 표시",
+        "runsOn": "{{host}}에서 실행",
+        "needsYou": "{{count}}개 확인 필요"
+      },
+      "dock": "봇",
+      "needsYou": "봇",
+      "openItem": "열기",
+      "mirror": "미러에서 열기",
+      "connector": "{{name}}이(가) 확인을 기다립니다",
+      "connectorHint": "계속 작동하려면 다시 로그인하세요",
+      "fixConnector": "{{name}} 열기",
+      "access": "{{person}}이(가) 접근을 요청했습니다",
+      "accessReview": "검토 후 승인",
+      "accessDeny": "거부",
+      "suggestionStart": "시작",
+      "suggestionDismiss": "닫기",
+      "origin": {
+        "home": "홈 채팅",
+        "github": "GitHub에서",
+        "slack": "Slack에서",
+        "linear": "Linear에서",
+        "automation": "자동화에서",
+        "side": "사이드 채팅",
+        "worker": "워커"
+      },
+      "family": {
+        "chatOne": "채팅 1개",
+        "chatMany": "채팅 {{value0}}개",
+        "workerOne": "워커 1개",
+        "workerMany": "워커 {{value0}}개",
+        "chats": "채팅",
+        "workers": "워커",
+        "asks": "질문",
+        "toggle": "{{name}}의 보관된 채팅",
+        "close": "{{name}} 모두 닫기"
+      },
+      "page": {
+        "tabHome": "홈",
+        "tabConnectors": "커넥터",
+        "tabChats": "채팅",
+        "tabFiles": "파일",
+        "needsYou": "확인 필요",
+        "nothingNeeded": "확인할 항목 없음",
+        "suggestions": "제안",
+        "openTab": "{{name}}의 페이지 열기",
+        "settings": "봇 설정",
+        "disconnected": "연결 끊김",
+        "paused": "일시 중지됨",
+        "idle": "대기 중",
+        "ask": "{{name}}에게 묻기…",
+        "askLabel": "{{name}}에게 메시지",
+        "sent": "전송됨",
+        "sendFailed": "보내지 못했습니다",
+        "filesFailed": "폴더를 읽지 못했습니다",
+        "filesLoading": "폴더 읽는 중…",
+        "filesEmpty": "이 폴더에 파일이 없습니다"
       }
     },
     "attention": {
@@ -34455,12 +34634,15 @@
       "popOut": "별도 창으로 열기",
       "markRead": "읽음으로 표시",
       "currentWorkspace": "현재 열린 작업 공간에 있음",
-      "sendToHub": "Agent Hub로 보내기",
+      "sendToHub": "에이전트 허브로 보내기",
       "bringBack": "다시 가져오기",
       "showInMirror": "미러에 표시",
       "closeAgent": "에이전트 닫기",
       "closeShell": "터미널 닫기",
-      "workers_other": "워커 {{count}}개"
+      "workers_other": "워커 {{count}}개",
+      "mirrorOpen": "미러가 열려 있습니다",
+      "mirrorInDock": "미러가 독에 있습니다",
+      "workers_one": "워커 {{count}}개"
     },
     "mirror": {
       "newAgent": "새 에이전트",
@@ -34495,7 +34677,7 @@
       "workers": "워커",
       "trayLess": "간략히 보기",
       "trayMore": "+{{value0}}",
-      "dockAll": "모든 미러를 Agent Hub로 보내기",
+      "dockAll": "모든 미러를 에이전트 허브로 보내기",
       "jumpHint": "작업 공간에서 이 터미널로 이동",
       "jump": "이동",
       "hideWorkers": "워커 표시줄 숨기기",
@@ -34601,7 +34783,9 @@
         "workerDone": "완료",
         "workerIdle": "대기",
         "workerWorking": "작업 중",
-        "workers": "워커"
+        "workers": "워커",
+        "checksPassed_one": "검사 {{count}}개 통과",
+        "checksPending_one": "검사 {{count}}개 실행 중"
       },
       "menu": "미러 메뉴",
       "menuAgentCard": "이 에이전트가 자신의 카드를 사용하도록 허용",
@@ -34623,7 +34807,10 @@
         "settings": "설정",
         "subagents_other": "하위 에이전트 {{count}}",
         "workers_other": "워커 {{count}}",
-        "review": "PR #{{number}}"
+        "review": "PR #{{number}}",
+        "commands_one": "명령 {{count}}개",
+        "subagents_one": "서브에이전트 {{count}}개",
+        "workers_one": "워커 {{count}}개"
       },
       "bot": {
         "openPage": "봇 페이지 열기",
@@ -34639,8 +34826,15 @@
         "runsOn": "실행 환경",
         "host": "호스트",
         "showInOrb": "Orb에서 보기",
-        "showInBots": "봇에서 보기"
-      }
+        "showInBots": "봇에서 보기",
+        "chatsWaiting": "나를 기다리는 채팅: {{value0}}",
+        "pageUnavailable": "{{name}}의 홈을 지금 여기서 사용할 수 없어 페이지를 열 수 없습니다.",
+        "pageUnavailableOnHost": "{{host}}에 있는 {{name}}의 홈을 지금 사용할 수 없어 페이지를 열 수 없습니다. {{host}}을(를) 다시 연결한 뒤 다시 시도하세요.",
+        "backToActivity": "활동으로 돌아가기",
+        "workerNoPane": "이 워커에는 열린 창이 없어 메인 창에서 열립니다."
+      },
+      "newChat": "새 채팅",
+      "terminalSwitchWhileWorking": "이 답변이 끝나면 터미널에서 계속할 수 있습니다."
     },
     "title": "에이전트",
     "tab": {
@@ -34721,7 +34915,21 @@
       "workerOf": "{{agent}}의 워커",
       "earlierResults": "이전 결과",
       "replyTo": "{{name}}에게 답장…",
-      "replyFailed": "답장을 보내지 못했습니다. 다시 시도하세요."
+      "replyFailed": "답장을 보내지 못했습니다. 다시 시도하세요.",
+      "source": "받은 편지함 소스",
+      "view": "받은 편지함 보기",
+      "resultsTab": "결과",
+      "suggestionsTab": "제안",
+      "noResults": "결과 없음",
+      "noSuggestions": "제안 없음",
+      "openRequest": "요청 열기",
+      "failed": "실패",
+      "interrupted": "중단됨",
+      "more": "더 보기",
+      "failedCount": "{{value0}}개 실패",
+      "runningLink": "{{value0}}개 실행 중 · ‘실행 중’에서 보기",
+      "markedRead": "{{value0}}개를 읽음으로 표시함",
+      "undo": "실행 취소"
     },
     "running": {
       "empty": "현재 작업 중인 에이전트가 없습니다",
@@ -34729,7 +34937,29 @@
       "popOutAll": "모두 별도 창으로 열기",
       "automationRunLine": "자동화 실행",
       "bots": "봇",
-      "replying": "답변 중…"
+      "replying": "답변 중…",
+      "subagents": "하위 에이전트 {{count}}개",
+      "subagents_one": "하위 에이전트 {{count}}개",
+      "subagents_other": "하위 에이전트 {{count}}개",
+      "waitingOnWorkers": "워커 {{count}}개 대기 중",
+      "waitingOnWorkers_one": "워커 {{count}}개 대기 중",
+      "waitingOnWorkers_other": "워커 {{count}}개 대기 중",
+      "waitingOnSubagents": "하위 에이전트 {{count}}개 대기 중",
+      "waitingOnSubagents_one": "하위 에이전트 {{count}}개 대기 중",
+      "waitingOnSubagents_other": "하위 에이전트 {{count}}개 대기 중",
+      "chats": "채팅 {{count}}개",
+      "chats_one": "채팅 {{count}}개",
+      "chats_other": "채팅 {{count}}개",
+      "automations": "자동화 {{count}}개",
+      "automations_one": "자동화 {{count}}개",
+      "automations_other": "자동화 {{count}}개",
+      "extraSubagents": "+하위 에이전트 {{count}}개",
+      "extraSubagents_one": "+하위 에이전트 {{count}}개",
+      "extraSubagents_other": "+하위 에이전트 {{count}}개",
+      "subagentTag": "하위 에이전트",
+      "runningCount": "{{count}}개 실행 중",
+      "longest": "최장 {{value0}}",
+      "projects": "프로젝트"
     },
     "footer": {
       "move": "이동",
@@ -34767,7 +34997,10 @@
       "byBot": "{{name}} 시작",
       "idleFold": "유휴 {{count}}개",
       "searchHub": "에이전트, 프로젝트, 봇 검색",
-      "sortHost": "호스트"
+      "sortHost": "호스트",
+      "botChatsCount_one": "채팅 {{count}}개",
+      "botHit_one": "{{name}} · 봇에 채팅 {{count}}개",
+      "botsCount_one": "봇 {{count}}개"
     },
     "card": {
       "recommended": "권장",
@@ -34797,7 +35030,7 @@
       "asking": "질문 중",
       "needsApproval": "승인 필요",
       "finished": "완료",
-      "more": "Agent Hub에 {{value0}}개 더 있음",
+      "more": "에이전트 허브에 {{value0}}개 더 있음",
       "dismiss": "닫기"
     },
     "dock": {
@@ -34810,7 +35043,7 @@
       "mute": "2시간 동안 알림 끄기",
       "position": "위치",
       "useStatusBar": "상태 표시줄에 표시",
-      "settings": "Agent Hub 설정…",
+      "settings": "에이전트 허브 설정…",
       "edgeTop": "제목 표시줄 아래",
       "waiting": "응답 대기 중",
       "finished": "완료",
@@ -34818,12 +35051,15 @@
       "sizeMedium": "중간",
       "sizeLarge": "크게",
       "size": "크기",
-      "dockMirrors": "미러를 Agent Hub로 보내기",
+      "dockMirrors": "미러를 에이전트 허브로 보내기",
       "restoreMirrors": "미러 다시 가져오기",
       "openCanvas": "캔버스 열기",
       "arrange": "미러 정렬",
       "muteBots": "봇만 음소거(1시간)",
-      "unmuteBots": "봇 알림 다시 켜기"
+      "unmuteBots": "봇 알림 다시 켜기",
+      "dragToMove": "드래그하여 이동",
+      "center": "가운데 맞춤",
+      "failed": "실패 또는 중단됨"
     },
     "children": {
       "agentOne": "에이전트 1개",
@@ -34831,7 +35067,7 @@
       "subagentOne": "하위 에이전트 1개",
       "subagentMany": "하위 에이전트 {{value0}}개"
     },
-    "statusBarMenuItem": "Agent Hub",
+    "statusBarMenuItem": "에이전트 허브",
     "dim": {
       "modeOff": "어둡게 하지 않기",
       "modeOn": "플로팅 창 뒤를 어둡게 하기",
@@ -34860,7 +35096,7 @@
     },
     "canvas": {
       "emptyTitle": "캔버스에 미러가 없습니다",
-      "emptyHint": "Agent Hub에서 터미널을 별도 창으로 열거나 최소화한 미러를 다시 가져오면 여기에 표시됩니다.",
+      "emptyHint": "에이전트 허브에서 터미널을 별도 창으로 열거나 최소화한 미러를 다시 가져오면 여기에 표시됩니다.",
       "leave": "캔버스 나가기",
       "showSidebar": "사이드바 표시"
     },
@@ -34892,7 +35128,6 @@
       "improveWithAgent": "에이전트로 다듬기",
       "improveSettings": "받아쓰기 다듬기 설정",
       "modeSwitchCopy": "켜면 미러 마이크가 받아쓰고 다듬습니다. Shift를 누른 채 클릭하면 반대로 동작합니다.",
-      "improveRequired": "받아쓰기 다듬기 기능이 필요합니다.",
       "listeningTab": "이 터미널에서 받아쓰기 중",
       "answering": "질문 카드가 열려 있습니다. 입력란의 마이크로 답변을 받아쓰기하세요."
     },
@@ -34905,7 +35140,7 @@
     },
     "shortcuts": {
       "title": "키보드 단축키",
-      "toggle": "Agent Hub 열기 또는 닫기",
+      "toggle": "에이전트 허브 열기 또는 닫기",
       "nextWaiting": "다음 응답 대기 에이전트로 이동",
       "dockMirrors": "미러 최소화 또는 복원",
       "popOut": "활성 에이전트를 별도 창으로 열기",
@@ -34913,7 +35148,7 @@
       "arrangeMirrors": "미러 정렬",
       "toggleCanvas": "캔버스 열기 또는 나가기",
       "focusMirror": "캔버스의 활성 미러 집중 모드 켜기 또는 끄기",
-      "hub": "Agent Hub",
+      "hub": "에이전트 허브",
       "mirrors": "미러",
       "canvas": "캔버스",
       "dictation": "받아쓰기",
@@ -34952,7 +35187,7 @@
       "sending": "보내는 중…"
     },
     "settings": {
-      "agentControl": "에이전트의 Agent Hub 제어 허용",
+      "agentControl": "에이전트의 에이전트 허브 제어 허용",
       "agentControlCopy": "에이전트가 콘텐츠를 보여주고 질문하며 미러를 관리할 수 있습니다.",
       "agentOwnCard": "에이전트가 자신의 카드를 사용할 수 있음",
       "agentOwnCardCopy": "에이전트는 자신의 카드 서랍을 열고 작업을 읽을 수 있으며, 다른 에이전트의 카드는 사용할 수 없습니다.",
@@ -35005,7 +35240,18 @@
       "showBotChats": "에이전트에 봇 채팅 표시",
       "showBotChatsCopy": "끄면 목록 끝의 한 줄로 봇을 엽니다.",
       "workStrip": "작업 스트립",
-      "workStripCopy": "에이전트가 지금 하는 일을 미러에 얇은 줄로 보여 줍니다."
+      "workStripCopy": "에이전트가 지금 하는 일을 미러에 얇은 줄로 보여 줍니다.",
+      "inboxDefault": "기본 받은 편지함",
+      "layout": "레이아웃",
+      "layoutClassic": "클래식",
+      "layoutCopy": "목록: 상태별로 나눈 하나의 목록과 그 옆의 선택한 에이전트. 클래식: 탭이 있는 허브.",
+      "layoutList": "목록",
+      "autoReadNever": "안 함",
+      "autoReadDay": "1일",
+      "autoReadDays": "{{value0}}일",
+      "autoRead": "완료된 에이전트를 읽음으로 표시할 시점",
+      "autoReadCopy": "오래된 결과는 완료 개수, 받은 편지함, 에이전트 탭에서 사라집니다. 터미널은 열린 채로 유지됩니다.",
+      "autoReadKeepFailed": "실패 및 중단 항목은 확인할 때까지 유지"
     },
     "requests": {
       "decisionGate": "결정 대기",
@@ -35019,7 +35265,7 @@
       "mirrorOpenFailed": "미러를 열 수 없습니다 ({{reason}}).",
       "mirrorUnavailable": "이 터미널에는 미러가 없습니다.",
       "invalidLayout": "격자, 열 또는 행 레이아웃을 선택하세요.",
-      "canvasDisabled": "설정에서 Agent Hub 캔버스를 활성화하면 열 수 있습니다.",
+      "canvasDisabled": "설정에서 에이전트 허브 캔버스를 활성화하면 열 수 있습니다.",
       "presenceUnavailable": "데스크톱 사용 여부를 확인할 수 없습니다.",
       "disconnected": "이 호스트의 연결이 끊어졌습니다.",
       "unavailable": "이 요청은 더 이상 사용할 수 없습니다.",
@@ -35039,7 +35285,12 @@
       "peekLink": "Peek에서 {{link}} 보기",
       "arrangeMirrors": "미러 정렬",
       "openCanvas": "캔버스 열기",
-      "closeCanvas": "캔버스 닫기"
+      "closeCanvas": "캔버스 닫기",
+      "mirrorIntoMissing": "--into 터미널이 에이전트 허브 카드에 없습니다. hub status를 실행해 카드를 확인하세요.",
+      "mirrorInOtherCard": "이 터미널은 이미 다른 카드의 탭입니다. 먼저 그 탭을 닫으세요.",
+      "closePeek": "Peek 닫기",
+      "goBackInPeek": "Peek에서 뒤로 가기",
+      "regardingAgent": "{{agent}} 관련"
     },
     "answerQueue": {
       "answeredElsewhere": "다른 곳에서 답변됨",
@@ -35051,7 +35302,7 @@
       "later": "나중에",
       "laterHint": "나중에",
       "onlyShortcut": "단축키로만",
-      "openShortcut": "Agent Hub 답변 대기열 열기",
+      "openShortcut": "에이전트 허브 답변 대기열 열기",
       "openTerminal": "터미널에서 열기",
       "openWhen": "질문이 도착하면 열기",
       "pick": "선택",
@@ -35102,10 +35353,6 @@
       "textAction": "텍스트",
       "microphoneBusy": "다른 녹음에서 마이크를 사용 중입니다.",
       "modifierClickHint": "{{modifier}}+클릭 · {{action}}",
-      "modelsLoading": "사용 가능한 모델을 불러오는 중…",
-      "modelsUnavailable": "사용 가능한 모델을 불러오지 못했습니다. 모델 메뉴를 열어 다시 시도하세요.",
-      "modelUnavailable": "사용 불가",
-      "settingsApply": "Orb가 유휴 상태일 때 에이전트, 모델, 승인 변경은 새 대화를 시작합니다. 이전 대화는 해당 에이전트와 모델을 유지합니다.",
       "liveHoldsInput": "라이브 음성이 켜져 있습니다. 입력하려면 중지하세요.",
       "bot": {
         "greetingMorning": "좋은 아침입니다",
@@ -35124,7 +35371,12 @@
         "asks": "{{name}}의 질문",
         "otherBots": "다른 봇의 질문",
         "otherBotsHint": "다른 봇의 질문도 Orb 옆에 표시되고 배지에 포함됩니다.",
-        "replyTo": "Re: {{subject}}"
+        "replyTo": "Re: {{subject}}",
+        "briefQuestions_one": "질문 {{count}}개 대기 중",
+        "briefFinished_one": "자동화 {{count}}개가 밤사이 완료됨",
+        "choose": "Orb 봇",
+        "chooseFailed": "Orb 봇을 변경할 수 없습니다.",
+        "openPage": "봇 페이지 열기"
       },
       "motion": {
         "label": "Orb 움직임",
@@ -35195,7 +35447,89 @@
         "openAsTab": "탭으로 열기",
         "talkInTerminal": "이 워커와는 터미널에서 대화하세요.",
         "transcriptNote": "워커 대화 기록, 읽기 전용"
-      }
+      },
+      "memoryProposal": {
+        "added": "메모리에 추가됨 · 설정 › Orb › 메모리",
+        "declined": "기억하지 않겠습니다.",
+        "edit": "메모리 텍스트",
+        "editAction": "편집",
+        "hint": "메모리 제안",
+        "label": "메모리 제안",
+        "no": "아니요",
+        "openConversation": "대화 열기",
+        "remember": "기억하기",
+        "wants": "{{name}}이(가) 이것을 기억하고 싶어 합니다"
+      },
+      "quickInputNamed": "{{name}}에게 메시지",
+      "quickPlaceholderNamed": "{{name}}에게 묻기…",
+      "sleepNamed": "{{name}} 재우기",
+      "hideNamed": "{{name}} 숨기기",
+      "callBackNamed": "{{name}} 다시 부르기",
+      "talkNamed": "{{name}}에게 말하기",
+      "disabledNamed": "{{name}}에게 말하려면 에이전트 제어를 켜세요",
+      "asleepNamed": "{{name}}이(가) 잠들어 있습니다. 대화는 기록에 있습니다.",
+      "unmuteSpeaker": "Orb 음소거 해제",
+      "muteSpeaker": "Orb 음소거",
+      "showCaptions": "자막 표시",
+      "closeCaption": "닫기",
+      "requestTitle": "Orb가 기다리고 있습니다",
+      "answerLater": "나중에 답하기",
+      "miniWindow": "플로팅 창",
+      "pinToDock": "독 옆에 고정",
+      "unpinFromDock": "독에서 분리",
+      "openFullChat": "전체 채팅 열기",
+      "backToOrb": "Orb로 돌아가기",
+      "quickListening": "듣는 중… 놓으면 전송",
+      "quickStarting": "마이크 시작 중… 말하기 전에 기다리세요",
+      "quickNoSpeech": "음성이 들리지 않았습니다. 다시 시도하세요.",
+      "openChat": "채팅 열기",
+      "captionYou": "나",
+      "captionThinking": "생각 중…",
+      "captionRunning": "실행 중",
+      "captionNoReply": "답변이 돌아오지 않았습니다.",
+      "requestDescription": "내 답변은 이 Orb 대화로 돌아갑니다.",
+      "needsApproval": "승인 대기 중",
+      "taskFailed": "작업을 완료하지 못했습니다.",
+      "transcribing": "받아쓴 텍스트 준비 중…",
+      "operation": {
+        "working": "Orb가 여기서 작업 중입니다",
+        "takeControl": "제어권 가져오기",
+        "unverifiable": "제어를 확인하지 못했습니다. 다시 연결한 뒤 다시 시도하세요."
+      },
+      "attention": "에이전트가 업데이트를 보냈습니다",
+      "deliveryUnverifiable": "Orb가 최신 에이전트 상태를 가지고 있지 않을 수 있습니다",
+      "newConversationTitle": "새 대화",
+      "quota": {
+        "low": "{{provider}} {{percent}}%",
+        "limitUntil": "한도 · {{time}}",
+        "limit": "한도",
+        "show": "사용 한도 표시",
+        "thisComputer": "이 컴퓨터",
+        "agentsOne": "에이전트 1개가 이 계정을 사용 중",
+        "agentsMany": "에이전트 {{count}}개가 이 계정을 사용 중"
+      },
+      "notices": {
+        "approval": "승인 대기 중",
+        "question": "질문: {{question}}",
+        "questionOneOption": "질문: {{question}} · 옵션 1개",
+        "questionOptions": "질문: {{question}} · 옵션 {{count}}개",
+        "attention": "확인 필요",
+        "done": "완료됨",
+        "needsYouOne": "에이전트 1개가 확인을 기다립니다",
+        "needsYouMany": "에이전트 {{count}}개가 확인을 기다립니다",
+        "updateOne": "업데이트 1건",
+        "updateMany": "업데이트 {{count}}건",
+        "finishedOne": "완료 1건",
+        "finishedMany": "완료 {{count}}건",
+        "updates": "업데이트",
+        "finished": "완료됨",
+        "answer": "답하기",
+        "goToAgent": "에이전트로 이동"
+      },
+      "sleepFailed": "Orb를 재우지 못했습니다. 다시 시도하세요.",
+      "menuNamed": "{{name}} 메뉴",
+      "moreActions": "더 많은 작업",
+      "botCopy": "Orb은 내 봇 중 하나입니다. 이름, 모양, 성격, 메모리, 에이전트, 모델, 승인은 해당 봇 페이지에서 설정합니다."
     },
     "botBubble": {
       "access": "{{value0}}님이 {{value1}}에서 저와 대화하기를 요청합니다.",
@@ -35236,7 +35570,8 @@
       "newAgent": "여기에 새 에이전트",
       "open": "프로젝트 열기",
       "sleepIdle": "유휴 에이전트 절전",
-      "sleepSkipped_other": "에이전트 {{count}}개를 절전할 수 없습니다"
+      "sleepSkipped_other": "에이전트 {{count}}개를 절전할 수 없습니다",
+      "sleepSkipped_one": "에이전트 {{count}}개를 재우지 못했습니다"
     },
     "rowMenu": {
       "canvas": "캔버스에 추가",
@@ -35257,7 +35592,103 @@
       "idle": "유휴",
       "label": "상태로 필터",
       "sleep": "절전 중",
-      "work": "작업 중"
+      "work": "작업 중",
+      "failed": "실패"
+    },
+    "hostFilter": {
+      "title": "호스트",
+      "any": "모든 호스트"
+    },
+    "sleep": {
+      "waking": "깨우는 중…",
+      "pending": "재우는 중…",
+      "unverifiable": "호스트를 사용할 수 없음",
+      "wake": "깨우기",
+      "action": "재우기",
+      "wakeFailed": "이 창을 깨우지 못했습니다. 다시 시도하세요.",
+      "failed": "이 창을 재우지 못했습니다. 다시 시도하세요.",
+      "agentTitle": "이 에이전트를 재울까요?",
+      "terminalTitle": "이 터미널을 일시 중지할까요?",
+      "agentDetail": "세션이 저장되고 에이전트가 중지됩니다. 여기서 깨우면 저장된 세션을 재개합니다. 진행 중인 작업은 중단됩니다.",
+      "terminalDetail": "프로세스가 일시 중지되어 CPU를 사용하지 않습니다. 메모리는 계속 할당된 상태입니다. 이 터미널을 깨우면 같은 프로세스를 계속합니다.",
+      "group": "잠자는 중",
+      "verifyDetail": "이 창의 상태를 확인하려면 실행 호스트에 다시 연결하세요.",
+      "transitionDetail": "실행 호스트가 변경을 확인하기를 기다리는 중…",
+      "savedDetail": "에이전트 세션이 저장되었습니다. 여기서 깨우면 재개합니다.",
+      "pausedDetail": "프로세스가 일시 중지되었습니다. CPU 사용이 멈췄으며 메모리는 유지됩니다.",
+      "empty": "잠자는 터미널이 없습니다",
+      "askingQuestion": "이 에이전트는 내 답변을 기다리고 있습니다. 질문은 유지되며 깨어나면 답변이 전달됩니다.",
+      "askingPermission": "이 에이전트는 권한을 기다리고 있습니다. 깨우면 다시 요청합니다."
+    },
+    "slept": {
+      "needsPermission": "권한 필요",
+      "permissionHint": "잠든 상태입니다. 깨우면 다시 요청하며, 권한 프롬프트가 여기에 표시됩니다.",
+      "questionHint": "잠든 상태입니다. 깨어나면 답변이 메시지로 전달됩니다.",
+      "wakeAndRetry": "깨우고 다시 시도",
+      "wakeAndAnswer": "깨우고 답하기…",
+      "waking": "에이전트를 깨우는 중…",
+      "waitingReady": "준비될 때까지 기다리는 중…",
+      "sent": "전송됨",
+      "deliverFailed": "아직 전달하지 못했습니다.",
+      "sendAgain": "다시 보내기"
+    },
+    "list": {
+      "back": "목록",
+      "calmBody": "질문하는 에이전트가 여기에 표시됩니다.",
+      "calmTitle": "확인할 항목 없음",
+      "classicLayout": "클래식 레이아웃",
+      "clearFilters": "필터 지우기",
+      "close": "닫기",
+      "goToTerminal": "터미널로 이동",
+      "goToWorktree": "워크트리로 이동",
+      "lastUpdate": "마지막 업데이트",
+      "mirror": "미러",
+      "more": "더 보기",
+      "nobodyNeedsYou": "확인할 항목 없음",
+      "noMatch": "“{{query}}”와 일치하는 항목 없음",
+      "open": "열기",
+      "openChat": "채팅 열기",
+      "pickRow": "행을 선택하세요",
+      "request": "요청",
+      "reset": "초기화",
+      "results_one": "결과 {{count}}개",
+      "results_other": "결과 {{count}}개",
+      "searchLabel": "에이전트 검색",
+      "searchPlaceholder": "에이전트, 프로젝트, #번호 검색",
+      "section": {
+        "ask": "확인 필요",
+        "sleep": "잠자는 중",
+        "wait": "대기 중",
+        "work": "작업 중"
+      },
+      "shell": "셸",
+      "showMore_one": "{{count}}개 더 보기",
+      "showMore_other": "{{count}}개 더 보기",
+      "showShells": "셸 터미널 표시",
+      "sleepingNote": "잠든 상태입니다. 깨우면 멈춘 곳에서 이어집니다.",
+      "stateAsk": "확인 필요",
+      "stateSleep": "잠자는 중",
+      "stateUnread": "완료 · 읽지 않음",
+      "stateWork": "작업 중",
+      "view": "보기",
+      "worker": "워커",
+      "workers_one": "워커 {{count}}",
+      "workers_other": "워커 {{count}}",
+      "computer": {
+        "all": "모든 컴퓨터"
+      },
+      "computerLabel": "컴퓨터",
+      "show": {
+        "agents": "에이전트",
+        "all": "전체",
+        "bots": "봇"
+      },
+      "showLabel": "표시",
+      "showMore": "{{count}}개 더 보기",
+      "workers": "워커 {{count}}"
+    },
+    "older": {
+      "group": "이전"
     }
   }
 }
