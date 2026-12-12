@@ -61,3 +61,18 @@ export function createClaudeUiHostSetter(
   const setUiHost = (query as unknown as ClaudeQueryUiHostSetter).setUiHost
   return typeof setUiHost === 'function' ? (host) => setUiHost.call(query, host) : undefined
 }
+
+export type ClaudeUiControls = {
+  uiRequest: ReturnType<typeof createClaudeUiRequest>
+  setUiHost: ReturnType<typeof createClaudeUiHostSetter>
+}
+
+export function createClaudeUiControls(
+  query: ClaudeControlQuery,
+  runControl: RunControl
+): ClaudeUiControls {
+  return {
+    uiRequest: createClaudeUiRequest(query, runControl),
+    setUiHost: createClaudeUiHostSetter(query)
+  }
+}

@@ -8,12 +8,8 @@ import {
   providerDiagnostic,
   withProviderDiagnostic
 } from '../../../shared/agent-session/failures/agent-session-failure'
-import {
-  createClaudeUiHostSetter,
-  createClaudeUiRequest,
-  type ClaudeUiHost
-} from './claude-agent-sdk-ui-request'
-
+import { createClaudeUiControls, type ClaudeUiControls } from './claude-agent-sdk-ui-request'
+import * as appControls from './claude-agent-sdk-mcp-app-controls'
 import { ClaudeControlRequestError } from './claude-agent-sdk-control-error'
 export { ClaudeControlRequestError } from './claude-agent-sdk-control-error'
 
@@ -137,7 +133,7 @@ export type ClaudeMcpAuthentication = {
   callbackExpected?: boolean
 }
 
-export type ClaudeMcpControls = {
+export type ClaudeMcpControls = appControls.ClaudeMcpAppControls & {
   status: () => Promise<McpServerStatus[]>
   /** Waits for the server to connect. */
   reconnect: (name: string) => Promise<void>
@@ -192,6 +188,7 @@ type RunControl = <T>(
 
 function createClaudeMcpControls(run: RunControl): ClaudeMcpControls {
   return {
+    ...appControls.createClaudeMcpAppControls(run, missingClaudeControl),
     status: () => run('mcp_status', (query) => query.mcpServerStatus(), 15_000),
     reconnect: (name) => run('mcp_reconnect', (query) => query.reconnectMcpServer(name), 30_000),
     toggle: (name, enabled) =>
@@ -246,10 +243,9 @@ export type ClaudeControlSurface = {
   getContextUsage: (options?: ClaudeControlOptions) => Promise<unknown>
   /** Names `sessionId` as the user's rename; refused once the CLI has moved to another session. */
   renameSession: (title: string, sessionId: string, options?: ClaudeControlOptions) => Promise<void>
-  /** One internal mod-UI control request (`ui_attach`, `ui_render`, `ui_press`) answering the reply's payload; rejects when this SDK has no raw request. */
-  uiRequest?: (body: Record<string, unknown>, options?: ClaudeControlOptions) => Promise<unknown>
-  /** Registers the handler for engine-initiated mod-UI requests (`ui_prompt_fill`); absent when this SDK has none. */
-  setUiHost?: (host: ClaudeUiHost) => void
+  /** Mod-UI control requests (`ui_attach`, `ui_render`, `ui_press`) and the handler for engine-initiated ones (`ui_prompt_fill`); absent when this SDK has none. */
+  uiRequest?: ClaudeUiControls['uiRequest']
+  setUiHost?: ClaudeUiControls['setUiHost']
   /** The `/mcp` panel's requests; test connections leave it out. */
   mcp?: ClaudeMcpControls
   /** Stops or restarts the CLI generating prompt suggestions; a new process starts unpaused. */
@@ -339,8 +335,7 @@ export function createClaudeControlSurface(query: ClaudeControlQuery): ClaudeCon
         },
         options?.timeoutMs
       ).then(() => {}),
-    uiRequest: createClaudeUiRequest(query, runClaudeControl),
-    setUiHost: createClaudeUiHostSetter(query),
+    ...createClaudeUiControls(query, runClaudeControl),
     getSettings: (options) =>
       run(
         'get_settings',

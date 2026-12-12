@@ -1,3 +1,4 @@
+import { withCurrentRequestsRetention } from '../../requests/agent-session-current-requests'
 import { mergeItems, hostClockField } from '../structured-agent-session-history-state'
 import { mergeSubmissions, ownItemCount } from '../structured-agent-session-item-retention'
 import { agentSessionHasOlderTranscript } from '../../conversation-context/agent-session-context-clear'
@@ -22,7 +23,7 @@ export function foldOlderStructuredAgentSessionPage(
     return state
   }
   const items = mergeItems(state.items, action.page.items, action.page.removedItemIds)
-  return {
+  return withCurrentRequestsRetention({
     ...state,
     items,
     retainedOwnItemLimit: Math.max(state.retainedOwnItemLimit, ownItemCount(items)),
@@ -31,5 +32,5 @@ export function foldOlderStructuredAgentSessionPage(
     submissions: mergeSubmissions(state.submissions, action.page.submissions, items),
     hasOlder: agentSessionHasOlderTranscript(items, action.page.hasOlder),
     ...hostClockField(action.page.hostNow, receivedAt, state.hostClock)
-  }
+  })
 }
