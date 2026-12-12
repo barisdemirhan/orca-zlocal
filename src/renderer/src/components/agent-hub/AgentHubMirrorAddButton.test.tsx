@@ -65,7 +65,9 @@ vi.mock('@/store', async () => {
       activeTabId: 'typing-tab',
       activeTabType: 'file',
       settings: { defaultTuiAgent: 'codex', disabledTuiAgents: ['grok'] },
-      keybindings: {}
+      keybindings: {},
+      readLocalAgentInventory: () => ({ state: 'idle' }),
+      readLocalAgentInventoryRefusal: () => null
     }))
   }
 })
