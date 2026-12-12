@@ -24,6 +24,7 @@ import { BOT_FIRST_RUN_RULES, botSessionAgent } from './bot-preamble'
 import { botOwnSkillFolders, linkBotOwnSkills } from './bot-own-skills'
 import { botSessionInstructions } from './bot-session-instructions'
 import { createBotSessionMentions } from './bot-session-mentions'
+import { withProjectSessionMentions } from '../native-chat/agent-session-wire/project-session-mentions'
 import type { BotController } from './bot-controller'
 import type { BotWorkRecord } from './bot-work-record'
 import {
@@ -199,11 +200,8 @@ export function botStructuredSessionWiring(deps: {
     )
     return { linked, ids, disabled }
   }
-  const mentions = createBotSessionMentions({
-    botById,
-    botChats: deps.botChats,
-    pairedBotRosters: deps.pairedBotRosters,
-    clientName: deps.clientName
+  const mentions = withProjectSessionMentions(createBotSessionMentions({ ...deps, botById }), {
+    store: deps.store
   })
   return {
     resolveSessionInstructions: async (record, launchDirectory, linkedSkills, eachStart) => {
