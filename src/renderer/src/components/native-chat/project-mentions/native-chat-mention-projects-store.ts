@@ -10,6 +10,10 @@ import { isFolderRepo } from '../../../../../shared/repository/repo-kind'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import { parseWorkspaceKey } from '../../../../../shared/workspace/identity/workspace-scope'
 import { splitWorktreeId } from '../../../../../shared/worktree/id'
+import {
+  selectFolderWorkspaces,
+  selectWorktreesByRepo
+} from '@/store/workspaces/catalog/workspace-record-fields'
 import type { MentionProject, MentionWorkspace } from './project-mention-list'
 
 type Catalog = Pick<
@@ -30,7 +34,7 @@ function projectIdsOf(catalog: Catalog, repoId: string): Set<string> {
 function workspacesOf(catalog: Catalog, repo: Repo): MentionWorkspace[] {
   const folder = isFolderRepo(repo)
   const projectIds = projectIdsOf(catalog, repo.id)
-  const worktrees = (catalog.worktreesByRepo[repo.id] ?? [])
+  const worktrees = (selectWorktreesByRepo(catalog)[repo.id] ?? [])
     // A folder project's root entry is the project itself.
     .filter((worktree) => !worktree.isArchived && !(folder && worktree.path === repo.path))
     .map((worktree) => ({
@@ -39,7 +43,7 @@ function workspacesOf(catalog: Catalog, repo: Repo): MentionWorkspace[] {
       branch: worktree.branch.replace(/^refs\/heads\//, '') || null,
       usedAt: worktree.lastActivityAt
     }))
-  const folders = catalog.folderWorkspaces
+  const folders = selectFolderWorkspaces(catalog)
     .filter(
       (workspace) =>
         !workspace.isArchived && workspace.projectId && projectIds.has(workspace.projectId)
@@ -80,7 +84,7 @@ export function chatRepoId(catalog: Catalog, workspaceKey: string | null): strin
   }
   const scope = parseWorkspaceKey(workspaceKey)
   if (scope?.type === 'folder') {
-    const projectId = catalog.folderWorkspaces.find(
+    const projectId = selectFolderWorkspaces(catalog).find(
       (workspace) => workspace.id === scope.folderWorkspaceId
     )?.projectId
     return projectId
@@ -90,21 +94,22 @@ export function chatRepoId(catalog: Catalog, workspaceKey: string | null): strin
   return splitWorktreeId(scope?.worktreeId ?? workspaceKey)?.repoId ?? null
 }
 
-const NONE = { projects: [] as readonly MentionProject[], chatRepoId: null as string | null }
+type MentionProjects = { projects: readonly MentionProject[]; chatRepoId: string | null }
+const NONE: MentionProjects = { projects: [], chatRepoId: null }
 const NO_NAMES: readonly string[] = []
 
 export function useNativeChatMentionProjects(
   active: boolean,
   chat: { terminalTabId: string; structuredWorktreeId: string | undefined }
-): typeof NONE {
+): MentionProjects {
   const { terminalTabId, structuredWorktreeId } = chat
   const slice = useAppStore(
     useShallow((state) =>
       active
         ? {
             repos: state.repos,
-            worktreesByRepo: state.worktreesByRepo,
-            folderWorkspaces: state.folderWorkspaces,
+            worktreesByRepo: selectWorktreesByRepo(state),
+            folderWorkspaces: selectFolderWorkspaces(state),
             projectHostSetups: state.projectHostSetups,
             workspaceKey:
               structuredWorktreeId ?? chatWorkspaceByTabId(state.tabsByWorktree, terminalTabId)

@@ -156,6 +156,7 @@ export const NativeChatMentionMenu = memo(function NativeChatMentionMenu({
       )
       const label = t('components.native-chat.composer.workspaces', 'Workspaces')
       return (
+        // oxlint-disable-next-line react-doctor/no-array-index-as-key -- a recent project can also be listed under Projects, so its value repeats.
         <div key={`${index}:${path}`} className="relative">
           <PickerOptionButton
             id={`${listboxId}-option-${index}`}

@@ -93,7 +93,7 @@ export function NativeChatProjectMentionRow({
           </span>
         ) : null}
         {!recent && project.repoId === view.chatRepoId ? (
-          <Badge variant="outline" className="shrink-0 text-2xs font-normal text-muted-foreground">
+          <Badge variant="compactMuted">
             {t('components.native-chat.composer.thisChat', 'this chat')}
           </Badge>
         ) : null}

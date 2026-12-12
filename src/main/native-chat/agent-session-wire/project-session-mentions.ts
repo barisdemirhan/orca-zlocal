@@ -171,7 +171,7 @@ export function createProjectSessionMentions(deps: {
     const store = deps.store()
     const sessionHost = sessionHostOf(sessionId) ?? LOCAL_EXECUTION_HOST_ID
     const targets = await Promise.all(
-      mentions.slice(0, MAX_PROJECT_MENTION_LINES).map((mention) => {
+      mentions.slice(0, MAX_PROJECT_MENTION_LINES).map(async (mention) => {
         if (mention.kind === 'project') {
           return projectTarget(store, mention.repoId, sessionHost)
         }
