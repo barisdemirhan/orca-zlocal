@@ -70,6 +70,8 @@ it('publishes a mid-chat commands_changed skill straight into the slash menu pic
     childWork: { observe: () => {} },
     backgroundTasks: { observe: () => {} },
     commands: catalog,
+    pluginSurfaces: { observe: () => null },
+    pluginUi: { observe: () => {} },
     events: { publish }
   } as unknown as ClaudeSession
 
