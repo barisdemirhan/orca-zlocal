@@ -47,8 +47,7 @@ export function AgentHubMirrorNewBotChat({
   const menu = useNewTabAgentMenuRows(
     workspaceId,
     open,
-    useAgentDetectionTargetForWorktree(workspaceId),
-    { wakeOnOpen: true }
+    useAgentDetectionTargetForWorktree(workspaceId)
   )
   const offers = botHomeOffers(bot, menu, shared ? { ownerAgents } : null)
   const newHomeChat = async (): Promise<void> => {

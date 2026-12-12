@@ -43,5 +43,8 @@ export const Resolution = z.object({
       z.object({ kind: z.literal('named'), name: z.string() })
     ])
     .optional(),
-  resolvedAt: z.number().nullable()
+  resolvedAt: z.number().nullable(),
+  // Open like `state`: a cause a newer host writes must not turn the row malformed.
+  cancelCause: z.string().min(1).optional(),
+  delivered: z.boolean().optional()
 })

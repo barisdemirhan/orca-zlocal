@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
-import type { Terminal } from '@xterm/xterm'
+import type { ITheme, Terminal } from '@xterm/xterm'
 import type { DashboardCardTerminalInput } from '../../../../../shared/agent-status/presentation/dashboard-snapshot'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
-import { buildPreviewAppearanceOptions } from '../../standalone-terminal/rendering/preview-terminal-options'
+import { buildPreviewLiveAppearanceOptions } from '../../standalone-terminal/rendering/preview-terminal-options'
 import { syncPreviewTerminalLigatures } from '../../standalone-terminal/rendering/preview-terminal-ligatures'
 
 type PreviewPresentation = { visible: boolean; focusOnActivate: boolean | undefined }
@@ -80,9 +80,10 @@ export function usePreviewAppearance(
   terminalRef: React.RefObject<Terminal | null>,
   settings: GlobalSettings | null,
   macOptionIsMeta: boolean,
-  fontLoadKey?: string,
-  forcedColors = false
+  fontLoadKey: string | undefined,
+  appearance: { theme: ITheme | null; mode: 'light' | 'dark'; forcedColors: boolean }
 ): void {
+  const { theme, mode, forcedColors } = appearance
   useEffect(() => {
     const terminal = terminalRef.current
     if (!terminal) {
@@ -90,8 +91,8 @@ export function usePreviewAppearance(
     }
     Object.assign(
       terminal.options,
-      buildPreviewAppearanceOptions(settings, macOptionIsMeta, forcedColors)
+      buildPreviewLiveAppearanceOptions(settings, macOptionIsMeta, theme, { mode, forcedColors })
     )
     syncPreviewTerminalLigatures(terminal, settings)
-  }, [terminalRef, settings, macOptionIsMeta, fontLoadKey, forcedColors])
+  }, [terminalRef, settings, macOptionIsMeta, fontLoadKey, theme, mode, forcedColors])
 }

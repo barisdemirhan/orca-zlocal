@@ -232,6 +232,21 @@ export const DEFAULT_LAZY_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] = [
     { exactNames: ['agentSession.readVisual', 'agentSession.readVisualImage'] }
   ),
   group(
+    [],
+    async () =>
+      (await import('./structured-agent-session-voice')).STRUCTURED_AGENT_SESSION_VOICE_METHODS,
+    {
+      exactNames: [
+        'agentSession.appendVoiceText',
+        'agentSession.voiceCapability',
+        'agentSession.startVoice',
+        'agentSession.stopVoice',
+        'agentSession.subscribeVoice'
+      ],
+      streamingNames: ['agentSession.subscribeVoice']
+    }
+  ),
+  group(
     ['agentSession.'],
     async () =>
       (await import('./structured-sessions/structured-agent-session'))
@@ -240,8 +255,7 @@ export const DEFAULT_LAZY_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] = [
       streamingNames: [
         'agentSession.subscribe',
         'agentSession.subscribeStatus',
-        'agentSession.subscribeTurnCompletions',
-        'agentSession.subscribeVoice'
+        'agentSession.subscribeTurnCompletions'
       ]
     }
   ),

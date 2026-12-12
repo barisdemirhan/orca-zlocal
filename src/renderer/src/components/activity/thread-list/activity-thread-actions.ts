@@ -1,6 +1,9 @@
 import { activateTabAndFocusPane } from '@/lib/workspace/tabs/activate-tab-and-focus-pane'
 import { revealFloatingWorkspacePanel } from '@/components/floating-terminal/workspace/floating-workspace-panel-reveal'
 import { activateStructuredAgentSessionTab } from '@/lib/agent-session/structured-agent-session-tab-activation'
+import { activateAiVaultStructuredSession } from '@/lib/agent-session/open/activate-ai-vault-structured-session'
+import { cancelPendingChatOpen } from '@/lib/agent-session/open/chat-open-intent'
+import { cancelPendingBotThreadOpen } from '@/lib/agent-session/open/bot-thread-open-lifecycle'
 import { activateAndRevealWorkspace } from '@/lib/workspace/activation/worktree-activation'
 import { jumpToWorktreeFromSidebar } from '@/lib/workspace/activation/worktree-jump-navigation'
 import { useAppStore } from '@/store/index'
@@ -11,6 +14,7 @@ import {
   type ExecutionHostId
 } from '../../../../../shared/execution-host/execution-host'
 import { parsePaneKey } from '../../../../../shared/workspace-layout/stable-pane-id'
+import { chatPaneKeySessionId } from '../../../../../shared/agent-session/view/chat-pane-address'
 import { findKnownWorktreeById } from '@/store/slices/worktrees/listing/detected-worktree-meta'
 import type { AppState } from '@/store/types'
 import type { AgentPaneThread } from '../threads/activity-thread-types'
@@ -63,6 +67,7 @@ export function activateWorkspacePaneTarget(
     target,
     getSettingsFocusedExecutionHostId(useAppStore.getState().settings)
   )
+  const chatSessionId = target.paneKey ? chatPaneKeySessionId(target.paneKey) : null
   // Why the full sequence (not bare setActiveWorktree): a cold-parked thread — the normal
   // state of an SSH session that was never revived — has no resident tab until
   // resumeSleepingAgentSessionsForWorktree/ensureWorktreeHasInitialTerminal run inside here.
@@ -72,7 +77,9 @@ export function activateWorkspacePaneTarget(
     activateAndRevealWorkspace(target.worktree.id, {
       executionHostId,
       revealInSidebar: options.revealInSidebar ?? false,
-      clearSidebarFilters: false
+      clearSidebarFilters: false,
+      // A chat row's surface is its chat: a terminal seeded into an empty workspace would supersede its open.
+      ...(chatSessionId ? { providesInitialSurface: true } : {})
     }) === false
   ) {
     return
@@ -93,6 +100,13 @@ export function activateWorkspacePaneTarget(
   const activated = useAppStore.getState()
   const liveTabs = activated.tabsByWorktree[target.worktree.id] ?? []
   if (!liveTabs.some((tab) => tab.id === target.tabId)) {
+    // A chat with no tab here (a bot's background run, a closed chat) opens as its history row does.
+    if (chatSessionId && !isFloatingTerminal) {
+      void activateAiVaultStructuredSession({
+        structuredSession: { workspaceId: target.worktree.id, sessionId: chatSessionId },
+        executionHostId
+      })
+    }
     // Retained threads outlive their tab; the workspace is still activated, but there is
     // no pane to focus and focusing a sibling would be worse than focusing nothing.
     return
@@ -150,6 +164,9 @@ export function createActivityThreadActions({
   const markThreadUnread = (thread: AgentPaneThread): void => markThreadsUnread([thread])
 
   const selectThread = (thread: AgentPaneThread): void => {
+    // A chat still opening from an earlier row must not take focus from this one, even one already shown.
+    cancelPendingChatOpen()
+    cancelPendingBotThreadOpen()
     setSelectedPaneKey?.(thread.paneKey)
     activateWorkspacePaneTarget({
       worktree: thread.worktree,

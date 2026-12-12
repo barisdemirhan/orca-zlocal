@@ -1,4 +1,6 @@
+import { toast } from 'sonner'
 import { useAppStore } from '@/store'
+import { translate } from '@/i18n/i18n'
 import { getAgentLabel } from '@/lib/agent-catalog/agent-catalog'
 import type { TuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent'
 import { agentHubMirrorWindows, shownAgentHubMirrorTarget } from './agent-hub-mirror-membership'
@@ -36,4 +38,18 @@ export function addLaunchedSessionToAgentHubMirror(args: {
     title: getAgentLabel(args.agent),
     agentType: args.agent
   })
+}
+
+/** Joins a continued session to its source's mirror window, or says it stayed in the workspace. */
+export function joinLaunchedSessionToAgentHubMirror(
+  args: Parameters<typeof addLaunchedSessionToAgentHubMirror>[0]
+): void {
+  if (addLaunchedSessionToAgentHubMirror(args).status !== 'changed') {
+    toast.info(
+      translate(
+        'components.agentSessionContinuation.mirrorNotAdded',
+        'The new session opened in the workspace; the mirror could not add it as a tab.'
+      )
+    )
+  }
 }

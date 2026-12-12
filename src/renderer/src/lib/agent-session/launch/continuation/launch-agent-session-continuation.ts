@@ -11,7 +11,7 @@ import {
 } from '../inventory/host-chat-program-acquisition'
 import { agentChoicePending } from '../inventory/host-chat-program'
 import { worktreeLaunchWorkspace } from '../routing/agent-launch-route-input'
-import { addLaunchedSessionToAgentHubMirror } from '@/components/agent-hub/agent-hub-mirror-continuation'
+import { joinLaunchedSessionToAgentHubMirror } from '@/components/agent-hub/agent-hub-mirror-continuation'
 import type { AgentSessionContinuationPlacement } from '@/lib/agent-session-continuation-placement'
 import type { AgentSessionContinuationMirrorSource } from '../../../../../../shared/agent-session/conversation-context/agent-session-continuation'
 import { isTuiAgentEnabled } from '../../../../../../shared/agent-launch/catalog/tui-agent-selection'
@@ -23,10 +23,15 @@ import {
 } from '@/lib/agent-session/launch/routing/agent-session-launch-plan'
 import type { AgentLaunchChoice } from '@/lib/agent-session/launch/routing/agent-menu-selection'
 import type { AgentLaunchRoute } from '@/lib/agent-session/launch/routing/agent-launch-routing'
+import type { NativeChatLaunchPromptDelivery } from '@/lib/agent-session/launch/prompt/native-chat-launch-prompt-delivery'
 import { translate } from '@/i18n/i18n'
 import { resolveWorktreeDisplayName } from '@/lib/workspace/display/worktree-default-display-name'
 import { getResolvedExecutionHostIdForWorktree } from '@/lib/workspace/ownership/resolved-worktree-execution-host'
 import { workspaceNavigationToastAction } from '@/lib/workspace/activation/workspace-navigation-toast-action'
+import { LOCAL_EXECUTION_HOST_ID } from '../../../../../../shared/execution-host/execution-host'
+import { botOfHomeWorkspace } from '../../../../../../shared/bots/bot-homes'
+import { readHostBots } from '@/lib/bot-catalog-snapshot'
+import { callBotRpc } from '@/lib/bot-hosts'
 
 type LaunchAgentSessionContinuationArgs = {
   agent: TuiAgent
@@ -42,6 +47,7 @@ type LaunchAgentSessionContinuationArgs = {
   sessionOptions?: Readonly<Record<string, string>>
   chatSessionOptions?: Readonly<Record<string, string>>
   agentArgs?: string | null
+  replacedSessionId?: string
 }
 
 /** Detected agents, then those that open as a chat on the workspace's host without their CLI. */
@@ -102,6 +108,14 @@ async function ensureAgentAvailable(
   return false
 }
 
+function resolveContinuationPromptDelivery(
+  agent: TuiAgent,
+  route: AgentLaunchRoute
+): NativeChatLaunchPromptDelivery {
+  // An automatic Enter can accept Claude's TUI startup warning and exit it (#21912); native chat has no such screen.
+  return agent === 'claude' && route === 'terminal-tui' ? 'draft' : 'submit-after-ready'
+}
+
 export async function launchAgentSessionContinuation({
   agent,
   prompt,
@@ -114,15 +128,14 @@ export async function launchAgentSessionContinuation({
   mirror,
   sessionOptions,
   chatSessionOptions,
-  agentArgs
+  agentArgs,
+  replacedSessionId
 }: LaunchAgentSessionContinuationArgs): Promise<boolean> {
   const label = getAgentLabel(agent)
   // Why: a mirror shows one pane, so the new session joins it as a mirror tab and the user stays
   // put; "jump" leaves the mirror for the workspace as before.
   const mirrorWindowId = mirror && mirror.placement !== 'jump' ? mirror.windowId : null
-  // Why: the paste helper writes blind when the agent's composer was never observed, so a
-  // written prompt is not a delivered one. Claiming success there is how the whole handoff
-  // could vanish silently (#22479).
+  // Blind PTY writes do not prove prompt delivery; claiming success can hide a lost handoff (#22479).
   let deliveryUnconfirmed = false
   const delivery = {
     agent,
@@ -133,7 +146,8 @@ export async function launchAgentSessionContinuation({
     ...(groupId ? { groupId } : {}),
     ...(mirrorWindowId ? { activate: false, keepTabType: true } : {}),
     prompt,
-    promptDelivery: agent === 'claude' ? ('draft' as const) : ('submit-after-ready' as const),
+    // A chat the host declines reopens as a terminal with these arguments, so they keep its delivery.
+    promptDelivery: resolveContinuationPromptDelivery(agent, 'terminal-tui'),
     launchSource,
     ...(initialCwd ? { initialCwd } : {}),
     onPromptDeliveryUnconfirmed: () => {
@@ -173,9 +187,13 @@ export async function launchAgentSessionContinuation({
     tuiCustomization: { cwd: initialCwd }
   }
   // Capture preference routes before detection awaits; only deliberate picks demand a surface.
-  const plan = launchChoice
+  const planned = launchChoice
     ? adoptAgentSessionLaunchVerdict({ ...request, ...launchChoice, worktreeId })
     : planAgentSessionLaunch(useAppStore.getState(), request)
+  const plan = adoptAgentSessionLaunchVerdict({
+    ...planned,
+    promptDelivery: resolveContinuationPromptDelivery(agent, planned.route)
+  })
   // A dialog closed while detection ran must not start the session the user just left.
   if (!(await ensureAgentAvailable(agent, worktreeId, plan.route, signal)) || signal?.aborted) {
     return false
@@ -204,6 +222,22 @@ export async function launchAgentSessionContinuation({
     }
     return false
   }
+  const adoptContinuedHome = (nextSessionId: string): void => {
+    if (!replacedSessionId) {
+      return
+    }
+    const hostId = executionHostId ?? LOCAL_EXECUTION_HOST_ID
+    const bot = botOfHomeWorkspace(readHostBots(hostId), worktreeId)
+    if (bot) {
+      void callBotRpc({ hostId }, 'bots.chats.adoptContinuedHome', {
+        botId: bot.id,
+        replacedSessionId,
+        nextSessionId
+      }).catch((error) => {
+        console.warn('[bots] Failed to adopt continued Home Chat:', error)
+      })
+    }
+  }
   // A launch still waiting on its host has opened nothing yet: the handoff counts once a chat or
   // terminal exists, so a declined or cancelled one leaves the dialog open to retry.
   if (result.surface.kind === 'host-published' && result.structuredSettlement) {
@@ -214,23 +248,29 @@ export async function launchAgentSessionContinuation({
       }
       return false
     }
+    if (settled.kind === 'structured') {
+      adoptContinuedHome(settled.sessionId)
+    }
+  } else if (replacedSessionId && result.structuredSettlement) {
+    // Local chat tabs open synchronously; adopt the bot's Home Chat once the session id settles.
+    void result.structuredSettlement
+      .then((settled) => {
+        if (settled.kind === 'structured') {
+          adoptContinuedHome(settled.sessionId)
+        }
+      })
+      .catch((error) => {
+        console.warn('[bots] Failed to settle continued Home Chat:', error)
+      })
   }
   if (mirror && mirrorWindowId && result.surface.kind === 'local-terminal') {
-    const mirrored = addLaunchedSessionToAgentHubMirror({
+    joinLaunchedSessionToAgentHubMirror({
       windowId: mirrorWindowId,
       worktreeId,
       sourceTabId: mirror.tabId,
       newTabId: result.surface.tabId,
       agent
     })
-    if (mirrored.status !== 'changed') {
-      toast.info(
-        translate(
-          'components.agentSessionContinuation.mirrorNotAdded',
-          'The new session opened in the workspace; the mirror could not add it as a tab.'
-        )
-      )
-    }
   }
 
   if (result.promptDeliveryResult) {
