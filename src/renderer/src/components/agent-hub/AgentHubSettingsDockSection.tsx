@@ -1,4 +1,12 @@
 import { translate } from '@/i18n/i18n'
+import { Button } from '@/components/ui/button'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
+} from '@/components/ui/select'
 import {
   SettingsRow,
   SettingsSegmentedControl,
@@ -6,10 +14,20 @@ import {
   SettingsSwitchRow
 } from '../settings/form-controls/SettingsFormControls'
 import type { AgentHubSettingsSectionProps } from './agent-hub-settings-section-props'
-import type { AgentHubDockSize, AgentHubPlacement } from '../../../../shared/agent-hub-settings'
+import type {
+  AgentHubDockEdge,
+  AgentHubDockSize,
+  AgentHubPlacement
+} from '../../../../shared/agent-hub-settings'
 import { SurfaceChoiceRow } from './AgentHubSettingsSurfaceRows'
 import { useBotsEnabled } from '@/lib/bot-catalog'
-import { AGENT_HUB_DOCK_SIZES, agentHubDockSizeLabel } from './AgentHubDockMenu'
+import {
+  AGENT_HUB_DOCK_EDGES,
+  AGENT_HUB_DOCK_SIZES,
+  agentHubDockEdgeLabel,
+  agentHubDockSizeLabel
+} from './AgentHubDockMenu'
+import { isAgentHubDockOffCenter } from './agent-hub-dock-geometry'
 
 export function AgentHubSettingsDockSection({
   preferences,
@@ -52,6 +70,52 @@ export function AgentHubSettingsDockSection({
           />
         }
       />
+      {preferences.placement === 'dock' ? (
+        <SettingsRow
+          label={translate('agentHub.dock.position', 'Position')}
+          control={
+            <div className="flex items-center gap-2">
+              {isAgentHubDockOffCenter(preferences.dockPosition) ? (
+                <Button
+                  variant="outline"
+                  size="xs"
+                  onClick={() =>
+                    updateSettings({
+                      agentHubDockPosition: { edge: preferences.dockPosition.edge, offset: 0.5 }
+                    })
+                  }
+                >
+                  {translate('agentHub.dock.center', 'Center')}
+                </Button>
+              ) : null}
+              <Select
+                value={preferences.dockPosition.edge}
+                onValueChange={(value) => {
+                  const edge = AGENT_HUB_DOCK_EDGES.find((candidate) => candidate === value)
+                  if (edge) {
+                    updateSettings({ agentHubDockPosition: { edge, offset: 0.5 } })
+                  }
+                }}
+              >
+                <SelectTrigger
+                  size="sm"
+                  className="w-48 max-w-full"
+                  aria-label={translate('agentHub.dock.position', 'Position')}
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {AGENT_HUB_DOCK_EDGES.map((edge: AgentHubDockEdge) => (
+                    <SelectItem key={edge} value={edge}>
+                      {agentHubDockEdgeLabel(edge)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          }
+        />
+      ) : null}
       {preferences.placement === 'dock' ? (
         <SettingsRow
           label={translate(

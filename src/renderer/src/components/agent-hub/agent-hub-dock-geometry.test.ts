@@ -4,7 +4,8 @@ import {
   agentHubDockDropPosition,
   agentHubDockPlacement,
   agentHubDockPopoverSide,
-  agentHubDockMeasuredExtent
+  agentHubDockMeasuredExtent,
+  agentHubDockSlideOffset
 } from './agent-hub-dock-geometry'
 
 const viewport = { width: 1600, height: 1000 }
@@ -110,5 +111,11 @@ describe('agent hub dock geometry', () => {
     const right = agentHubNotchShape('right', { width: 26, height: 100 })
     expect(right).toMatchObject({ width: 26, height: 120, left: 0, top: -10 })
     expect(right.stroke.startsWith('M 26 0 A 10 10 0 0 1 16 10')).toBe(true)
+  })
+
+  it('slides by the grab delta and stays inside the edge range', () => {
+    expect(agentHubDockSlideOffset('bottom', 0.5, 800, 960, 1600)).toBeCloseTo(0.6)
+    expect(agentHubDockSlideOffset('bottom', 0.5, 800, 5000, 1600)).toBe(0.94)
+    expect(agentHubDockSlideOffset('left', 0.5, 500, -900, 1000)).toBe(0.12)
   })
 })

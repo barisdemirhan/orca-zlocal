@@ -105,6 +105,41 @@ export function agentHubDockDropPosition(point: Point, viewport: Viewport): Agen
     : { edge, offset: clamp(point.y / viewport.height, SIDE_OFFSET_RANGE) }
 }
 
+/** The offset range the dock may take along an edge. */
+function offsetRange(edge: AgentHubDockEdge): readonly [number, number] {
+  return edge === 'bottom' || edge === 'top' ? BOTTOM_OFFSET_RANGE : SIDE_OFFSET_RANGE
+}
+
+/**
+ * The offset while the grip slides the dock along its own edge: the grab delta moves the dock,
+ * so the point of the bar under the pointer stays put. `grab` and `pointer` are window
+ * coordinates on the edge's axis; `length` is the window's size on that axis.
+ */
+export function agentHubDockSlideOffset(
+  edge: AgentHubDockEdge,
+  startOffset: number,
+  grab: number,
+  pointer: number,
+  length: number
+): number {
+  const range = offsetRange(edge)
+  return clamp(clamp(startOffset, range) + (pointer - grab) / length, range)
+}
+
+/** A keyboard nudge along the edge, kept inside the same range as a drag. */
+export function agentHubDockNudgeOffset(
+  edge: AgentHubDockEdge,
+  offset: number,
+  delta: number
+): number {
+  return clamp(offset + delta, offsetRange(edge))
+}
+
+/** Off centre by more than a hair: the Center action is only worth offering then. */
+export function isAgentHubDockOffCenter(position: AgentHubDockPosition): boolean {
+  return Math.abs(position.offset - 0.5) > 0.01
+}
+
 /** The popover and alerts open away from the edge the dock is on. */
 export function agentHubDockPopoverSide(
   edge: AgentHubDockEdge

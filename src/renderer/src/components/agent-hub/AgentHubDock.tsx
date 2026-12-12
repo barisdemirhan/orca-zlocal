@@ -21,6 +21,8 @@ import {
 } from '../../app-shell/chrome/workspace-chrome-metrics'
 import { AgentHubDockArrangeButton } from './AgentHubDockArrangeButton'
 import { AgentHubDockMenu } from './AgentHubDockMenu'
+import { AgentHubDockGrip } from './AgentHubDockGrip'
+import { useAgentHubDockSlide } from './use-agent-hub-dock-slide'
 import { AgentHubDockBotsSlot } from './AgentHubDockBotsSlot'
 import {
   DOCK_BUTTON,
@@ -43,6 +45,7 @@ import {
   type AgentHubTerminalCountInput
 } from './use-agent-hub-terminal-counts'
 import type { AgentHubCounts } from './agent-hub-lists'
+import type { AgentHubDockCount } from './agent-hub-open-count'
 import { agentHubMirrorsToggleAction } from './agent-hub-mirror-tray'
 import { useDockBarMotion } from './use-dock-bar-motion'
 import { usePublishAgentHubDockFootprint } from './agent-hub-dock-footprint'
@@ -74,6 +77,7 @@ export function AgentHubDock({
   flushTop,
   terminals,
   onOpenTab,
+  onOpenCount,
   onNextWaiting,
   onToggleMirrors,
   onMove,
@@ -97,6 +101,7 @@ export function AgentHubDock({
   /** What the agents count (always on show) and the All terminals count (unfolded) read. */
   terminals: AgentHubTerminalCountInput
   onOpenTab: (tab: AgentHubTab) => void
+  onOpenCount: (count: AgentHubDockCount) => void
   onNextWaiting: () => void
   onToggleMirrors: () => void
   onMove: (position: AgentHubDockPosition) => void
@@ -109,6 +114,9 @@ export function AgentHubDock({
 }): React.JSX.Element {
   const viewport = useViewportSize()
   const terminalCounts = useAgentHubTerminalCounts(terminals)
+  const { liveOffset, gripProps } = useAgentHubDockSlide(position, viewport, onMove)
+  const sliding = liveOffset !== null
+  const drawn = sliding ? { ...position, offset: liveOffset } : position
   const [hovered, setHovered] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [dragPoint, setDragPoint] = useState<{ x: number; y: number } | null>(null)
@@ -117,7 +125,7 @@ export function AgentHubDock({
   const barRef = useRef<HTMLDivElement>(null)
   const notchRef = useRef<SVGSVGElement>(null)
   // Held open with the hub's panel, so the panel anchored to it does not shift.
-  const expanded = (hovered || menuOpen || pinned) && dragPoint === null
+  const expanded = (hovered || menuOpen || pinned || sliding) && dragPoint === null
   const side = agentHubDockPopoverSide(position.edge)
   // Why measured: the hover bar is far longer than the notch, and must not run off an edge.
   const { size: barSize, rest: restSize } = useDockBarMotion(
@@ -152,13 +160,13 @@ export function AgentHubDock({
   const placement = dragPoint
     ? { left: dragPoint.x, top: dragPoint.y, transform: 'translate(-50%, -50%)' }
     : agentHubDockPlacement(
-        position,
+        drawn,
         viewport,
         chrome,
         agentHubDockMeasuredExtent(position.edge, zoom, restSize, barSize)
       )
   usePublishAgentHubDockFootprint(
-    agentHubDockBottomFootprint(position, viewport, chrome, zoom, restSize)
+    agentHubDockBottomFootprint(drawn, viewport, chrome, zoom, restSize)
   )
 
   useLayoutEffect(
@@ -264,7 +272,12 @@ export function AgentHubDock({
             >
               <Inbox className="size-3.5" />
             </DockButton>
-            <DockCounterGroup counts={counts} side={side} onOpenTab={onOpenTab} />
+            <DockCounterGroup
+              counts={counts}
+              side={side}
+              onOpenTab={onOpenTab}
+              onOpenCount={onOpenCount}
+            />
             <DockButton
               label={translate('agentHub.tab.agents', 'Agents')}
               side={side}
@@ -327,12 +340,13 @@ export function AgentHubDock({
                 <CornerDownRight className="size-3.5" />
               </DockButton>
               <AgentHubDockMenu
-                edge={position.edge}
+                position={position}
                 size={size}
                 muted={muted}
                 onOpenChange={setMenuOpen}
                 buttonClassName={DOCK_BUTTON}
               />
+              <AgentHubDockGrip edge={position.edge} sliding={sliding} gripProps={gripProps} />
             </DockExtras>
           </div>
         </div>
