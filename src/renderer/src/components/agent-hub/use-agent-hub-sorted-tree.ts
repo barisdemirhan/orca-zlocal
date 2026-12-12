@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { useAgentHubSleepingTargetTest } from './agent-hub-pane-sleep'
-import { groupAgentHubSleepingRows } from './agent-hub-sleeping-groups'
+import { groupAgentHubOlderRows, groupAgentHubSleepingRows } from './agent-hub-sleeping-groups'
 import type { AgentHubGroupNode, AgentHubTerminalRow } from './agent-hub-terminal-tree'
 import { sortAgentHubTerminalTree, type AgentHubTreeOrder } from './agent-hub-terminal-tree-sort'
 import {
@@ -29,6 +29,8 @@ export type AgentHubTreeExtras = {
   sortByHost?: boolean
   /** Folds idle agents behind a count, except the workspaces named here. */
   foldIdle?: { openKeys: ReadonlySet<string> } | null
+  /** Puts read results in their own group at the end. */
+  groupOlder?: boolean
 }
 
 type RowTest = (row: AgentHubTerminalRow) => boolean
@@ -53,7 +55,8 @@ export function useAgentHubSortedTree(
     botStartedOnly = false,
     stateFilter = 'all',
     sortByHost = false,
-    foldIdle = null
+    foldIdle = null,
+    groupOlder = false
   } = extras
   // Everything but the state chip; the chips are counted after it.
   const baseTest = useMemo(
@@ -79,10 +82,10 @@ export function useAgentHubSortedTree(
   // A search or filter shows every match, so nothing folds then.
   const narrowed = query.trim() !== '' || rowTest !== undefined || stateFilter !== 'all'
   const openKeys = foldIdle?.openKeys
-  const matched = useMemo(
-    () => filterAgentHubTerminalTree(groupAgentHubSleepingRows(tree, isSleeping), query),
-    [tree, isSleeping, query]
-  )
+  const matched = useMemo(() => {
+    const slept = groupAgentHubSleepingRows(tree, isSleeping)
+    return filterAgentHubTerminalTree(groupOlder ? groupAgentHubOlderRows(slept) : slept, query)
+  }, [tree, isSleeping, groupOlder, query])
   const stateCounts = useMemo(
     () =>
       baseTest

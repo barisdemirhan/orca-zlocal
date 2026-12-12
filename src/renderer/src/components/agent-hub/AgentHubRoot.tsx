@@ -42,6 +42,8 @@ import { useAgentHubMirrorCommands } from './use-agent-hub-mirror-commands'
 import { agentHubDockPopoverSide, agentHubTrayAlertSide } from './agent-hub-dock-geometry'
 import type { AgentHubTab } from './agent-hub-keys'
 import { agentHubInitialTab } from './agent-hub-initial-tab'
+import { agentHubCountsEmpty } from './agent-hub-lists'
+import { openAgentHubCount } from './agent-hub-open-count'
 import { buildAgentHubLineage } from './agent-hub-lineage'
 import { agentHubThreadCardKey, showAgentHubCardsAgain } from './agent-hub-answered-cards'
 import {
@@ -86,8 +88,7 @@ export function AgentHubRoot(): React.JSX.Element {
     showChildAgents: true
   })
   const lineage = useMemo(() => buildAgentHubLineage(threads, now), [threads, now])
-  const finishedMaxAgeMs = preferences.finishedClearMinutes * 60_000
-  const lists = useAgentHubLists(threads, now, finishedMaxAgeMs, lineage)
+  const lists = useAgentHubLists(threads, now, lineage)
   useAgentHubOrbAwareness(threads, lists)
   const orb = useAgentHubOrbSurfaces(threads, lists, anchorRef, preferences, inSettings)
   const { ownsRequest } = orb
@@ -271,12 +272,10 @@ export function AgentHubRoot(): React.JSX.Element {
   const dockHidden =
     inSettings ||
     (preferences.dockAutoHide &&
-      !(open || orb.panelOpen) &&
-      !canvasOpen &&
-      !orb.pillVisible &&
+      !(open || orb.panelOpen || canvasOpen || orb.pillVisible) &&
       hubAlerts.length === 0 &&
       chips.length === 0 &&
-      orb.counts.needsYou + orb.counts.working + orb.counts.finished === 0)
+      agentHubCountsEmpty(orb.counts))
 
   const content = (
     <AgentHubPopoverContent
@@ -329,6 +328,13 @@ export function AgentHubRoot(): React.JSX.Element {
                   botAsks={inbox.counts.botAsks}
                   muted={muted}
                   onOpenTab={openHubTab}
+                  onOpenCount={(count) =>
+                    openAgentHubCount(count, inbox.boxes, orb.hubLists.finished, {
+                      inboxShowing: openRef.current && shownTabRef.current === 'inbox',
+                      close: () => setOpen(false),
+                      open: (paneKey) => openHub('inbox', paneKey)
+                    })
+                  }
                   onNextWaiting={jumpToNextWaiting}
                   pinned={open || orb.panelOpen}
                   mirrors={{ windows: windows.length, chips: chips.length }}

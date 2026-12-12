@@ -27,6 +27,17 @@ export const AGENT_HUB_APPROVAL_GRACE_MS = 8_000
 export type AgentHubCounts = Record<AgentHubSection, number> & {
   /** Workers running under a working dispatcher; `working` counts the dispatchers. */
   nestedWorking?: number
+  /** Unread failed or interrupted agents, where the producer counts them apart from `finished`. */
+  failed?: number
+}
+
+export function agentHubCountsEmpty(counts: AgentHubCounts): boolean {
+  return counts.needsYou + counts.working + counts.finished + (counts.failed ?? 0) === 0
+}
+
+export function agentHubThreadFailed(thread: AgentPaneThread): boolean {
+  const status = activityThreadStatusId(thread)
+  return status === 'failed' || status === 'interrupted'
 }
 
 /** Classify with the Agents sidebar's own state reading so both surfaces agree. */
@@ -91,7 +102,6 @@ export function buildAgentHubLists(
   threads: readonly AgentPaneThread[],
   options: {
     now?: number
-    finishedMaxAgeMs?: number
     /** Worker pane → its dispatcher (see agent-hub-lineage). */
     parentOf?: ReadonlyMap<string, string>
     approvalGraceMs?: number
@@ -105,7 +115,7 @@ export function buildAgentHubLists(
     finishedWorkers: [],
     approvalGraceEndsAt: null
   }
-  const { now = 0, finishedMaxAgeMs = 0, parentOf, approvalGraceMs = 0 } = options
+  const { now = 0, parentOf, approvalGraceMs = 0 } = options
   const sectionOf = (thread: AgentPaneThread): AgentHubSection | null => {
     const section = agentHubSection(thread)
     const graceEndsAt = agentHubStateSince(thread) + approvalGraceMs
@@ -134,14 +144,6 @@ export function buildAgentHubLists(
       lists.finishedWorkers.push(thread)
       continue
     }
-    // "Clear finished after": an old result leaves the hub but stays unread elsewhere.
-    if (
-      section === 'finished' &&
-      finishedMaxAgeMs > 0 &&
-      now - agentHubStateSince(thread) > finishedMaxAgeMs
-    ) {
-      continue
-    }
     if (section) {
       lists[section].push(thread)
     }
@@ -158,10 +160,12 @@ export function agentHubCounts(
   requestNeedsYou = 0,
   requestFinished = 0
 ): AgentHubCounts {
+  const failed = lists.finished.filter(agentHubThreadFailed).length
   return {
     needsYou: lists.needsYou.length + requestNeedsYou,
     working: lists.working.length,
-    finished: lists.finished.length + requestFinished,
+    finished: lists.finished.length - failed + requestFinished,
+    failed,
     nestedWorking: lists.nestedWorking
   }
 }

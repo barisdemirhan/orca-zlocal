@@ -15,6 +15,7 @@ export type AgentHubThreadFixture = {
   state: AgentStatusEntry['state']
   at: number
   acknowledgedAt?: number
+  interrupted?: boolean
   interactivePrompt?: string
   /** Makes this pane an orchestration worker of that pane. */
   parentPaneKey?: string
@@ -36,6 +37,7 @@ export function agentHubThreadsFor(fixtures: AgentHubThreadFixture[]): AgentPane
           fixture.paneKey,
           {
             state: fixture.state,
+            ...(fixture.interrupted ? { interrupted: true } : {}),
             prompt: 'Prompt',
             updatedAt: fixture.at,
             stateStartedAt: fixture.at,

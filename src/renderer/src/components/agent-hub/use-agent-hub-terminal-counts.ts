@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import type { AgentPaneThread } from '../activity/threads/activity-thread-types'
+import { countAgentHubOlderRows } from './agent-hub-sleeping-groups'
 import { useAgentHubTerminalTree } from './use-agent-hub-terminal-tree'
 
 export type AgentHubTerminalCountInput = {
@@ -19,7 +20,7 @@ export function useAgentHubTerminalCounts({
     () =>
       tree.reduce(
         (counts, group) => ({
-          agents: counts.agents + group.agentRowCount,
+          agents: counts.agents + group.agentRowCount - countAgentHubOlderRows([group]),
           all: counts.all + group.rowCount
         }),
         { agents: 0, all: 0 }

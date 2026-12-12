@@ -7,7 +7,8 @@ import {
   normalizeAgentHubDefaultTab,
   normalizeAgentHubDockPosition,
   normalizeAgentHubDockSize,
-  normalizeAgentHubFinishedClearMinutes,
+  normalizeAgentHubFinishedAutoReadDays,
+  normalizeAgentHubFinishedAutoReadKeepFailed,
   normalizeAgentHubMirrorWindowCap,
   normalizeAgentHubPlacement,
   normalizeAgentHubTrayPeekSeconds,
@@ -34,7 +35,8 @@ export type AgentHubPreferences = {
   paneQuickReply: boolean
   alertsMutedUntil: number | null
   showShells: boolean
-  finishedClearMinutes: number
+  finishedAutoReadDays: number
+  finishedAutoReadKeepFailed: boolean
   trayPeekSeconds: number
   mirrorWindowCap: number
   defaultTab: AgentHubDefaultTab
@@ -63,7 +65,8 @@ export function useAgentHubPreferences(): AgentHubPreferences {
       paneQuickReply: s.settings?.agentHubPaneQuickReply,
       alertsMutedUntil: s.settings?.agentHubAlertsMutedUntil,
       showShells: s.settings?.agentHubShowShells,
-      finishedClearMinutes: s.settings?.agentHubFinishedAutoClearMinutes,
+      finishedAutoReadDays: s.settings?.agentHubFinishedAutoReadDays,
+      finishedAutoReadKeepFailed: s.settings?.agentHubFinishedAutoReadKeepFailed,
       trayPeekSeconds: s.settings?.agentHubTrayPeekSeconds,
       mirrorWindowCap: s.settings?.agentHubMirrorWindowCap,
       defaultTab: s.settings?.agentHubDefaultTab,
@@ -88,7 +91,10 @@ export function useAgentHubPreferences(): AgentHubPreferences {
       paneQuickReply: raw.paneQuickReply !== false,
       alertsMutedUntil: typeof raw.alertsMutedUntil === 'number' ? raw.alertsMutedUntil : null,
       showShells: raw.showShells !== false,
-      finishedClearMinutes: normalizeAgentHubFinishedClearMinutes(raw.finishedClearMinutes),
+      finishedAutoReadDays: normalizeAgentHubFinishedAutoReadDays(raw.finishedAutoReadDays),
+      finishedAutoReadKeepFailed: normalizeAgentHubFinishedAutoReadKeepFailed(
+        raw.finishedAutoReadKeepFailed
+      ),
       trayPeekSeconds: normalizeAgentHubTrayPeekSeconds(raw.trayPeekSeconds),
       mirrorWindowCap: normalizeAgentHubMirrorWindowCap(raw.mirrorWindowCap),
       defaultTab: normalizeAgentHubDefaultTab(raw.defaultTab),

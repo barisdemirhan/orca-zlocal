@@ -66,7 +66,8 @@ export function AgentHubPanelTerminalList({
   return (
     <AgentHubTerminalTree
       groups={list.filteredTree}
-      totalCount={totalCount}
+      // A search also shows Older, so its "x of y" counts those too.
+      totalCount={list.shownCount === null ? totalCount : totalCount + list.olderCount}
       shownCount={list.shownCount}
       query={query}
       onQueryChange={(value) => change({ query: value })}
