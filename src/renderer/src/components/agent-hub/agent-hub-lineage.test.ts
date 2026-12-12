@@ -9,8 +9,7 @@ import {
 import {
   activeAgentHubChildren,
   agentHubChildCounts,
-  buildAgentHubLineage,
-  visibleAgentHubRunningThreads
+  buildAgentHubLineage
 } from './agent-hub-lineage'
 import { agentHubCounts, buildAgentHubLists } from './agent-hub-lists'
 import { agentHubThreadsFor as threadsFor } from './agent-hub-test-fixtures'
@@ -35,16 +34,11 @@ describe('agent hub lineage', () => {
     expect(paneKeys(lists.needsYou)).toEqual([PANE_KEY_3])
     expect(agentHubCounts(lists)).toEqual({
       needsYou: 1,
+      failed: 0,
       working: 1,
       finished: 0,
       nestedWorking: 1
     })
-    expect(paneKeys(visibleAgentHubRunningThreads(lists.working, lineage, new Set()))).toEqual([
-      PANE_KEY
-    ])
-    expect(
-      paneKeys(visibleAgentHubRunningThreads(lists.working, lineage, new Set([PANE_KEY])))
-    ).toEqual([PANE_KEY, PANE_KEY_2])
   })
 
   it('lists a working worker as its own row while its dispatcher is not working', () => {

@@ -20,6 +20,8 @@ export type AgentHubChildren = {
 }
 
 export type AgentHubLineage = {
+  /** Every listed pane, busy or not: an idle parent is found here. */
+  threads: readonly AgentPaneThread[]
   /** Worker pane → the listed agent pane that dispatched it. */
   parentOf: ReadonlyMap<string, string>
   childrenOf: (paneKey: string) => AgentHubChildren
@@ -28,6 +30,7 @@ export type AgentHubLineage = {
 const NO_CHILDREN: AgentHubChildren = { workers: [], subagents: [] }
 
 export const EMPTY_AGENT_HUB_LINEAGE: AgentHubLineage = {
+  threads: [],
   parentOf: new Map(),
   childrenOf: () => NO_CHILDREN
 }
@@ -78,6 +81,7 @@ export function buildAgentHubLineage(
     }
   }
   return {
+    threads,
     parentOf,
     childrenOf: (paneKey) => {
       const workers = workersOf.get(paneKey)
@@ -135,20 +139,4 @@ export function agentHubChildCounts(children: AgentHubChildren): AgentHubCounts 
     }
   }
   return counts
-}
-
-/** Running rows in display order, unfolded workers included: the arrow-key selection space. */
-export function visibleAgentHubRunningThreads(
-  working: readonly AgentPaneThread[],
-  lineage: AgentHubLineage,
-  expandedKeys: ReadonlySet<string>
-): AgentPaneThread[] {
-  const withWorkers = (thread: AgentPaneThread): AgentPaneThread[] =>
-    expandedKeys.has(thread.paneKey)
-      ? [
-          thread,
-          ...activeAgentHubChildren(lineage.childrenOf(thread.paneKey)).workers.flatMap(withWorkers)
-        ]
-      : [thread]
-  return working.flatMap(withWorkers)
 }

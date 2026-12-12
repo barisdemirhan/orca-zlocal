@@ -14,14 +14,16 @@ import { useAgentHubSurfaceSetting } from './use-agent-hub-surface-setting'
 import { finishedAgentHubPaneKeys, laterAgentHubInboxEntry } from './agent-hub-inbox-later'
 import { AgentHubInboxSubHeader } from './AgentHubInboxSubHeader'
 import { openBotSettingsPage } from '../bots/bot-settings-open'
-import { mirrorBotChat } from './agent-hub-bot-mirror'
+import { useAgentHubInboxUndo } from './use-agent-hub-inbox-undo'
+import { agentHubInboxProject } from './agent-hub-inbox-project'
+import { agentHubInboxRunningCount, openAgentHubInboxEntry } from './agent-hub-inbox-open'
 import {
   agentHubRequestPresentation,
   type AgentHubRequestPresentation
 } from './agent-hub-request-presentation'
 import { useAppStore } from '@/store'
 import type { AgentHubRequestBase } from '../../../../shared/agent-hub-requests'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   rowItem,
   threadItem,
@@ -40,6 +42,7 @@ import { useAgentHubBotsTab } from './use-agent-hub-bots-tab'
 import { AgentHubPanelFooter, agentHubPopoutKeys } from './AgentHubPanelFooter'
 import type { AgentHubThreadActions } from './AgentHubPanelSections'
 import { AgentHubRunningBody } from './AgentHubRunningBody'
+import { handleAgentHubRunningFoldKey, toggleAgentHubRunningFold } from './agent-hub-running-fold'
 import {
   moveAgentHubSelection,
   nextAgentHubTab,
@@ -139,7 +142,11 @@ export function AgentHubPanel({
   const terminalList = useAgentHubPanelTerminalList(tab, tree, treeOrder, hostFilter)
   const { filteredTree, narrowed, foldAgentsList } = terminalList
   const listsTerminals = tab === 'agents' || tab === 'all'
-  const items = useAgentHubPanelItems({
+  const {
+    items,
+    keys: itemKeys,
+    folds
+  } = useAgentHubPanelItems({
     tab,
     lists,
     lineage,
@@ -149,15 +156,18 @@ export function AgentHubPanel({
     narrowed,
     foldAgentsList
   })
-  const itemKeys = useMemo(() => items.map((item) => item.key), [items])
   useNearestAgentHubSelection(itemKeys, selectedRowKey, setSelectedRowKey)
-  const activeIndex = items.findIndex((item) => item.key === selectedRowKey)
-  const selectedKey = items[activeIndex]?.key ?? null
+  const activeIndex = selectedRowKey === null ? -1 : itemKeys.indexOf(selectedRowKey)
+  const selectedKey = itemKeys[activeIndex] ?? null
+  const activeItem = items.find((item) => item.key === selectedKey) ?? null
+  const { markRead, marked } = useAgentHubInboxUndo(onMarkRead)
+  const laterEntry = (entry: AgentHubInboxItem): void => laterAgentHubInboxEntry(entry, markRead)
   const inboxView = useAgentHubInboxView(inbox, rootRef, {
     initialEntryId: initialPaneKey,
-    onLater: laterAgentHubInboxEntry,
+    projectOf: (entry) => agentHubInboxProject(entry, locationOf, presentationOf),
+    onLater: laterEntry,
     onMarkRead: (entries) =>
-      onMarkRead(
+      markRead(
         entries.flatMap(({ payload }) =>
           payload.type === 'finished' ? [payload.thread.paneKey] : []
         )
@@ -166,7 +176,7 @@ export function AgentHubPanel({
     onSearch: () => switchTab('agents')
   })
   const popoutTarget =
-    items[activeIndex]?.target ?? (tab === 'inbox' ? threadTarget(inboxView.selectedThread) : null)
+    activeItem?.target ?? (tab === 'inbox' ? threadTarget(inboxView.selectedThread) : null)
   useEffect(() => registerAgentHubSelectedTarget(popoutTarget), [popoutTarget])
 
   useScrollSelectedAgentHubRow(rootRef, selectedKey)
@@ -203,17 +213,15 @@ export function AgentHubPanel({
     onPopout: (thread) => openItem(threadItem(thread), onPopout)
   }
 
-  const openInboxEntry = (entry: AgentHubInboxItem, popout: boolean): void => {
-    const { payload } = entry
-    if (payload.type === 'thread' || payload.type === 'finished') {
-      openItem(threadItem(payload.thread), popout ? onPopout : onJump)
-    } else if (payload.type === 'bot-item') {
-      void mirrorBotChat(payload.bot, payload.item.chat.id)
-    }
-  }
+  const openInboxEntry = (entry: AgentHubInboxItem, popout: boolean): void =>
+    openAgentHubInboxEntry(entry, popout, { presentationOf, onJump, onPopout })
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>): void => {
     const target = event.target instanceof HTMLElement ? event.target : null
+    const fold = selectedKey === null ? undefined : folds.get(selectedKey)
+    if (fold && handleAgentHubRunningFoldKey(event, fold)) {
+      return
+    }
     const action = resolveAgentHubKeyAction(event, {
       tab,
       inTextField: isEditableTarget(event.target),
@@ -234,13 +242,14 @@ export function AgentHubPanel({
         break
       case 'moveSelection':
         setSelectedRowKey(
-          items[moveAgentHubSelection(activeIndex, action.delta, items.length)]?.key ?? null
+          itemKeys[moveAgentHubSelection(activeIndex, action.delta, itemKeys.length)] ?? null
         )
         break
       case 'open': {
-        const row = items[activeIndex]
-        if (row) {
-          openItem(row, action.popout ? onPopout : onJump)
+        if (activeItem) {
+          openItem(activeItem, action.popout ? onPopout : onJump)
+        } else if (fold) {
+          toggleAgentHubRunningFold(fold.key, fold.open)
         }
         break
       }
@@ -277,7 +286,7 @@ export function AgentHubPanel({
           model={inbox}
           view={inboxView}
           finishedKeys={finishedAgentHubPaneKeys(inbox, inboxView.side)}
-          onMarkRead={onMarkRead}
+          onMarkRead={markRead}
         />
       ) : null}
       <div
@@ -297,13 +306,18 @@ export function AgentHubPanel({
           <AgentHubInboxList
             model={inbox}
             view={inboxView}
+            marked={marked}
+            running={{
+              countOf: (bot) => agentHubInboxRunningCount(lists.working, bot),
+              show: () => switchTab('running')
+            }}
             context={{
               now,
               popoutKeys,
               actions: threadActions,
               presentationOf,
-              onMarkRead,
-              onLater: laterAgentHubInboxEntry,
+              onMarkRead: markRead,
+              onLater: laterEntry,
               onOpenEntry: openInboxEntry,
               onOpenBotPage: (bot) => {
                 updateAgentHubPanelListState({ pendingBotPage: bot })
@@ -319,10 +333,9 @@ export function AgentHubPanel({
         {tab === 'running' ? (
           <AgentHubRunningBody
             working={lists.working}
-            nestedWorking={lists.nestedWorking}
-            now={now}
             lineage={lineage}
-            expandedKeys={expandedKeys}
+            selectedKey={selectedKey}
+            now={now}
             actions={threadActions}
             onPopoutAll={() => onPopoutAll(items.map(({ target, thread }) => ({ target, thread })))}
           />
