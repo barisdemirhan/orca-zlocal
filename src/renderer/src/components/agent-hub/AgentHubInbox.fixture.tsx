@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { defineFixture } from '../../component-fixtures/component-fixture'
 import { setBotHostListing } from '@/lib/bot-catalog-snapshot'
 import { AgentHubInboxList } from './AgentHubInboxList'
+import { buildAgentHubInboxCards, openAgentHubInboxCards } from './agent-hub-inbox-sender-cards'
 import { AgentHubInboxSubHeader } from './AgentHubInboxSubHeader'
 import type { AgentHubInboxEntryContext } from './AgentHubInboxEntryView'
 import type {
@@ -210,24 +211,36 @@ function viewOf(
     .find((group) => group.key.endsWith(`:${selectedKey}`) || group.key === selectedKey)
   const side = groupForSelection?.side ?? 'bots'
   const groups = model.boxes.find((box) => box.side === side)?.groups ?? []
-  const rows = groups.flatMap((group) =>
-    (showResults ? [...group.fails, ...group.results] : group.asks).map((entry) => ({
-      group,
-      entry
-    }))
-  )
+  const mode = showResults ? 'results' : 'needs-you'
+  const cards = buildAgentHubInboxCards(groups, {
+    mode,
+    within: 'longest',
+    projectOf: () => null,
+    placeOf: (entry) =>
+      entry.origin ? { key: entry.origin, origin: 'side', title: null, workerName: null } : null
+  })
+  const rows = cards.flatMap((card) => card.rows)
   const selected = rows.find(({ group }) => group === groupForSelection)?.entry.id ?? null
   return {
     side,
-    mode: showResults ? 'results' : 'needs-you',
+    mode,
     rows,
+    cards,
+    openCards: openAgentHubInboxCards(cards, new Map(), selected),
     selectedKey: selected,
+    selectedCardKey: null,
     expandedKey: selected,
+    replyingKey: null,
     selectSide: no,
     selectMode: no,
     toggle: no,
+    toggleCard: no,
+    answer: no,
+    reply: no,
+    endReply: no,
     startQueue: no,
     ghosts: [],
+    reportBotTree: no,
     onPanelKey: () => false,
     controlRef: { current: null },
     selectedThread: null

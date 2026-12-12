@@ -8,6 +8,8 @@ export type AgentHubInboxMode = 'needs-you' | 'results' | 'suggestions'
 
 export type AgentHubPanelListState = {
   side: AgentHubInboxSide | null
+  /** Inbox sender cards opened or closed by hand. */
+  inboxCardOpen: ReadonlyMap<string, boolean>
   inboxModes: Readonly<Record<AgentHubInboxSide, AgentHubInboxMode>>
   /** Session-only Inbox sorting: the senders' order and the asks' order within a sender. */
   sortOrder: AgentHubInboxSort
@@ -28,12 +30,15 @@ export type AgentHubPanelListState = {
   botsQuery: string
   /** Lists a bot's Show more opened, by botRefKey plus the list (chats, automations, or a chat's workers). */
   botsShowMore: ReadonlySet<string>
+  /** Running tab cards and parent rows folded by hand; everything starts open. */
+  runningClosed: ReadonlySet<string>
   /** A bot page the Bots tab opens on its next mount ("Open bot page" in the Inbox). */
   pendingBotPage: Bot | null
 }
 
 const INITIAL: AgentHubPanelListState = {
   side: null,
+  inboxCardOpen: new Map(),
   inboxModes: { bots: 'needs-you', agents: 'needs-you' },
   sortOrder: 'longest',
   sortWithin: 'longest',
@@ -48,6 +53,7 @@ const INITIAL: AgentHubPanelListState = {
   botsExpanded: new Set(),
   botsQuery: '',
   botsShowMore: new Set(),
+  runningClosed: new Set(),
   pendingBotPage: null
 }
 

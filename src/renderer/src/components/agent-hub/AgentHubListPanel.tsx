@@ -147,12 +147,14 @@ export function AgentHubListPanel({
       filtered.map(({ id, rows }) => {
         const folded = !searching && (foldOverrides.get(id) ?? id === 'sleep')
         const capped = id === 'wait' && !searching && !idleExpanded && rows.length > IDLE_PREVIEW
+        // An unread result is what the dock counts, so the preview never hides one.
+        const kept = capped ? rows.filter((row, at) => at < IDLE_PREVIEW || row.unread) : rows
         return {
           id,
           total: rows.length,
-          rows: capped ? rows.slice(0, IDLE_PREVIEW) : rows,
+          rows: kept,
           folded,
-          hiddenCount: capped ? rows.length - IDLE_PREVIEW : 0
+          hiddenCount: rows.length - kept.length
         }
       }),
     [filtered, searching, foldOverrides, idleExpanded]
@@ -224,7 +226,7 @@ export function AgentHubListPanel({
     actions: threadActions,
     presentationOf,
     onMarkRead,
-    onLater: laterAgentHubInboxEntry,
+    onLater: (entry) => laterAgentHubInboxEntry(entry, onMarkRead),
     onOpenEntry: openInboxEntry,
     onOpenBotPage: (bot) => {
       openBotSettingsPage(bot.id)

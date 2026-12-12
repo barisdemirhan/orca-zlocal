@@ -163,6 +163,32 @@ export function agentHubInboxEntryTag(entry: AgentHubInboxItem): AgentHubInboxTa
   }
 }
 
+export function agentHubInboxWorkerText(entry: AgentHubInboxItem): string | null {
+  const { payload } = entry
+  if (entry.origin === 'worker' && payload.type === 'thread') {
+    return translate('agentHub.inbox.workerChip', 'worker · {{agent}}', {
+      agent: formatAgentTypeLabel(payload.thread.agentType).toLowerCase()
+    })
+  }
+  return entry.workerOf
+    ? translate('agentHub.inbox.workerOf', 'worker of {{agent}}', { agent: entry.workerOf })
+    : null
+}
+
+export function agentHubInboxTagText(entry: AgentHubInboxItem): string | null {
+  const tag = agentHubInboxEntryTag(entry)
+  switch (tag?.type) {
+    case 'approval':
+      return translate('agentHub.inbox.tag.approval', 'approval')
+    case 'signin':
+      return translate('agentHub.inbox.tag.signIn', 'sign in')
+    case 'steps':
+      return `1/${tag.total}`
+    default:
+      return null
+  }
+}
+
 export function agentHubInboxGroupSince(group: AgentHubInboxItemGroup): number | null {
   const first = group.asks[0] ?? group.fails[0] ?? group.results[0] ?? group.suggestions[0]
   return first?.since ?? null
