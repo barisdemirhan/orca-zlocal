@@ -38,7 +38,8 @@ vi.mock('sonner', () => ({ toast: { error: vi.fn(), message: vi.fn() } }))
 vi.mock('@/lib/agent-session/launch/new-tab/launch-agent-in-new-tab', () => ({
   launchAgentInNewTabWithOutcome: fixture.launch
 }))
-vi.mock('@/lib/agent-session/launch/inventory/useAgentDetectionTarget', () => ({
+vi.mock('@/lib/agent-session/launch/inventory/useAgentDetectionTarget', async (original) => ({
+  ...(await original<object>()),
   useAgentDetectionTargetForWorktree: () => ({ kind: 'local' })
 }))
 vi.mock('@/lib/agent-session/launch/inventory/useDetectedAgents', () => ({
@@ -63,7 +64,8 @@ vi.mock('@/store', async () => {
       activeWorktreeId: 'typing-workspace',
       activeTabId: 'typing-tab',
       activeTabType: 'file',
-      settings: { defaultTuiAgent: 'codex', disabledTuiAgents: ['grok'] }
+      settings: { defaultTuiAgent: 'codex', disabledTuiAgents: ['grok'] },
+      keybindings: {}
     }))
   }
 })

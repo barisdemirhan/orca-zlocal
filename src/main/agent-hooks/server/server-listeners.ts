@@ -148,10 +148,13 @@ export abstract class AgentHookServerListeners extends AgentHookServerListenerSu
     this.onPaneStatusCleared = listener
   }
 
-  getStatusSnapshot(): AgentStatusIpcPayload[] {
-    return this.combinedStatusEntries().map((entry) =>
-      this.withSpawnedBy(toAgentStatusIpcPayload(entry))
-    )
+  getStatusSnapshot(options?: { excludeEndedProviderSessions?: boolean }): AgentStatusIpcPayload[] {
+    const entries = options?.excludeEndedProviderSessions
+      ? this.combinedStatusEntries().filter(
+          (entry) => !(entry.providerSessionOnly && entry.agentPresence?.ended)
+        )
+      : this.combinedStatusEntries()
+    return entries.map((entry) => this.withSpawnedBy(toAgentStatusIpcPayload(entry)))
   }
 
   /** Include metadata-only provider identities. */

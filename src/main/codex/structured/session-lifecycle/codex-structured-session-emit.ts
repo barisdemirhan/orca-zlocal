@@ -1,7 +1,10 @@
 import type { CodexStructuredVoiceAdapter } from '../../codex-structured-voice-adapter'
 import type { CodexComposerPredictions } from '../turns/codex-composer-predictions'
 import type { CodexJournalTranslationAdmission } from '../journal/codex-structured-journal-contracts'
-import { startCodexTerminalStopProbe } from '../background-work/codex-background-terminals'
+import {
+  settleCodexUnprovenCommands,
+  startCodexTerminalStopProbe
+} from '../background-work/codex-background-terminals'
 import * as requestEndWait from '../turns/codex-request-end-wait'
 import * as turnEnd from '../turns/codex-structured-turn-end-settlement'
 import type {
@@ -42,6 +45,7 @@ export function emitCodexStructuredSessionEvent(input: {
     // After the journal and the parent's republished row, never ahead of either.
     session.backgroundTasks.publishChildWork()
     startCodexTerminalStopProbe(sessions, event.sessionId, session, deps)
+    settleCodexUnprovenCommands(sessions, event.sessionId, session, deps)
     predictions.observe(session, event)
   }
   requestEndWait.settleCodexRequestEndWaiters(session)

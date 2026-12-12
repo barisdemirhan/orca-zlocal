@@ -42,6 +42,7 @@ export function NativeChatStructuredPaneSlotCard({
       key={prompt ? `${prompt.itemId}:${prompt.revision}` : undefined}
       prompt={prompt}
       promptResponse={promptResponse}
+      awaitingAuthority={controller.awaitingPromptAuthority}
       declineReply={{ send: transport.send, sessionId: pane.sessionId, agentLabel }}
       onCancel={() => cancelStructuredPrompt(controller, prompt)}
       shouldFocus={!unanswerable && pane.isVisible && pane.isFocusedGroup}

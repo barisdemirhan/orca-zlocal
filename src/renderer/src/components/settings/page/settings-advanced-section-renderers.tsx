@@ -1,4 +1,6 @@
-import { lazy, Suspense } from 'react'
+import { Suspense } from 'react'
+import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
+import { useAppStore } from '@/store/index'
 import { AgentAccessPane } from '../agent-access/AgentAccessPane'
 import { AgentHubSettingsPane } from '../../agent-hub/AgentHubSettingsPane'
 import { AdvancedPane } from '../advanced/AdvancedPane'
@@ -10,8 +12,12 @@ import type { Translate } from '@/i18n/use-translate'
 import { getSettingsHostServerName, type SettingsRenderContext } from './settings-render-context'
 
 const DevToolsPane = import.meta.env.DEV
-  ? lazy(() =>
-      import('../advanced/DevToolsPane').then((module) => ({ default: module.DevToolsPane }))
+  ? lazyWithRetry(
+      () => import('../advanced/DevToolsPane').then((module) => ({ default: module.DevToolsPane })),
+      {
+        reloadKey: 'settings-dev-tools-pane',
+        canRecover: () => useAppStore.getState().activeView === 'settings'
+      }
     )
   : null
 
