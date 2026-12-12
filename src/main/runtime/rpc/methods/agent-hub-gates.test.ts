@@ -84,7 +84,12 @@ it('refuses Orb methods on disabled hosts and paired desktops before session cre
         continue
       }
       const response = await dispatcher.dispatch(
-        { id: 'orb', authToken: 'desktop', method: method.name, params: {} },
+        {
+          id: 'orb',
+          authToken: 'desktop',
+          method: method.name,
+          params: method.name === 'agentHub.orb.setBot' ? { botId: 'bot-1' } : {}
+        },
         {
           caller: ctx.caller,
           clientKind: ctx.clientKind
