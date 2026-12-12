@@ -64,6 +64,8 @@ export function createProjectHeaderDragSession(args: {
       : null,
     sidebarRepoHeaderIds,
     pointerId: args.event.pointerId,
+    pointerType: args.event.pointerType,
+    aliasedPointerId: null,
     rootProjectHeaderKeys,
     rootProjectHeaderHostId,
     headerRects: rootProjectHeaderKeys

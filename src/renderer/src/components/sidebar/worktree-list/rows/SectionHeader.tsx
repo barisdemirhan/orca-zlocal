@@ -36,6 +36,11 @@ import {
   isFolderWorkspaceCreateDisabled
 } from './FolderPathStatusIndicator'
 import { RepoScanUnavailableIndicator } from './RepoScanUnavailableIndicator'
+import { FolderGroupWslBridgeOfflineIndicator } from './FolderGroupWslBridgeOfflineIndicator'
+import {
+  folderBackedProjectGroupOf,
+  folderBackedProjectGroupPathStatus
+} from './section-header-folder-group'
 import {
   ProjectGroupCreateWorkspaceButton,
   ProjectGroupHeaderMenu
@@ -148,20 +153,8 @@ export function renderWorktreeSectionHeaderRow(
     headerKey: row.key,
     badgeColor: row.repo?.badgeColor
   })
-  const folderBackedProjectGroup =
-    isProjectGroupHeader &&
-    !row.repo &&
-    row.projectGroup &&
-    'parentPath' in row.projectGroup &&
-    row.projectGroup.parentPath
-      ? row.projectGroup
-      : null
-  const projectGroupPathStatus = folderBackedProjectGroup
-    ? ctx.getCachedFolderWorkspacePathStatus({
-        scope: 'project-group',
-        projectGroupId: folderBackedProjectGroup.id
-      })
-    : null
+  const folderBackedProjectGroup = folderBackedProjectGroupOf(row, isProjectGroupHeader)
+  const projectGroupPathStatus = folderBackedProjectGroupPathStatus(ctx, folderBackedProjectGroup)
   const collapseKey = row.collapseKey ?? row.key
   const isHeaderCollapsed = ctx.collapsedGroups.has(collapseKey)
   const canToggle = args.collapsibleHeaderKeys.has(collapseKey) || isHeaderCollapsed
@@ -245,6 +238,7 @@ export function renderWorktreeSectionHeaderRow(
           data-workspace-pin-drop-target={isPinnedHeader ? '' : undefined}
           className={cn(
             'group relative flex h-7 w-full items-center gap-1.5 pr-2 text-left transition-all',
+            (repoDrag.isDraggableRepoHeader || isDraggableProjectGroupHeader) && 'select-none',
             canToggle &&
               !(repoDrag.isDraggableRepoHeader || isDraggableProjectGroupHeader) &&
               'cursor-pointer',
@@ -357,6 +351,12 @@ export function renderWorktreeSectionHeaderRow(
                 <CrossHostProjectGroupHostMarks groupId={projectGroupIdForHeader} ctx={ctx} />
                 <RepoForkIndicator upstream={row.repo?.upstream} />
                 <FolderPathStatusIndicator status={projectGroupPathStatus} />
+                <FolderGroupWslBridgeOfflineIndicator
+                  group={folderBackedProjectGroup}
+                  label={label}
+                  hostId={projectGroupHostIdForHeader}
+                  onDelete={ctx.onDeleteProjectGroup}
+                />
                 {isRepoHeader ? <RepoScanUnavailableIndicator repo={row.repo!} /> : null}
               </div>
             </div>
