@@ -38,6 +38,7 @@ vi.mock('@/lib/agent-session/structured-agent-session-tab-activation', () => ({
   findStructuredAgentSessionTab: mocks.find,
   activateStructuredAgentSessionTab: mocks.activate
 }))
+vi.mock('./use-agent-hub-orb-bot', () => ({ readAgentHubOrbBot: () => null }))
 vi.mock('@/runtime/local-structured-session-tabs-sync/inventory-refresh', () => ({
   refreshLocalStructuredSessionTabs: mocks.refresh
 }))

@@ -1,5 +1,5 @@
-// The Orb as a reserved local bot: found by its role, made once from the hub-orb template, and kept in step
-// with the Orb settings, which stay the place its name, agent, model and permission are chosen.
+// The Orb as a local bot: found by its role, made once from the hub-orb template when no bot holds it.
+// Its own fields are the truth; the owner picks which bot holds the role (BotController.setOrb).
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { isBotAgent, type Bot } from '../../../shared/bot-types'
@@ -9,15 +9,11 @@ import {
   normalizeAgentHubOrbSettings
 } from '../../../shared/agent-hub-orb-settings'
 import type { AgentHubSettings } from '../../../shared/agent-hub-settings'
-import type { BotHostUpdates } from '../../../shared/rpc-contract/bots-params'
 import { botHomeFolder } from '../../bots/bot-home'
 import type { BotController } from '../../bots/bot-controller'
 import { createBotFromTemplate, type BotTemplateCreateDeps } from '../../bots/bot-template-create'
 import { AGENT_HUB_ORB_BOT_USER_FILE } from './agent-hub-orb-bot-preamble'
-import {
-  agentHubOrbAvatarColorUpdate,
-  agentHubOrbTintAvatarColor
-} from './agent-hub-orb-bot-settings'
+import { agentHubOrbTintAvatarColor } from '../../../shared/agent-hub-orb-bot-tint'
 import { getAgentHubOrbDirectory } from './agent-hub-orb-folder-path'
 import { parseAgentHubOrbMemory } from './agent-hub-orb-identity-files'
 import { agentHubOrbPermissionMode } from './agent-hub-orb-permission-settings'
@@ -110,51 +106,13 @@ async function moveIdentityFiles(
   }
 }
 
-/** The bot fields the Orb settings choose; a name another bot holds stays as it is. */
-function settingsUpdates(
-  bots: readonly Bot[],
-  bot: Bot,
-  settings: AgentHubSettings
-): BotHostUpdates {
-  const updates: BotHostUpdates = {}
-  const { name, tint } = normalizeAgentHubOrbIdentitySettings(settings)
-  const avatarColor = agentHubOrbAvatarColorUpdate(bot, tint)
-  if (avatarColor) {
-    updates.avatarColor = avatarColor
-  }
-  const taken = bots.some(
-    (entry) => entry.id !== bot.id && entry.name.toLowerCase() === name.toLowerCase()
-  )
-  if (name !== bot.name && !taken) {
-    updates.name = name
-  }
-  const chosen = normalizeAgentHubOrbSettings(settings)
-  const agent = isBotAgent(chosen.agent) ? chosen.agent : bot.agent
-  if (agent !== bot.agent) {
-    updates.agent = agent
-  }
-  const mode = agentHubOrbPermissionMode(settings, agent) ?? undefined
-  if (mode !== bot.permissionMode) {
-    updates.permissionMode = mode ?? null
-  }
-  const model = chosen.model ?? undefined
-  if (model !== bot.launch?.model || (updates.agent && bot.launch)) {
-    updates.launch = model ? { model } : null
-  }
-  return updates
-}
-
-async function syncSettings(deps: AgentHubOrbBotDeps, bot: Bot): Promise<Bot> {
-  const updates = settingsUpdates(deps.bots.list(), bot, deps.getSettings())
-  return Object.keys(updates).length ? deps.bots.update(bot.id, updates) : bot
-}
-
 async function makeOrbBot(deps: AgentHubOrbBotDeps, legacy: string): Promise<Bot> {
   const marker = await readMarker(legacy)
   const halfMade = marker && deps.bots.list().find((bot) => bot.id === marker.botId)
   if (halfMade) {
     return halfMade
   }
+  // Only a first-time bot reads the old Orb settings (an upgrade keeps its choices); after it, the bot is the truth.
   const settings = deps.getSettings()
   const chosen = normalizeAgentHubOrbSettings(settings)
   const agent = isBotAgent(chosen.agent) ? chosen.agent : 'claude'
@@ -188,12 +146,12 @@ async function ensureOnce(deps: AgentHubOrbBotDeps): Promise<Bot> {
     await moveIdentityFiles(deps, bot, legacy)
     await writeMarker(legacy, { botId: bot.id, done: true })
   }
-  return syncSettings(deps, bot)
+  return bot
 }
 
 let ensuring: Promise<Bot> | null = null
 
-/** The Orb bot, made on first use and synced with the Orb settings; safe to call on every open. */
+/** The Orb bot, made on first use; safe to call on every open. */
 export function ensureAgentHubOrbBot(deps: AgentHubOrbBotDeps): Promise<Bot> {
   ensuring ??= ensureOnce(deps).finally(() => {
     ensuring = null

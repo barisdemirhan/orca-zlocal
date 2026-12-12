@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 import {
   normalizeAgentHubMicMode,
   normalizeAgentHubAlertOnInfo,
-  normalizeAgentHubAnswerQueue
+  normalizeAgentHubAnswerQueue,
+  normalizeAgentHubFinishedAutoReadDays,
+  normalizeAgentHubFinishedAutoReadKeepFailed
 } from './agent-hub-settings'
 import { createGlobalSettingsFixture } from './settings/global-settings-test-fixture'
 import { normalizeAgentHubOrbIdentitySettings } from './agent-hub-orb-settings'
@@ -23,6 +25,14 @@ it('keeps info alerts on for older profiles and preserves an explicit opt-out', 
   expect(normalizeAgentHubAlertOnInfo(undefined)).toBe(true)
   expect(normalizeAgentHubAlertOnInfo(true)).toBe(true)
   expect(normalizeAgentHubAlertOnInfo(false)).toBe(false)
+})
+
+it('gives older profiles the 7-day auto-read and keeps failures, preserving Never', () => {
+  expect(normalizeAgentHubFinishedAutoReadDays(undefined)).toBe(7)
+  expect(normalizeAgentHubFinishedAutoReadDays(15)).toBe(7)
+  expect(normalizeAgentHubFinishedAutoReadDays(0)).toBe(0)
+  expect(normalizeAgentHubFinishedAutoReadKeepFailed(undefined)).toBe(true)
+  expect(normalizeAgentHubFinishedAutoReadKeepFailed(false)).toBe(false)
 })
 
 it('loads older settings with the answer queue off, automatic opening and approvals excluded', () => {

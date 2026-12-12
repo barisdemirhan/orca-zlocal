@@ -1,24 +1,22 @@
 import type { AgentSessionRecord } from '../../../shared/agent-session/lifecycle/agent-session-record'
 import type { AgentHubOrbSession } from '../../../shared/agent-hub-orb'
-import type { normalizeAgentHubOrbSettings } from '../../../shared/agent-hub-orb-settings'
 import type { StructuredAgentSessionHost } from '../../native-chat/agent-session-wire/host/structured-agent-session-host'
 import type { AgentHubLedger } from '../../runtime/agent-hub/agent-hub-ledger'
 import { AgentHubError } from '../../runtime/agent-hub/agent-hub-error'
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 import { closeAgentHubOrbSession } from './agent-hub-orb-session-close'
 import { HOST_STATE_PERSON } from '../../bots/team-share/teammate-rules'
-
-type OrbSettings = ReturnType<typeof normalizeAgentHubOrbSettings>
+import type { AgentHubOrbSelection } from './agent-hub-orb-bot-selection'
 
 export function agentHubOrbSettingsNeedTransition(
-  previous: OrbSettings | null,
-  settings: OrbSettings,
+  previous: AgentHubOrbSelection | null,
+  settings: AgentHubOrbSelection,
   record: AgentSessionRecord | null
 ): boolean {
   const differentSelection =
     record !== null &&
     (record.provider !== settings.agent || (record.options?.model ?? null) !== settings.model)
-  if (!previous) {
+  if (!previous || previous.botId !== settings.botId) {
     return differentSelection
   }
   return (

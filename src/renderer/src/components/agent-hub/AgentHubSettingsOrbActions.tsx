@@ -8,6 +8,7 @@ import {
   SettingsSegmentedControl
 } from '../settings/form-controls/SettingsFormControls'
 import { agentHubOrbActionLabel } from './agent-hub-orb-action-label'
+import { useAgentHubOrbBot } from './use-agent-hub-orb-bot'
 
 export function AgentHubSettingsOrbActions({
   settings,
@@ -16,6 +17,7 @@ export function AgentHubSettingsOrbActions({
   settings: GlobalSettings
   updateSettings: (updates: Partial<GlobalSettings>) => void
 }): React.JSX.Element {
+  const orbAgent = useAgentHubOrbBot()?.agent
   const modifier = getShortcutPlatform() === 'darwin' ? '⌘' : 'Ctrl'
   const unavailable = translate(
     'auto.agentHub.orb.voiceUnavailable',
@@ -25,8 +27,8 @@ export function AgentHubSettingsOrbActions({
     {
       value: 'live' as const,
       label: agentHubOrbActionLabel('live'),
-      disabled: settings.agentHubOrbAgent !== 'codex',
-      tooltip: settings.agentHubOrbAgent !== 'codex' ? unavailable : undefined
+      disabled: orbAgent !== 'codex',
+      tooltip: orbAgent !== 'codex' ? unavailable : undefined
     },
     { value: 'dictate' as const, label: agentHubOrbActionLabel('dictate') },
     { value: 'text' as const, label: agentHubOrbActionLabel('text') }
@@ -58,7 +60,7 @@ export function AgentHubSettingsOrbActions({
           description={description}
           control={
             <SettingsSegmentedControl<AgentHubOrbAction>
-              value={agentHubOrbLaunchAction(settings, alternate)}
+              value={agentHubOrbLaunchAction(settings, orbAgent, alternate)}
               ariaLabel={label}
               onChange={(action) =>
                 updateSettings(

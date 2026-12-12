@@ -35,6 +35,7 @@ import {
   writeBotAvatarImage
 } from './bot-avatar-revision'
 import { allocateBotHome, makeBotsHome } from './bot-home-workspace'
+import { botsWithOrbRole } from './bot-orb-role'
 import { withoutBotHandover } from './bot-side-chat-handover'
 import { newBotRecord } from './bot-new-record'
 import type { BotControllerDependencies } from './bot-controller-dependencies'
@@ -274,6 +275,25 @@ export class BotController {
         this.deps.botAgentChanged?.(next)
       }
       return next
+    })
+  }
+
+  /** Makes this local bot the Orb and every other local bot an ordinary one, in one change. */
+  setOrb(botId: string): Promise<Bot> {
+    return this.serialize(async () => {
+      const store = requireBotStore(this.deps.getStore())
+      const changed = botsWithOrbRole(store.getBots(), botId, Date.now())
+      for (const bot of changed) {
+        const home = await readBotHomePicture(this.deps, bot)
+        if (home.known) {
+          await writeBotHome(this.deps.filesystem, botHomeFolder(bot, this.deps.botsRoot()), bot)
+        }
+      }
+      for (const bot of changed) {
+        store.saveBot(bot)
+      }
+      this.deps.notifyBotsWritten(false)
+      return requireStoredBot(store, botId)
     })
   }
 

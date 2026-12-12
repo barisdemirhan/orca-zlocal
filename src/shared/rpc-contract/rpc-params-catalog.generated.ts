@@ -5,7 +5,8 @@ import { AntigravityChatAuthConfigSchema } from '../agent-accounts/antigravity/a
 import {
   AgentHubOrbListParamsSchema,
   AgentHubOrbOpenParamsSchema,
-  AgentHubOrbReleaseOperationParamsSchema
+  AgentHubOrbReleaseOperationParamsSchema,
+  AgentHubOrbSetBotParamsSchema
 } from '../agent-hub-orb-params'
 import { HostAccountLaunchEnvParams } from '../agent-launch/startup/host-account-launch-env'
 import {
@@ -1376,6 +1377,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'agentHub.orb.open': AgentHubOrbOpenParamsSchema,
   'agentHub.orb.releaseOperation': AgentHubOrbReleaseOperationParamsSchema,
   'agentHub.orb.remember': AgentHubOrbRememberParams,
+  'agentHub.orb.setBot': AgentHubOrbSetBotParamsSchema,
   'agentHub.peek': AgentHubPeekParams,
   'agentHub.peekControl': AgentHubPeekControlParams,
   'agentHub.presence': AgentHubPresenceParams,

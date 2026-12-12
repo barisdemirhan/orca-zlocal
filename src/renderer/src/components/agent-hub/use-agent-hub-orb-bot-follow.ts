@@ -1,14 +1,15 @@
 import { useEffect, useRef } from 'react'
-import { useAppStore } from '@/store'
-import { normalizeAgentHubOrbSettings } from '../../../../shared/agent-hub-orb-settings'
 import { openAgentHubOrb } from './agent-hub-orb-open'
 import { useAgentHubOrbPanel } from './agent-hub-orb-panel-store'
+import { useAgentHubOrbBot } from './use-agent-hub-orb-bot'
 
-export function useAgentHubOrbSettingsSync(open: boolean): void {
-  const selection = useAppStore((state) => {
-    const settings = normalizeAgentHubOrbSettings(state.settings ?? {})
-    return JSON.stringify([settings.agent, settings.model, settings.permission])
-  })
+/** While the Orb is open, moves it to the Orb bot's own Home chat when the bot changes, and starts a
+ *  new conversation when that bot's agent, model or approvals change. */
+export function useAgentHubOrbBotFollow(open: boolean): void {
+  const bot = useAgentHubOrbBot()
+  const selection = bot
+    ? JSON.stringify([bot.id, bot.agent, bot.launch?.model, bot.permissionMode])
+    : null
   const observed = useRef(selection)
   const generation = useRef(0)
   const pending = useRef(Promise.resolve())
@@ -16,7 +17,7 @@ export function useAgentHubOrbSettingsSync(open: boolean): void {
     const changed = observed.current !== selection
     observed.current = selection
     const issued = ++generation.current
-    if (!changed || !open) {
+    if (!changed || !open || selection === null) {
       return
     }
     // Model text edits settle before asking the host to replace an idle conversation.

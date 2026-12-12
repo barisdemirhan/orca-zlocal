@@ -3,6 +3,8 @@ import { isStructuredAgentId } from './agent-session/lifecycle/provider-handles/
 
 export const AgentHubOrbReleaseOperationParamsSchema = z.object({ operationId: z.string().uuid() })
 
+export const AgentHubOrbSetBotParamsSchema = z.object({ botId: z.string().min(1).max(512) })
+
 export const AgentHubOrbOpenParamsSchema = z
   .object({
     resume: z.object({ sessionId: z.string().min(1).max(512) }).optional(),

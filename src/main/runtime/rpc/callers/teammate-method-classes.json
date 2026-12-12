@@ -1345,6 +1345,7 @@
     "agentHub.orb.close",
     "agentHub.orb.open",
     "agentHub.orb.current",
+    "agentHub.orb.setBot",
     "agentHub.orb.list",
     "agentHub.orb.releaseOperation",
     "agentHub.orb.remember",

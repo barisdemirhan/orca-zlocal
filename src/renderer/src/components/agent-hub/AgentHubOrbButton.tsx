@@ -12,6 +12,7 @@ import { getShortcutPlatform } from '@/lib/keyboard/shortcut-platform'
 import { agentHubOrbLaunchAction } from '../../../../shared/agent-hub-orb-settings'
 import { agentHubOrbActionLabel } from './agent-hub-orb-action-label'
 import { useAgentHubOrbName } from './use-agent-hub-orb-identity'
+import { useAgentHubOrbBot } from './use-agent-hub-orb-bot'
 
 export function AgentHubOrbMark({
   state,
@@ -52,6 +53,7 @@ export function AgentHubOrbButton({
   recall?: boolean
 }): React.JSX.Element {
   const name = useAgentHubOrbName()
+  const orbAgent = useAgentHubOrbBot()?.agent
   const bindings = useAppStore((s) => s.keybindings)
   const settings = useAppStore((s) => s.settings)
   const shortcut = formatOptionalShortcutLabel('agentHub.toggleOrb', bindings)
@@ -69,13 +71,13 @@ export function AgentHubOrbButton({
       hint={
         <span className="flex flex-col gap-1">
           <span className="flex items-center gap-2">
-            {talk} · {agentHubOrbActionLabel(agentHubOrbLaunchAction(settings))} ·
+            {talk} · {agentHubOrbActionLabel(agentHubOrbLaunchAction(settings, orbAgent))} ·
             {shortcut ? <AgentHubShortcut actionId="agentHub.toggleOrb" /> : notSet}
           </span>
           <span>
             {translate('agentHub.orb.modifierClickHint', '{{modifier}}-click · {{action}}', {
               modifier: getShortcutPlatform() === 'darwin' ? '⌘' : 'Ctrl',
-              action: agentHubOrbActionLabel(agentHubOrbLaunchAction(settings, true))
+              action: agentHubOrbActionLabel(agentHubOrbLaunchAction(settings, orbAgent, true))
             })}
           </span>
         </span>

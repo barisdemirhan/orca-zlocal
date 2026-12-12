@@ -4,7 +4,8 @@ import {
   AgentHubOrbConversationSchema,
   AgentHubOrbListParamsSchema,
   AgentHubOrbOpenParamsSchema,
-  AgentHubOrbSessionSchema
+  AgentHubOrbSessionSchema,
+  AgentHubOrbSetBotParamsSchema
 } from './agent-hub-orb-params'
 
 export function createAgentHubOrbApi(
@@ -30,7 +31,10 @@ export function createAgentHubOrbApi(
     list: async (params = {}) =>
       AgentHubOrbConversationSchema.array().parse(
         await invoke('agentHub.orb.list', AgentHubOrbListParamsSchema.parse(params))
-      )
+      ),
+    setBot: async (params) => {
+      await invoke('agentHub.orb.setBot', AgentHubOrbSetBotParamsSchema.parse(params))
+    }
   }
 }
 
@@ -38,5 +42,5 @@ export function createDisabledAgentHubOrbApi(): AgentHubOrbApi {
   const disabled = async (): Promise<never> => {
     throw { code: 'disabled', message: 'Agent Hub Orb is unavailable to paired clients' }
   }
-  return { open: disabled, current: disabled, close: disabled, list: disabled }
+  return { open: disabled, current: disabled, close: disabled, list: disabled, setBot: disabled }
 }

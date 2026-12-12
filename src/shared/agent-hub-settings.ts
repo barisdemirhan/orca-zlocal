@@ -41,10 +41,13 @@ export type AgentHubSettings = AgentHubSurfaceSettings & {
   experimentalAgentHub?: boolean
   /** Agent requests are consumed only while this permission and the experiment are enabled. */
   agentHubAgentControl?: boolean
+  /** No longer read: the Orb bot holds it (first-run bot creation and the floating fallback still do). */
   agentHubOrbAgent?: StructuredAgentId
+  /** No longer read: the Orb bot holds it (first-run bot creation and the floating fallback still do). */
   agentHubOrbModel?: string | null
-  /** Absent until chosen. `free` is Full access; the other chat modes are newer values. */
+  /** No longer read: the Orb bot's approvals apply. `free` is Full access. */
   agentHubOrbPermission?: 'ask' | 'free' | 'accept-edits' | 'auto'
+  /** No longer read: the Orb bot holds it (first-run bot creation and the floating fallback still do). */
   agentHubOrbCwd?: string | null
   agentHubOrbPlacement?: 'floating' | 'dock' | 'statusBar' | 'hidden'
   agentHubOrbPosition?: { x: number; y: number }
@@ -56,10 +59,11 @@ export type AgentHubSettings = AgentHubSurfaceSettings & {
   agentHubOrbDefaultAction?: AgentHubOrbAction
   agentHubOrbAlternateAction?: AgentHubOrbAction
   agentHubOrbSpeakReplies?: boolean
-  /** What Orb calls itself; blank means "Orb". */
+  /** No longer read: the Orb bot's name. */
   agentHubOrbName?: string
+  /** No longer read: the Orb bot holds it (first-run bot creation and the floating fallback still do). */
   agentHubOrbTone?: AgentHubOrbTone
-  /** Colours the idle sphere only; state colours never change. */
+  /** No longer read: the Orb bot's colour tints the idle sphere. */
   agentHubOrbTint?: AgentHubOrbTint
   /** How much the floating sphere moves; the system's Reduce Motion setting does not change it. */
   agentHubOrbMotion?: AgentHubOrbMotion
@@ -97,8 +101,12 @@ export type AgentHubSettings = AgentHubSurfaceSettings & {
   agentHubFocusedPaneOutline?: boolean
   /** Agent Hub "All terminals" also lists plain shells, not only agents. */
   agentHubShowShells?: boolean
-  /** Agent Hub drops finished agents from the Inbox after this many minutes; 0 keeps them until read. */
+  /** No longer read; kept so older profiles and clients still type-check. */
   agentHubFinishedAutoClearMinutes?: number
+  /** Agent Hub marks a finished agent read once it is this many days old; 0 never. */
+  agentHubFinishedAutoReadDays?: number
+  /** Agent Hub never auto-reads failed or interrupted agents. */
+  agentHubFinishedAutoReadKeepFailed?: boolean
   /** Agent Hub tray: seconds its pile stays fanned out when a parked mirror speaks up; 0 never. */
   agentHubTrayPeekSeconds?: number
   /** Agent Hub: how many mirror windows stay open at once; opening more parks the oldest. */
@@ -121,8 +129,8 @@ export type AgentHubSettings = AgentHubSurfaceSettings & {
 
 export const DEFAULT_AGENT_HUB_DOCK_POSITION: AgentHubDockPosition = { edge: 'bottom', offset: 0.5 }
 
-/** Choices for "clear finished agents after"; 0 keeps them until they are read. */
-export const AGENT_HUB_FINISHED_CLEAR_MINUTES = [0, 15, 30, 60] as const
+/** Choices for "mark finished agents read after", in days; 0 never. */
+export const AGENT_HUB_FINISHED_AUTO_READ_DAYS = [1, 3, 7, 0] as const
 
 /** Choices for how many mirror windows may be open at once. */
 export const AGENT_HUB_MIRROR_WINDOW_CAP_MIN = 1
@@ -193,8 +201,12 @@ export function normalizeAgentHubTerminalSort(value: unknown): AgentHubTerminalS
   return AGENT_HUB_TERMINAL_SORTS.find((sort) => sort === value) ?? 'smart'
 }
 
-export function normalizeAgentHubFinishedClearMinutes(value: unknown): number {
-  return AGENT_HUB_FINISHED_CLEAR_MINUTES.find((minutes) => minutes === value) ?? 0
+export function normalizeAgentHubFinishedAutoReadDays(value: unknown): number {
+  return AGENT_HUB_FINISHED_AUTO_READ_DAYS.find((days) => days === value) ?? 7
+}
+
+export function normalizeAgentHubFinishedAutoReadKeepFailed(value: unknown): boolean {
+  return value !== false
 }
 
 export function normalizeAgentHubTrayPeekSeconds(value: unknown): number {

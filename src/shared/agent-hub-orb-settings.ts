@@ -80,8 +80,10 @@ export function normalizeAgentHubOrbIdentitySettings(settings: AgentHubSettings)
   }
 }
 
+/** The Orb's default (or alternate) open action; unset, Live for a Codex Orb bot and dictation otherwise. */
 export function agentHubOrbLaunchAction(
   settings: AgentHubSettings | null | undefined,
+  orbAgent: string | undefined,
   alternate = false
 ): AgentHubOrbAction {
   const action = alternate
@@ -90,5 +92,5 @@ export function agentHubOrbLaunchAction(
   if (action === 'live' || action === 'dictate' || action === 'text') {
     return action
   }
-  return alternate ? 'text' : settings?.agentHubOrbAgent === 'codex' ? 'live' : 'dictate'
+  return alternate ? 'text' : orbAgent === 'codex' ? 'live' : 'dictate'
 }

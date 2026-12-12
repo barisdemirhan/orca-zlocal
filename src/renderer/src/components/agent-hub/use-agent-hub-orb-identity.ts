@@ -1,18 +1,19 @@
-import { useAppStore } from '@/store'
+import { agentHubOrbTintOfAvatarColor } from '../../../../shared/agent-hub-orb-bot-tint'
 import {
   normalizeAgentHubOrbName,
-  normalizeAgentHubOrbTint,
   type AgentHubOrbTint
 } from '../../../../shared/agent-hub-orb-identity'
+import { readAgentHubOrbBot, useAgentHubOrbBot } from './use-agent-hub-orb-bot'
 
+/** What the Orb is called and tinted: its bot's name and colour. */
 export function useAgentHubOrbName(): string {
-  return useAppStore((state) => normalizeAgentHubOrbName(state.settings?.agentHubOrbName))
+  return normalizeAgentHubOrbName(useAgentHubOrbBot()?.name)
 }
 
 export function useAgentHubOrbTint(): AgentHubOrbTint {
-  return useAppStore((state) => normalizeAgentHubOrbTint(state.settings?.agentHubOrbTint))
+  return agentHubOrbTintOfAvatarColor(useAgentHubOrbBot()?.avatarColor)
 }
 
 export function readAgentHubOrbName(): string {
-  return normalizeAgentHubOrbName(useAppStore.getState().settings?.agentHubOrbName)
+  return normalizeAgentHubOrbName(readAgentHubOrbBot()?.name)
 }
