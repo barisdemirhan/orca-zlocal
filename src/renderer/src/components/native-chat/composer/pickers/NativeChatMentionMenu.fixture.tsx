@@ -6,7 +6,7 @@ import { BotAvatarTile } from '../../../bots/BotAvatar'
 import { rankNativeChatRoomMembers } from '../../../../../../shared/native-chat/input/native-chat-room-mentions'
 import { NativeChatRoomContext } from '../../native-chat-room-context'
 import { nativeChatAppearanceStyle } from '../../appearance/native-chat-appearance-style'
-import { NativeChatMentionMenu } from './NativeChatAutocompleteMenus'
+import { NativeChatMentionMenu } from './NativeChatMentionMenu'
 
 // A seeded roster ranked by the real matcher. File results stand in for a connected workspace.
 const BOTS: [name: string, detail: string, emoji: string, paused?: true][] = [

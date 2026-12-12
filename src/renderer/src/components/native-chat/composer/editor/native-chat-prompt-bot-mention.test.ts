@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { nativeChatPromptPills, promptText } from './native-chat-prompt-document'
 import {
   BOT_MENTION_NODE,
+  PROJECT_MENTION_NODE,
   promptTextContent,
   restorePromptBotMentions
 } from './native-chat-prompt-document-text'
@@ -47,5 +48,32 @@ describe('a bot mention on a paired computer in the composer', () => {
     editor = new Editor({ extensions: [StarterKit, ...nativeChatPromptPills], content: restored })
     expect(mentions(editor.state.doc)[0]).toMatchObject({ client: 'dd185177-ed26' })
     expect(promptText(editor.state.doc)).toBe(TEXT)
+  })
+})
+
+describe('a project or workspace mention in the composer', () => {
+  const PICKED =
+    'in [Project: api \\[v2\\]](project:r1) on [Workspace: fix](workspace:r1%3A%3A%2Ftmp%2Ffix) vs [Project: api \\[v2\\]](project:r1) and [Project: odd](workspace:w1)'
+
+  it('becomes a pill, keeps repeats and reads back as the exact token', () => {
+    editor = new Editor({
+      extensions: [StarterKit, ...nativeChatPromptPills],
+      content: restorePromptBotMentions({
+        type: 'doc',
+        content: [{ type: 'paragraph', content: [{ type: 'text', text: PICKED }] }]
+      })
+    })
+    const picked: unknown[] = []
+    editor.state.doc.descendants((node) => {
+      if (node.type.name === PROJECT_MENTION_NODE) {
+        picked.push([node.attrs.kind, node.attrs.id, node.attrs.name])
+      }
+    })
+    expect(picked).toEqual([
+      ['project', 'r1', 'api [v2]'],
+      ['workspace', 'r1::/tmp/fix', 'fix'],
+      ['project', 'r1', 'api [v2]']
+    ])
+    expect(promptText(editor.state.doc)).toBe(PICKED)
   })
 })

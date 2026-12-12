@@ -13,7 +13,7 @@ import type {
 import type { NativeChatMentionChatDrill } from './use-native-chat-mention-chat-drill'
 import type { NativeChatRoomMention } from '../native-chat-composer-types'
 import type { BotChatTreeChat } from '../../../../../../shared/bots/bot-chat-tree'
-import { NativeChatMentionMenu } from './NativeChatAutocompleteMenus'
+import { NativeChatMentionMenu } from './NativeChatMentionMenu'
 
 const avatar = (emoji: string, size = 'size-5') => (
   <BotAvatarTile src={null} fallback={emoji} className={`${size} shrink-0 rounded-sm text-2xs`} />
@@ -126,7 +126,7 @@ function picker(
 
 function drill(filter: string | null): NativeChatMentionChatDrill {
   return {
-    open: filter === null ? null : { botId: 'perf', filter },
+    open: filter === null ? null : { id: 'perf', filter },
     parent: null,
     activeIndex: 0,
     setActiveIndex: () => {},

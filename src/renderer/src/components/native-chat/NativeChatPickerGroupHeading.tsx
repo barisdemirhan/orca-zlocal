@@ -6,6 +6,8 @@ const GROUP_HEADINGS = {
   agents: (t: Translate) => t('components.native-chat.composer.agents', 'Agents'),
   recent: (t: Translate) => t('components.native-chat.composer.recent', 'Recent'),
   bots: (t: Translate) => t('components.native-chat.composer.bots', 'Bots'),
+  projects: (t: Translate) => t('components.native-chat.composer.projects', 'Projects'),
+  workspaces: (t: Translate) => t('components.native-chat.composer.workspaces', 'Workspaces'),
   files: (t: Translate) => t('components.native-chat.composer.files', 'Files')
 }
 

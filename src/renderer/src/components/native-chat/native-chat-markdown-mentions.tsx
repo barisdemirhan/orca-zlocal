@@ -13,6 +13,12 @@ import {
   SLACK_MENTION_HREF,
   type SlackPeople
 } from '../../../../shared/connectors/slack-message-markup'
+import {
+  PROJECT_MENTION_PREFIX,
+  WORKSPACE_MENTION_PREFIX,
+  splitProjectMentions
+} from '../../../../shared/native-chat/input/project-mention-token'
+import { NativeChatProjectMentionChip } from './project-mentions/NativeChatProjectMentionChip'
 import { showSlackMentionTokens } from '../../../../shared/connectors/slack-mention-tokens'
 
 /** Room member names whose `@Name` mentions render as chips in this chat's messages. */
@@ -20,7 +26,15 @@ export const NativeChatMentionNamesContext = createContext<readonly string[] | n
 
 const NO_NAMES: readonly string[] = []
 
-/** The names to chip, or none at all; text holding a picked bot's token chips it with no names. */
+// How a picked bot's, chat's, project's or workspace's link starts in a message.
+const PICKED_LINKS = [
+  BOT_ADDRESS_PREFIX,
+  BOT_CHAT_MENTION_PREFIX,
+  PROJECT_MENTION_PREFIX,
+  WORKSPACE_MENTION_PREFIX
+].map((prefix) => `](${prefix}`)
+
+/** The names to chip, or none at all; text holding a picked mention's token chips it with no names. */
 export function withBoundBotMentions(
   names: readonly string[] | null,
   content: string
@@ -28,10 +42,7 @@ export function withBoundBotMentions(
   if (names?.length) {
     return names
   }
-  return content.includes(`](${BOT_ADDRESS_PREFIX}`) ||
-    content.includes(`](${BOT_CHAT_MENTION_PREFIX}`)
-    ? NO_NAMES
-    : null
+  return PICKED_LINKS.some((link) => content.includes(link)) ? NO_NAMES : null
 }
 
 /** A picked chat's current title in a sent message, looked up by id; a chat gone from the bot's list
@@ -49,6 +60,7 @@ export const NativeChatMentionEveryoneContext = createContext(true)
 // Hast property sanitize must let through to the span renderer.
 const MENTION_PROPERTY = 'dataOrcaMention'
 const BOT_CHAT_PROPERTY = 'dataOrcaBotChat'
+const PROJECT_PROPERTY = 'dataOrcaProject'
 const SKIPPED = new Set([
   'code',
   'inlineCode',
@@ -82,6 +94,23 @@ function mentionNodes(value: string, names: readonly string[], everyone: boolean
   return botGroupMentionSegments(value, names, everyone).map((segment) =>
     segment.mention ? mentionNode(segment.text) : { type: 'text', value: segment.text }
   )
+}
+
+// A picked project or workspace keeps its token, which says what to draw.
+function pickedProject(node: MarkdownNode, source: string): MarkdownNode | null {
+  const { start, end } = node.position ?? {}
+  if (node.type !== 'link' || start?.offset === undefined || end?.offset === undefined) {
+    return null
+  }
+  const [mention] = splitProjectMentions(source.slice(start.offset, end.offset))
+  if (!mention || typeof mention === 'string') {
+    return null
+  }
+  return {
+    type: 'text',
+    value: mention.name,
+    data: { hName: 'span', hProperties: { [PROJECT_PROPERTY]: mention.token } }
+  }
 }
 
 // `[Bot: <name>](bot:<id>)`, a bot picked in a workspace chat, parses as a link; it shows as its chip,
@@ -125,7 +154,10 @@ function splitMentions(
     if (child.type === 'text' && child.value !== undefined && !child.data) {
       return mentionNodes(child.value, names, everyone)
     }
-    const bot = (slackMentions ? slackMention(child) : null) ?? pickedBot(child, source)
+    const bot =
+      (slackMentions ? slackMention(child) : null) ??
+      pickedBot(child, source) ??
+      pickedProject(child, source)
     if (bot) {
       return [bot]
     }
@@ -141,8 +173,15 @@ const MENTION_CHIP = 'rounded-sm bg-accent px-0.5 font-medium text-foreground'
 function MentionSpan({
   node: _node,
   'data-orca-bot-chat': chat,
+  'data-orca-project': project,
   ...props
-}: SpanProps & { 'data-orca-bot-chat'?: string }): React.JSX.Element {
+}: SpanProps & {
+  'data-orca-bot-chat'?: string
+  'data-orca-project'?: string
+}): React.JSX.Element {
+  if (project) {
+    return <NativeChatProjectMentionChip token={project} className={MENTION_CHIP} />
+  }
   if (chat) {
     return <BotChatMentionChip {...props} chat={chat} />
   }
@@ -194,7 +233,7 @@ export function createNativeChatMentionExtension(
         splitMentions(tree, names, everyone, String(file.value), slackMentions)
       }
     ],
-    sanitizeAttributes: { span: [MENTION_PROPERTY, BOT_CHAT_PROPERTY] },
+    sanitizeAttributes: { span: [MENTION_PROPERTY, BOT_CHAT_PROPERTY, PROJECT_PROPERTY] },
     components: { span: MentionSpan }
   }
 }

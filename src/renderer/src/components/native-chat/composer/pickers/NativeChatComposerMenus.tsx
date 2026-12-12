@@ -1,6 +1,7 @@
 import type { ComposerAutocomplete } from '../../../../../../shared/native-chat/input/composer/native-chat-composer-autocomplete'
 import type { NativeChatPickerItem } from '../../../../../../shared/native-chat/input/composer/native-chat-picker-items'
-import { NativeChatMentionMenu, NativeChatPickerMenu } from './NativeChatAutocompleteMenus'
+import { NativeChatPickerMenu } from './NativeChatAutocompleteMenus'
+import { NativeChatMentionMenu } from './NativeChatMentionMenu'
 import type { NativeChatMentionFiles } from './use-native-chat-mention-files'
 
 /** The open `/` or `@` list above a composer. */

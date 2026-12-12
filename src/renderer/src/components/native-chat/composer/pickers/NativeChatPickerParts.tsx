@@ -6,6 +6,7 @@ import type { NativeChatPickerItem } from '../../../../../../shared/native-chat/
 import { createPortal } from 'react-dom'
 import { autoUpdate, computePosition, offset, size } from '@floating-ui/dom'
 import { useLayoutEffect, useRef, useState } from 'react'
+import { ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/class-names'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 
@@ -170,6 +171,35 @@ export function PickerOptionButton({
       }
     >
       {children}
+    </button>
+  )
+}
+
+/** Opens a row one level down. Beside the option, never inside it, so the row stays one list option;
+ *  → is the keyboard way. */
+export function PickerDrillButton({
+  label,
+  onClick,
+  className = 'flex'
+}: {
+  label: string
+  onClick: () => void
+  className?: string
+}): React.JSX.Element {
+  return (
+    <button
+      type="button"
+      tabIndex={-1}
+      aria-hidden
+      onPointerDown={(event) => event.preventDefault()}
+      onClick={onClick}
+      className={cn(
+        'absolute top-1/2 right-2 h-6 -translate-y-1/2 items-center gap-0.5 rounded-md px-1.5 text-xs text-muted-foreground hover:bg-background/60 hover:text-foreground',
+        className
+      )}
+    >
+      {label}
+      <ChevronRight aria-hidden className="size-3" />
     </button>
   )
 }
