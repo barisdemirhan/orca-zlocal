@@ -56,18 +56,19 @@ export function AgentHubInboxMoreMenu({
   return (
     <DropdownMenu>
       <Tooltip>
-        <TooltipTrigger asChild>
-          <DropdownMenuTrigger asChild>
+        {/* Why: the outer trigger's data-state wins; rows keep this button shown only while it reads "open". */}
+        <DropdownMenuTrigger asChild>
+          <TooltipTrigger asChild>
             <button
               type="button"
               tabIndex={-1}
               aria-label={label}
-              className="grid size-6 place-items-center rounded-md text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground"
+              className="grid size-6 place-items-center rounded-md text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground data-[state=open]:bg-foreground/[0.08] data-[state=open]:text-foreground"
             >
               {children}
             </button>
-          </DropdownMenuTrigger>
-        </TooltipTrigger>
+          </TooltipTrigger>
+        </DropdownMenuTrigger>
         <TooltipContent side="top" sideOffset={4}>
           {label}
         </TooltipContent>
