@@ -2,7 +2,6 @@ import { useEffect } from 'react'
 import type { Bot } from '../../../../shared/bot-types'
 import { useBotChatTree } from '../bots/use-bot-chat-tree'
 import { AgentHubInboxSenderCard, type AgentHubInboxRunning } from './AgentHubInboxSenderCard'
-import { AgentHubInboxSenderRow } from './AgentHubInboxSenderRow'
 import type { AgentHubInboxEntryContext } from './AgentHubInboxEntryView'
 import type { AgentHubInboxView } from './use-agent-hub-inbox-view'
 
@@ -33,30 +32,13 @@ export function AgentHubInboxSection({
   context: AgentHubInboxEntryContext
   running?: AgentHubInboxRunning
 }): React.JSX.Element {
-  if (view.mode === 'suggestions') {
-    return (
-      <section
-        data-agent-hub-box={view.side}
-        className="mb-2 rounded-xl border border-foreground/[0.07] bg-foreground/[0.015] p-1.5"
-      >
-        {view.rows.map((row) => (
-          <AgentHubInboxSenderRow
-            key={row.entry.id}
-            row={row}
-            selected={view.selectedKey === row.entry.id}
-            open={view.expandedKey === row.entry.id}
-            onToggle={() => view.toggle(row.entry.id)}
-            context={context}
-          />
-        ))}
-      </section>
-    )
-  }
   return (
     <section data-agent-hub-box={view.side} className="mb-2">
       {view.cards.map((card) => {
         const bot =
-          card.side === 'bots' ? card.rows.find(({ entry }) => entry.bot)?.entry.bot : null
+          card.side === 'bots' && view.mode !== 'suggestions'
+            ? card.rows.find(({ entry }) => entry.bot)?.entry.bot
+            : null
         return (
           <div key={card.key}>
             {bot ? (

@@ -5,7 +5,7 @@ import { AgentHubInboxMoreMenu } from './AgentHubInboxMenu'
 import { HubRowAction } from './AgentHubRowActions'
 import type { AgentHubInboxMenuItem } from './agent-hub-inbox-menus'
 
-function TextAction({
+export function TextAction({
   disabled,
   onClick,
   children

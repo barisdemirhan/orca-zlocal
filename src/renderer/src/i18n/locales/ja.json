@@ -34923,6 +34923,8 @@
       "noResults": "結果なし",
       "noSuggestions": "提案なし",
       "openRequest": "リクエストを開く",
+      "openSource": "ソースを開く",
+      "suggestionAsk": "ボットへのリクエスト",
       "failed": "失敗",
       "interrupted": "中断",
       "more": "その他",

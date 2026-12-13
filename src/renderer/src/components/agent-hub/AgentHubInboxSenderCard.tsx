@@ -10,6 +10,7 @@ import { AgentHubBotOriginGlyph, originLabel } from './AgentHubBotMark'
 import type { AgentHubInboxEntryContext } from './AgentHubInboxEntryView'
 import { HubCollapse, HubFoldChevron } from './AgentHubFold'
 import { AgentHubInboxItemRow } from './AgentHubInboxItemRow'
+import { AgentHubInboxSuggestionRow } from './AgentHubInboxSuggestionRow'
 import { AgentHubInboxContextMenu, AgentHubInboxMoreMenu } from './AgentHubInboxMenu'
 import { AgentHubInboxTime } from './AgentHubInboxParts'
 import { agentHubInboxSenderMenu, agentHubInboxSenderMuteKey } from './agent-hub-inbox-menus'
@@ -50,6 +51,9 @@ export function AgentHubInboxSenderCard({
   const host = useBotHostLabel(hostId) ?? card.project?.hostChip ?? sender.hostChip
   const muted = useAgentHubSenderMuted(agentHubInboxSenderMuteKey(sender))
   const results = view.mode === 'results'
+  const suggestions = view.mode === 'suggestions'
+  // Why: a suggestions card is newest first, so its head speaks for the row listed first.
+  const lead = suggestions ? card.rows[0]! : card.oldest
   const countShown = results ? card.rows.length - card.failed : card.rows.length
   const open = view.openCards.has(card.key)
   const selected = view.selectedCardKey === card.key
@@ -69,7 +73,7 @@ export function AgentHubInboxSenderCard({
             }
           ]
         : []
-  const ghosts =
+  const answered =
     view.mode === 'needs-you'
       ? view.ghosts.filter((ghost) => card.groups.some(({ key }) => key === ghost.groupKey))
       : []
@@ -112,13 +116,15 @@ export function AgentHubInboxSenderCard({
               </span>
             ) : null}
             <span className="min-w-0 flex-1 truncate font-normal text-muted-foreground">
-              {open ? null : agentHubInboxEntryGist(card.oldest.entry)}
+              {open ? null : agentHubInboxEntryGist(lead.entry)}
             </span>
             {countShown > 0 ? (
               <span
                 className={cn(
                   'shrink-0 font-mono text-[11px]',
-                  results ? 'text-status-success' : 'text-agent-question-text'
+                  results && 'text-status-success',
+                  suggestions && 'text-foreground/80',
+                  !results && !suggestions && 'text-agent-question-text'
                 )}
               >
                 {countShown}
@@ -131,7 +137,7 @@ export function AgentHubInboxSenderCard({
                 })}
               </span>
             ) : null}
-            <AgentHubInboxTime since={card.oldest.entry.since} now={context.now} />
+            <AgentHubInboxTime since={lead.entry.since} now={context.now} />
           </button>
           {results && paneKeys.length > 0 ? (
             <button
@@ -167,21 +173,30 @@ export function AgentHubInboxSenderCard({
                 </span>
               </div>
             ) : null}
-            {section.rows.map((row) => (
-              <AgentHubInboxItemRow
-                key={row.entry.id}
-                row={row}
-                projectRow={card.project !== null}
-                view={view}
-                context={context}
-              />
-            ))}
+            {section.rows.map((row) =>
+              row.entry.kind === 'suggestion' ? (
+                <AgentHubInboxSuggestionRow
+                  key={row.entry.id}
+                  row={row}
+                  view={view}
+                  context={context}
+                />
+              ) : (
+                <AgentHubInboxItemRow
+                  key={row.entry.id}
+                  row={row}
+                  projectRow={card.project !== null}
+                  view={view}
+                  context={context}
+                />
+              )
+            )}
           </div>
         ))}
-        {ghosts.map((ghost) => (
-          <AgentHubInboxAnswered key={ghost.id} name={ghost.name} />
+        {answered.map((item) => (
+          <AgentHubInboxAnswered key={item.id} name={item.name} />
         ))}
-        {running && runningCount > 0 ? (
+        {running && runningCount > 0 && !suggestions ? (
           <button
             type="button"
             tabIndex={-1}

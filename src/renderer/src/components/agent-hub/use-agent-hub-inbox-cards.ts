@@ -13,13 +13,11 @@ import {
 } from './agent-hub-inbox-sender-cards'
 import { useAgentHubPanelListState, type AgentHubInboxMode } from './agent-hub-panel-list-state'
 
-const NO_CARDS: AgentHubInboxSenderCard[] = []
-
 function sessionOf(thread: AgentPaneThread): string | null {
   return findAgentHubChatTab(useAppStore.getState(), thread.tab.id)?.entityId ?? null
 }
 
-/** The mode's sender cards and their rows; Suggestions stays one flat list. */
+/** The mode's sender cards and their rows, in the order the cards list them. */
 export function useAgentHubInboxCards(
   boxes: AgentHubInboxModel['boxes'],
   side: AgentHubInboxSide,
@@ -43,25 +41,14 @@ export function useAgentHubInboxCards(
   const groups = boxes.find((box) => box.side === side)?.groups
   const cards = useMemo(
     () =>
-      mode === 'suggestions'
-        ? NO_CARDS
-        : buildAgentHubInboxCards(groups ?? [], {
-            mode,
-            within: sortWithin,
-            projectOf: (entry) => projectOf?.(entry) ?? null,
-            placeOf: (entry, groupKey) =>
-              agentHubInboxChatPlace(entry, trees.get(groupKey), sessionOf)
-          }),
+      buildAgentHubInboxCards(groups ?? [], {
+        mode,
+        within: sortWithin,
+        projectOf: (entry) => projectOf?.(entry) ?? null,
+        placeOf: (entry, groupKey) => agentHubInboxChatPlace(entry, trees.get(groupKey), sessionOf)
+      }),
     [groups, mode, projectOf, sortWithin, trees]
   )
-  const rows = useMemo(
-    () =>
-      mode === 'suggestions'
-        ? (groups ?? []).flatMap((group) =>
-            group.suggestions.map((entry) => ({ group, entry, workerName: null }))
-          )
-        : cards.flatMap((card) => card.rows),
-    [cards, groups, mode]
-  )
+  const rows = useMemo(() => cards.flatMap((card) => card.rows), [cards])
   return { cards, rows, reportBotTree }
 }

@@ -103,13 +103,7 @@ export function useAgentHubInboxView(
   const card =
     headerCard ?? cards.find((entry) => entry.rows.some((row) => row.entry.id === selected?.id))
   const expanded = rows.some(({ entry }) => entry.id === expandedKey) ? expandedKey : null
-  const order = useMemo(
-    () =>
-      mode === 'suggestions'
-        ? rows.map(({ entry }) => entry.id)
-        : visibleAgentHubInboxKeys(cards, openCards),
-    [cards, mode, openCards, rows]
-  )
+  const order = useMemo(() => visibleAgentHubInboxKeys(cards, openCards), [cards, openCards])
 
   useEffect(() => {
     const wanted = initialEntryId.current

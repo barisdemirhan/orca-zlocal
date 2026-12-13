@@ -11,6 +11,7 @@ import type {
   AgentHubInboxModel
 } from './agent-hub-inbox-model'
 import { useAgentHubInboxView, type AgentHubInboxView } from './use-agent-hub-inbox-view'
+import { mockSuggestions } from './agent-hub-inbox-suggestion-fixtures'
 import { finishedAgentHubPaneKeys } from './agent-hub-inbox-later'
 
 const no = (): void => {}
@@ -127,14 +128,7 @@ const group = (
   ...parts
 })
 
-const suggestion = (name: string, id: string, title: string): AgentHubInboxItem => ({
-  id,
-  senderKey: name,
-  side: 'bots',
-  kind: 'suggestion',
-  since: null,
-  payload: { type: 'suggestion', bot: bot(name), suggestion: { title } as never }
-})
+const SUGGESTIONS = mockSuggestions(NOW, bot)
 
 const BUSY: AgentHubInboxItemGroup[][] = [
   [
@@ -145,10 +139,7 @@ const BUSY: AgentHubInboxItemGroup[][] = [
         }),
         botAsk('Ada', 'a2', 'Rotate the leaked token now?', 18)
       ],
-      suggestions: [
-        suggestion('Ada', 's1', 'Archive stale branches'),
-        suggestion('Ada', 's2', 'Clean the logs')
-      ]
+      suggestions: SUGGESTIONS.Ada
     }),
     group('Mira', 'bots', {
       asks: [
@@ -160,7 +151,8 @@ const BUSY: AgentHubInboxItemGroup[][] = [
           origin: 'worker',
           bot: bot('Mira')
         }
-      ]
+      ],
+      suggestions: SUGGESTIONS.Mira
     }),
     group('Kai', 'bots', {
       asks: [botAsk('Kai', 'k1', 'Notify the customer?', 6, { hostId: CB })]
@@ -204,14 +196,13 @@ function modelOf(boxes: AgentHubInboxItemGroup[][], hidden = 0): AgentHubInboxMo
 function viewOf(
   model: AgentHubInboxModel,
   selectedKey: string | null,
-  showResults: boolean
+  mode: 'needs-you' | 'results' | 'suggestions'
 ): AgentHubInboxView {
   const groupForSelection = model.boxes
     .flatMap((box) => box.groups)
     .find((group) => group.key.endsWith(`:${selectedKey}`) || group.key === selectedKey)
   const side = groupForSelection?.side ?? 'bots'
   const groups = model.boxes.find((box) => box.side === side)?.groups ?? []
-  const mode = showResults ? 'results' : 'needs-you'
   const cards = buildAgentHubInboxCards(groups, {
     mode,
     within: 'longest',
@@ -261,9 +252,13 @@ const context: AgentHubInboxEntryContext = {
   onOpenBotSettings: no
 }
 
-function render(boxes: AgentHubInboxItemGroup[][], selected: string | null, showResults = false) {
+function render(
+  boxes: AgentHubInboxItemGroup[][],
+  selected: string | null,
+  mode: 'needs-you' | 'results' | 'suggestions' = 'needs-you'
+) {
   const model = modelOf(boxes)
-  const view = viewOf(model, selected, showResults)
+  const view = viewOf(model, selected, mode)
   return (
     <div className="bg-popover p-2.5">
       <AgentHubInboxSubHeader model={model} view={view} finishedKeys={['d1']} onMarkRead={no} />
@@ -296,7 +291,7 @@ export const resultsSelected = defineFixture({
   width: 560,
   store,
   setup,
-  render: () => render(BUSY, 'codex', true)
+  render: () => render(BUSY, 'codex', 'results')
 })
 const PLAIN_SIDE_ASK: AgentHubInboxItem = (() => {
   const base = botAsk('Scotty', 'p1', 'Ship tonight, or clean the migration first?', 840, {
@@ -313,6 +308,12 @@ const PLAIN_SIDE_ASK: AgentHubInboxItem = (() => {
   }
   return { ...base, payload: { ...base.payload, item } }
 })()
+export const suggestions = defineFixture({
+  width: 560,
+  store,
+  setup,
+  render: () => render(BUSY, 'Ada', 'suggestions')
+})
 export const plainSideChat = defineFixture({
   width: 560,
   store,

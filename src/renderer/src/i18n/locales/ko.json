@@ -34923,6 +34923,8 @@
       "noResults": "결과 없음",
       "noSuggestions": "제안 없음",
       "openRequest": "요청 열기",
+      "openSource": "소스 열기",
+      "suggestionAsk": "봇에게 보낼 요청",
       "failed": "실패",
       "interrupted": "중단됨",
       "more": "더 보기",

@@ -3,7 +3,7 @@ import type { BotChatOrigin } from '../../../../shared/bots/bot-chat-tree'
 import type { AgentHubInboxSide, AgentHubInboxSort } from './agent-hub-inbox-groups'
 import type { AgentHubInboxItem, AgentHubInboxItemGroup } from './agent-hub-inbox-model'
 
-export type AgentHubInboxCardMode = 'needs-you' | 'results'
+export type AgentHubInboxCardMode = 'needs-you' | 'results' | 'suggestions'
 
 export type AgentHubInboxProject = {
   key: string
@@ -59,10 +59,13 @@ function entriesOf(
   group: AgentHubInboxItemGroup,
   mode: AgentHubInboxCardMode
 ): AgentHubInboxItem[] {
+  if (mode === 'suggestions') {
+    return group.suggestions
+  }
   return mode === 'needs-you' ? group.asks : [...group.fails, ...group.results]
 }
 
-/** Needs you: by wait, unknown times last. Results: failures first, then newest. */
+/** Needs you: by wait, unknown times last. Results: failures first, then newest. Suggestions: newest, unknown last. */
 function rowOrder(inputs: AgentHubInboxCardInputs) {
   return (a: AgentHubInboxRow, b: AgentHubInboxRow): number => {
     if (inputs.mode === 'results') {
@@ -72,6 +75,9 @@ function rowOrder(inputs: AgentHubInboxCardInputs) {
       )
     }
     const [x, y] = [a.entry.since, b.entry.since]
+    if (inputs.mode === 'suggestions') {
+      return x === null || y === null ? Number(x === null) - Number(y === null) : y - x
+    }
     if (x === null || y === null) {
       return Number(x === null) - Number(y === null)
     }
@@ -85,7 +91,10 @@ function sectionsOf(
 ): AgentHubInboxSection[] {
   const sections = new Map<string, AgentHubInboxSection>()
   for (const row of rows) {
-    const place = row.group.side === 'bots' ? inputs.placeOf(row.entry, row.group.key) : null
+    const place =
+      row.group.side === 'bots' && inputs.mode !== 'suggestions'
+        ? inputs.placeOf(row.entry, row.group.key)
+        : null
     const key = place?.key ?? ''
     let section = sections.get(key)
     if (!section) {
