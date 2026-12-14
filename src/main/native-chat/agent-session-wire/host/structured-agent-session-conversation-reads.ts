@@ -1,3 +1,4 @@
+import { optionCatalogAgent } from '../../../../shared/agent-session/options/option-catalog-agent'
 import { agentSessionLeaseOwnerVerdict } from '../../../../shared/agent-session/lifecycle/leases/agent-session-lease-adjudication'
 import { holdStructuredMailSources } from '../observations/structured-agent-session-mail-sources'
 import {
@@ -26,12 +27,7 @@ import {
   structuredSendAnswer
 } from '../delivery/structured-agent-session-queued-send-answer'
 import type { StructuredAgentSessionHostRuntimeState } from './structured-agent-session-host-runtime-state'
-import type {
-  AgentSessionPluginClientAnswer,
-  AgentSessionPluginClientCall
-} from '../../../../shared/agent-session/plugin-surfaces/agent-session-plugin-client-wire'
-import { structuredAgentSessionPluginUi } from '../providers/structured-agent-session-plugin-ui-adapter'
-import type { AgentSessionPluginUiAction } from '../../../../shared/agent-session/plugin-surfaces/agent-session-plugin-surface-wire'
+import { structuredAgentSessionPluginUiReads } from '../providers/structured-agent-session-plugin-ui-adapter'
 import type { JournalMailAttempt } from '../../agent-session-journal/journal-mail-observation'
 import { compareAgentJournalItems } from '../../../../shared/agent-session/journal/agent-session-journal-position'
 import {
@@ -99,10 +95,6 @@ export function createStructuredAgentSessionConversationReads(context: () => Rea
     return opened
   }
   const journalOf = async (id: string) => (await context().conversation(id)).journal
-  const pluginUiOf = (id: string) => {
-    const { deps } = context()
-    return structuredAgentSessionPluginUi(deps.agents, deps.store.getConversation(id)?.provider)
-  }
   return {
     currentWorkAtRest: async (sessionId: string) => {
       await context().conversation(sessionId)
@@ -230,13 +222,7 @@ export function createStructuredAgentSessionConversationReads(context: () => Rea
       void refreshOpenAtRest(input.sessionId)
       return unsubscribe
     },
-    actOnPluginUi: (id: string, action: AgentSessionPluginUiAction): Promise<void> =>
-      pluginUiOf(id)?.act(id, action) ?? Promise.resolve(),
-    callPluginUiClient: (
-      id: string,
-      call: AgentSessionPluginClientCall
-    ): Promise<AgentSessionPluginClientAnswer> =>
-      pluginUiOf(id)?.callClient(id, call) ?? Promise.resolve(null),
+    ...structuredAgentSessionPluginUiReads(() => context().deps),
     revealSession: (id: string) => revealStructuredAgentSession(context().deps, id, openForReveal),
     sessionAgent: (id: string) => context().deps.store.getConversation(id)?.provider ?? null,
     /** After an out-of-turn options write, so an open tab re-reads the chat's options. */
@@ -260,6 +246,19 @@ export function createStructuredAgentSessionConversationReads(context: () => Rea
     agentStarting: (id: string): boolean => {
       const { runtimeState, sessions } = context()
       return runtimeState.startFlights.has(id) || sessions.get(id)?.child?.phase === 'starting'
+    },
+    hasRunningAgent: (agent: string): boolean => {
+      const { runtimeState, sessions, deps } = context()
+      const matches = (id: string) => {
+        const provider = deps.store.getConversation(id)?.provider
+        return !provider || optionCatalogAgent(provider) === optionCatalogAgent(agent)
+      }
+      for (const [id, session] of sessions) {
+        if (session.child && matches(id)) {
+          return true
+        }
+      }
+      return runtimeState.startFlights.startingSessionIds().some(matches)
     },
     /** Its agent is attached, or a start is under way. */
     agentRunning: (id: string): boolean => {

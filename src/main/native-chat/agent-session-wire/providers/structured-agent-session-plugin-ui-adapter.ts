@@ -16,3 +16,23 @@ export function structuredAgentSessionPluginUi(
 ): StructuredAgentSessionPluginUiAdapter | undefined {
   return provider ? agents.registration(provider)?.adapter.pluginUi : undefined
 }
+
+type PluginUiDeps = {
+  agents: Pick<StructuredAgentRegistry, 'registration'>
+  store: { getConversation(id: string): { provider?: string | null } | null | undefined }
+}
+
+/** The host's mod-surface calls for a session, routed to whichever provider holds it now. */
+export function structuredAgentSessionPluginUiReads(deps: () => PluginUiDeps): {
+  actOnPluginUi: (id: string, action: AgentSessionPluginUiAction) => Promise<void>
+  callPluginUiClient: AgentSessionPluginClientCaller
+} {
+  const pluginUiOf = (id: string) => {
+    const { agents, store } = deps()
+    return structuredAgentSessionPluginUi(agents, store.getConversation(id)?.provider)
+  }
+  return {
+    actOnPluginUi: (id, action) => pluginUiOf(id)?.act(id, action) ?? Promise.resolve(),
+    callPluginUiClient: (id, call) => pluginUiOf(id)?.callClient(id, call) ?? Promise.resolve(null)
+  }
+}
