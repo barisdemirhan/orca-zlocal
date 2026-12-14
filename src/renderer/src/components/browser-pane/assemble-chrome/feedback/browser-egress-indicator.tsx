@@ -31,9 +31,10 @@ import {
   type ClientHostViewerAnswer
 } from '@/runtime/browser/client-hosting/use-client-host-viewer'
 import type { Translate } from '@/i18n/use-translate'
+import { appStoreActions } from '@/store/actions'
 
 function runtimeHostLabel(
-  settings: GlobalSettings | null,
+  settings: Pick<GlobalSettings, 'hostSettingOverrides'>,
   environmentId: string,
   environmentName: string | undefined
 ): string {
@@ -62,8 +63,8 @@ function EgressIndicatorButton({
 }): React.JSX.Element {
   const t = useTranslate()
   const [open, setOpen] = useState(false)
-  const openSettingsTarget = useAppStore((s) => s.openSettingsTarget)
-  const openSettingsPage = useAppStore((s) => s.openSettingsPage)
+  const openSettingsTarget = appStoreActions.openSettingsTarget
+  const openSettingsPage = appStoreActions.openSettingsPage
   return (
     <Popover modal={false} open={open} onOpenChange={setOpen}>
       {/* Why: suppress the hover tooltip while the popover is open — both anchor below the icon and would overlap. */}
@@ -129,7 +130,13 @@ export function SshEgressIndicator({
   const t = useTranslate()
   const executionHostId = useAppStore((s) => getExecutionHostIdForWorktree(s, worktreeId))
   const sshTargetLabels = useAppStore((s) => s.sshTargetLabels)
-  const settings = useAppStore((s) => s.settings)
+  const hostSettingOverrides = useAppStore((s) => s.settings?.hostSettingOverrides)
+  const browserSshWorkspaceRoutingEnabled = useAppStore(
+    (s) => s.settings?.browserSshWorkspaceRoutingEnabled
+  )
+  const browserSshWorkspaceRoutingDisabledTargetIds = useAppStore(
+    (s) => s.settings?.browserSshWorkspaceRoutingDisabledTargetIds
+  )
   const runtimeEnvironments = useAppStore((s) => s.runtimeEnvironments)
   const host = parseExecutionHostId(executionHostId)
   const environment =
@@ -138,16 +145,20 @@ export function SshEgressIndicator({
       : undefined
   const routeEligibility = resolveSshWorkspaceBrowserRouteEligibility(
     executionHostId,
-    settings,
+    { browserSshWorkspaceRoutingEnabled, browserSshWorkspaceRoutingDisabledTargetIds },
     runtimeEnvironments
   )
   const targetId = routeEligibility?.targetId
   const routed = routeEligibility?.eligible ?? false
   const hostLabel =
     host?.kind === 'runtime'
-      ? runtimeHostLabel(settings, host.environmentId, environment?.name)
+      ? runtimeHostLabel({ hostSettingOverrides }, host.environmentId, environment?.name)
       : targetId
-        ? (getHostSettingOverride(settings, toSshExecutionHostId(targetId), 'displayLabel') ??
+        ? (getHostSettingOverride(
+            { hostSettingOverrides },
+            toSshExecutionHostId(targetId),
+            'displayLabel'
+          ) ??
           sshTargetLabels.get(targetId) ??
           targetId)
         : null
@@ -244,12 +255,16 @@ export function RemoteRuntimeEgressIndicator({
   page?: { id: string; worktreeId: string; url: string | null }
 }): React.JSX.Element {
   const t = useTranslate()
-  const settings = useAppStore((s) => s.settings)
+  const hostSettingOverrides = useAppStore((s) => s.settings?.hostSettingOverrides)
   const environmentName = useAppStore(
     (s) =>
       s.runtimeEnvironments.find((environment) => environment.id === runtimeEnvironmentId)?.name
   )
-  const hostLabel = runtimeHostLabel(settings, runtimeEnvironmentId, environmentName)
+  const hostLabel = runtimeHostLabel(
+    { hostSettingOverrides },
+    runtimeEnvironmentId,
+    environmentName
+  )
   const clientHosted = presentation === 'client-hosted'
   const viewer = useClientHostViewer(runtimeEnvironmentId, clientHosted)
   const copy = remoteRuntimeEgressCopy(t, { presentation, viewer, hostLabel })
@@ -294,7 +309,7 @@ function RemoteBrowserChannelControls({
   const choice: BrowserClientHostedRemoteChoice = useAppStore((s) =>
     s.settings?.browserClientHostedRemoteEnabled === false ? 'server' : 'device'
   )
-  const updateSettings = useAppStore((s) => s.updateSettings)
+  const updateSettings = appStoreActions.updateSettings
   const t = useTranslate()
   const [moving, setMoving] = useState(false)
   const label = t('browser.remoteEgress.channelLabel', 'Open new pages on')

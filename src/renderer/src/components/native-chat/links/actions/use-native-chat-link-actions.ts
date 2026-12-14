@@ -6,6 +6,7 @@ import {
 import type { CommentMarkdownLinkClickHandler } from '@/components/comment-markdown/comment-markdown-element-renderers'
 import { routeNativeChatHref } from '../../../../../../shared/native-chat/file-access/native-chat-href-routing'
 import { useAppStore } from '../../../../store/index'
+import type { AppState } from '@/store/types'
 import type { NativeChatFileLinkContext } from './native-chat-file-link-context'
 import { resolveNativeChatHttpLinkRouting } from './native-chat-link-target-actions'
 import { handleNativeChatWebLink, nativeChatWebPeekSource } from './native-chat-web-link-actions'
@@ -27,11 +28,20 @@ export type NativeChatLinkActions = {
   closeLinkActions: (dismissed?: LinkActionRequest) => void
 }
 
+export type NativeChatWebLinkSource = Pick<NativeChatFileLinkContext, 'worktreeId' | 'sourceTabId'>
+
+/** Where a web link opens from, when it should not open from the transcript's own context. */
+export type NativeChatWebLinkSourceResolver = (state: AppState) => NativeChatWebLinkSource | null
+
 /** Match terminal destination popovers: files open in Orca/default app, HTTP(S) links in a browser. */
 export function useNativeChatLinkActions(
   context: NativeChatFileLinkContext | null,
   rootRef: RefObject<HTMLElement | null>,
-  scope: { sessionId: string | null; isVisible: boolean }
+  scope: {
+    sessionId: string | null
+    isVisible: boolean
+    resolveWebLinkSource?: NativeChatWebLinkSourceResolver
+  }
 ): NativeChatLinkActions {
   const [linkActionRequest, setLinkActionRequest] = useState<LinkActionRequest | null>(null)
   const openFile = useNativeChatExplicitFileOpener(context)
@@ -49,7 +59,12 @@ export function useNativeChatLinkActions(
     setLinkActionRequest((current) => closeLinkActionRequest(current, dismissed))
   }, [])
 
-  const onLinkClick = useNativeChatLinkClick(context, setLinkActionRequest, rootRef)
+  const onLinkClick = useNativeChatLinkClick(
+    context,
+    setLinkActionRequest,
+    rootRef,
+    scope.resolveWebLinkSource
+  )
   return {
     onLinkClick,
     openFile,
@@ -64,7 +79,8 @@ export function useNativeChatLinkActions(
 export function useNativeChatLinkClick(
   context: NativeChatFileLinkContext | null,
   request: (request: LinkActionRequest) => void,
-  rootRef: RefObject<HTMLElement | null>
+  rootRef: RefObject<HTMLElement | null>,
+  resolveWebLinkSource?: NativeChatWebLinkSourceResolver
 ): CommentMarkdownLinkClickHandler | undefined {
   const orb = useContext(NativeChatPresentationContext) === 'orb'
   const openFileLink = useNativeChatFileLinkClick(context, request, rootRef)
@@ -83,18 +99,19 @@ export function useNativeChatLinkClick(
       }
       // Read at click time: settings and workspace ownership must not re-render the transcript.
       const state = useAppStore.getState()
+      const source = resolveWebLinkSource?.(state) ?? context
       const plainClickBehavior = nativeChatPlainLinkClickBehavior(state.settings)
       const anchor = event.currentTarget
-      const routing = resolveNativeChatHttpLinkRouting(state, context.worktreeId, route.url)
+      const routing = resolveNativeChatHttpLinkRouting(state, source.worktreeId, route.url)
       handleNativeChatWebLink(event, route.url, {
-        worktreeId: context.worktreeId,
-        sourceTabId: context.sourceTabId,
+        worktreeId: source.worktreeId,
+        sourceTabId: source.sourceTabId,
         ...routing,
         peekSource: nativeChatWebPeekSource(
           route.url,
           {
-            worktreeId: context.worktreeId,
-            sourceTabId: context.sourceTabId,
+            worktreeId: source.worktreeId,
+            sourceTabId: source.sourceTabId,
             sourceOwner: routing.sourceOwner
           },
           event.nativeEvent,
@@ -107,7 +124,7 @@ export function useNativeChatLinkClick(
         request
       })
     },
-    [context, openFileLink, request, rootRef, orb]
+    [context, openFileLink, request, rootRef, resolveWebLinkSource, orb]
   )
 
   return context ? onLinkClick : undefined

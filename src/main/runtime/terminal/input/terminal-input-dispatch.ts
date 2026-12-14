@@ -10,17 +10,25 @@ import type {
 import { OrcaRuntimeWithRecoverTerminalPane } from '../recovery/recover-terminal-pane'
 import { wrapTerminalBracketedPasteText } from '../../../../shared/terminal/input/terminal-bracketed-paste-text'
 import { PROVEN_ABSENT_LEAF_PTY_TTL_MS } from './proven-absent-leaf-pty'
-import { pruneExpiredProvenAbsentLeafPtyVerdicts } from './proven-absent-leaf-pty-verdicts'
-import type { RuntimeAgentPromptWriteOptions } from './agent-prompt-write-options'
+import {
+  isProvenAbsentVerdictPruneThrottled,
+  pruneExpiredProvenAbsentLeafPtyVerdicts
+} from './proven-absent-leaf-pty-verdicts'
+import {
+  agentPromptWriteOptsIn,
+  type RuntimeAgentPromptWriteOptions
+} from './agent-prompt-write-options'
 import type { TerminalHandleRecord } from '../identity/terminal-handle-records'
 import {
   assertTerminalInputWithinLimitWithYield,
-  buildTerminalSendPayload
+  buildTerminalSendPayload,
+  terminalSendResult
 } from './terminal-send-payload'
 import {
   agentPromptTakesLeadLine,
   buildAgentPromptPasteBytes
 } from '../../../../shared/agent-launch/startup/agent-prompt-injection'
+import { isShellInFront } from './terminal-command-paint-record'
 
 export abstract class OrcaRuntimeWithControllerKnowsPtyIsLive extends OrcaRuntimeWithRecoverTerminalPane {
   protected abstract writeTerminalAction(
@@ -59,12 +67,7 @@ export abstract class OrcaRuntimeWithControllerKnowsPtyIsLive extends OrcaRuntim
 
   private pruneExpiredLeafPtyVerdicts(now: number): void {
     const lastPruneAt = this.lastProvenAbsentLeafPtyVerdictPruneAt
-    // Per-key expiry stays exact; throttle whole-cache scans on the keystroke path.
-    if (
-      lastPruneAt !== undefined &&
-      now >= lastPruneAt &&
-      now - lastPruneAt < PROVEN_ABSENT_LEAF_PTY_TTL_MS
-    ) {
+    if (isProvenAbsentVerdictPruneThrottled(lastPruneAt, now, PROVEN_ABSENT_LEAF_PTY_TTL_MS)) {
       return
     }
     this.lastProvenAbsentLeafPtyVerdictPruneAt = now
@@ -174,15 +177,7 @@ export abstract class OrcaRuntimeWithControllerKnowsPtyIsLive extends OrcaRuntim
         payload,
         guarded
       )
-      return {
-        handle,
-        accepted: !writeSettlement || writeSettlement.outcome === 'accepted',
-        ...(writeSettlement ? { writeSettlement } : {}),
-        bytesWritten:
-          !writeSettlement || writeSettlement.outcome === 'accepted'
-            ? Buffer.byteLength(payload, 'utf8')
-            : 0
-      }
+      return terminalSendResult(handle, writeSettlement, payload)
     }
 
     const { leaf } = this.getLiveLeafForHandle(handle)
@@ -204,15 +199,7 @@ export abstract class OrcaRuntimeWithControllerKnowsPtyIsLive extends OrcaRuntim
 
     const writeSettlement = await this.writeTerminalAction(leaf.ptyId, action, payload, guarded)
 
-    return {
-      handle,
-      accepted: !writeSettlement || writeSettlement.outcome === 'accepted',
-      ...(writeSettlement ? { writeSettlement } : {}),
-      bytesWritten:
-        !writeSettlement || writeSettlement.outcome === 'accepted'
-          ? Buffer.byteLength(payload, 'utf8')
-          : 0
-    }
+    return terminalSendResult(handle, writeSettlement, payload)
   }
 
   private async launchComposerAdmitsSubmit(
@@ -246,7 +233,10 @@ export abstract class OrcaRuntimeWithControllerKnowsPtyIsLive extends OrcaRuntim
         return wrapTerminalBracketedPasteText(prompt)
       }
       const pty = this.ptysById.get(ptyId)
-      const agent = pty?.foregroundAgent ?? pty?.launchAgent
+      const agent =
+        pty?.foregroundAgent ??
+        pty?.launchAgent ??
+        (pty && !isShellInFront(pty) ? pty.launchCommandAgent : null)
       return buildAgentPromptPasteBytes(
         prompt,
         agentPromptTakesLeadLine(agent) ? options.leadLine : undefined
@@ -325,8 +315,4 @@ export abstract class OrcaRuntimeWithControllerKnowsPtyIsLive extends OrcaRuntim
       ...(delivery.prompt ? { prompt: delivery.prompt } : {})
     }
   }
-}
-
-function agentPromptWriteOptsIn(options: RuntimeAgentPromptWriteOptions): boolean {
-  return options.onPermission === 'wait' || options.expectedBinding !== undefined
 }

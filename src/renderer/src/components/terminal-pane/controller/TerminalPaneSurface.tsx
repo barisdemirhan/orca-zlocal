@@ -7,7 +7,7 @@ import { DaemonActionDialog } from '@/components/shared/useDaemonActions'
 import { hasWorkspaceFileDragType } from '@/lib/files/drop/workspace-file-drag'
 import CloseTerminalDialog from '../layout/close/CloseTerminalDialog'
 import TerminalPaneHeaderOverlay from '../titles/TerminalPaneHeaderOverlay'
-import { showsSplitPaneHeaders } from '../titles/split-pane-header-mode'
+import { showsPaneHeaders } from '../titles/split-pane-header-mode'
 import { AgentLaunchPaneNoticePortal } from '../launch-outcome/AgentLaunchPaneNotice'
 import { SessionRestoredBannerPortals } from '../session-restore/SessionRestoredBannerPortals'
 import { handleInternalTerminalFileDrop } from '../input/file-drop/terminal-drop-handler'
@@ -59,7 +59,6 @@ export function TerminalPaneSurface({
     daemonActions,
     expectedLayoutLeafIdsAttr,
     expandedPaneId,
-    isolatedPaneKey,
     effectiveChatViewMode,
     handleCancelClose,
     handleConfirmClose,
@@ -122,7 +121,7 @@ export function TerminalPaneSurface({
     worktreeId,
     activePaneRuntimeEnvironmentId
   )
-  const isSplit = showsSplitPaneHeaders({ paneCount, expandedPaneId, isolatedPaneKey })
+  const hasPaneHeader = showsPaneHeaders({ showSplitButton })
   const chatMatchesTerminal = useAppStore(
     (state) => state.settings?.nativeChatAppearance?.matchTerminalInterface === true
   )
@@ -155,6 +154,7 @@ export function TerminalPaneSurface({
         data-terminal-chat-view={effectiveChatViewMode && activePaneIsChatLeaf ? 'true' : undefined}
         data-terminal-chat-pane={effectiveChatViewMode && chatPane ? '' : undefined}
         data-terminal-layout-leaf-ids={expectedLayoutLeafIdsAttr}
+        data-pane-headers={hasPaneHeader ? '' : undefined}
         data-pane-title-surface={titleUsesLightSurface ? 'light' : 'dark'}
         inert={!terminalManager}
         style={
@@ -214,8 +214,8 @@ export function TerminalPaneSurface({
         errorReplacedByStartCard={errorReplacedByStartCard}
         hasOpenedSearch={hasOpenedSearch}
       />
-      {/* Split headers carry the restore notice themselves. */}
-      {showsSplitPaneHeaders({ paneCount, expandedPaneId, isolatedPaneKey }) ? null : (
+      {/* Pane headers carry the restore notice themselves. */}
+      {hasPaneHeader ? null : (
         <SessionRestoredBannerPortals panes={managedPanes} paneIds={sessionRestoredBannerPaneIds} />
       )}
       <AgentHubPaneQuickReplyPortals panes={managedPanes} tabId={tabId} worktreeId={worktreeId} />
@@ -292,7 +292,7 @@ export function TerminalPaneSurface({
           showSplitButton={showSplitButton && !hostedInMirror}
           isTabPinned={isTabPinned}
           paneCount={paneCount}
-          isSplit={isSplit}
+          hasPaneHeader={hasPaneHeader}
           activePaneId={activePane?.id}
           chatPaneHeader={chatPaneHeader}
           panes={managedPanes}

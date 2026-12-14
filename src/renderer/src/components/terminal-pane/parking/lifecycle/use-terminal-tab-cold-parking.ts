@@ -8,7 +8,7 @@
  */
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { useTerminalMountRetentionMembership } from '../../terminal-mount-retention-leases'
-import { useShallow } from 'zustand/react/shallow'
+import { useShallow } from '@/store/shallow'
 import type { TerminalTab } from '../../../../../../shared/workspace-layout/terminal-tab-types'
 import { useAppStore } from '../../../../store/index'
 import {

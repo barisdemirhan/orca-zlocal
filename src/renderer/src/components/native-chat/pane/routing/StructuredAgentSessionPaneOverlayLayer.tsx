@@ -1,5 +1,5 @@
 import { memo, Suspense, useCallback, useId, useLayoutEffect, useMemo } from 'react'
-import { useShallow } from 'zustand/react/shallow'
+import { useShallow } from '@/store/shallow'
 import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
 import type { Tab, TabGroup } from '../../../../../../shared/workspace-layout/tab-groups/tab-types'
 import { useAppStore } from '@/store'
@@ -7,6 +7,7 @@ import { PaneCard } from '../../../tab-group/panel/PaneCard'
 import { RetainedPaneHost } from '../../../tab-group/retained-pane/RetainedPaneHost'
 import { isStructuredTab } from '../../../../../../shared/agent-session/view/structured-agent-session-tab'
 import { forgetChatLayer, reportChatLayerTabs } from './native-chat-closed-tab-release'
+import { appStoreActions } from '@/store/actions'
 
 import { NativeChatSurfaceMount } from './NativeChatSurfaceMount'
 import { useAgentHubRetainedChatIds } from '../../../agent-hub/agent-hub-chat-destinations'
@@ -86,7 +87,7 @@ const StructuredAgentSessionPaneOverlayLayer = memo(
         )
       }))
     )
-    const focusGroup = useAppStore((state) => state.focusGroup)
+    const focusGroup = appStoreActions.focusGroup
     const focusOwningGroup = useCallback(
       (groupId: string) => focusGroup(worktreeId, groupId),
       [focusGroup, worktreeId]

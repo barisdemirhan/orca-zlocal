@@ -1,14 +1,9 @@
-import { ipcMain, nativeTheme, type BrowserWindow, type IpcMainInvokeEvent } from 'electron'
+import { ipcMain, nativeTheme, type BrowserWindow } from 'electron'
 
 // oxlint-disable-next-line no-restricted-imports -- application handlers installed here move with the IPC registry, not the native window
 import type { Store } from '../persistence/loading-store/store'
 import type { NativeSettingsProjection } from '../core-desktop/native-settings-projection'
-import {
-  acknowledgePendingTccPromptNotice,
-  consumePendingTccPromptNotice,
-  dismissTccPromptNotice,
-  releasePendingTccPromptNotice
-} from '../macos-permissions/macos-tcc-prompt-notice'
+import { registerTccPromptNoticeHandlers } from './register-tcc-prompt-notice-handlers'
 import { registerRepoHandlers } from '../ipc/repos'
 import { setRepoRemoteClientNotifier } from '../ipc/repos/repos-changed-notification'
 import { setWorktreeCatalogRemoteClientNotifier } from '../ipc/worktrees/listing/watched-worktree-catalog-notification'
@@ -51,8 +46,9 @@ import { registerBotAlertCapture } from '../diagnostics/bot-alert-capture-ipc'
 
 let appReloadHandlerTokenCounter = 0
 let activeAppReloadHandlerToken: number | null = null
-let tccPromptHandlerTokenCounter = 0
-let activeTccPromptHandlerToken: number | null = null
+
+const OPENCODE_CONFIG_DIR_GC_DELAY_MS = 3 * 60_000
+let openCodeConfigDirGcScheduled = false
 
 export async function attachMainWindowServices(
   mainWindow: BrowserWindow,
@@ -120,25 +116,32 @@ export async function attachMainWindowServices(
   // Register after PTY handlers so macOS reactivation reinstalls management IPC (docs/daemon-staleness-ux.md §Phase 1).
   registerLazyDaemonManagementHandlers()
   // Background git worktree list can trigger protected-folder prompts on macOS; use remembered IDs.
-  void Promise.all([
-    import('../pty/history/terminal-history-gc'),
-    import('../pty/history/history-gc-worktree-ids')
-  ]).then(([{ scheduleHistoryGc }, { getKnownWorktreeIdsForHistoryGc }]) => {
+  void import('../pty/history/terminal-history-gc').then(({ scheduleHistoryGc }) => {
     scheduleHistoryGc(async () => {
       // An unknown daemon inventory keeps every session folder but still runs the rest of the GC.
-      const liveSessionIds = await listLiveDaemonPtyIds().catch(() => null)
+      const [{ getKnownWorktreeIdsForHistoryGc }, liveSessionIds] = await Promise.all([
+        import('../pty/history/history-gc-worktree-ids'),
+        listLiveDaemonPtyIds().catch(() => null)
+      ])
       return {
         ...getKnownWorktreeIdsForHistoryGc(store),
         liveSessionIds: liveSessionIds && new Set(liveSessionIds)
       }
     })
   })
-  void import('../opencode/status-hooks/hook-service').then(
-    ({ openCodeHookService, openCode2HookService }) => {
-      openCodeHookService.configDirGc.schedule(listLiveDaemonPtyIds)
-      openCode2HookService.configDirGc.schedule(listLiveDaemonPtyIds)
-    }
-  )
+  if (!openCodeConfigDirGcScheduled) {
+    openCodeConfigDirGcScheduled = true
+    // Defer loading opencode hook service until the 3-minute overlay GC delay actually elapses.
+    const openCodeGcTimer = setTimeout(() => {
+      void import('../opencode/status-hooks/hook-service').then(
+        ({ openCodeHookService, openCode2HookService }) => {
+          openCodeHookService.configDirGc.schedule(listLiveDaemonPtyIds, 0)
+          openCode2HookService.configDirGc.schedule(listLiveDaemonPtyIds, 0)
+        }
+      )
+    }, OPENCODE_CONFIG_DIR_GC_DELAY_MS)
+    openCodeGcTimer.unref()
+  }
   const localPtyProviderStartupReady = options?.awaitLocalPtyProviderStartup?.()
   const hydrateLocalPty = (): Promise<void> =>
     import('../memory/hydrate-local-pty-registry').then(({ hydrateLocalPtyRegistryAtBoot }) =>
@@ -225,63 +228,6 @@ export async function attachMainWindowServices(
   mainWindow.on('closed', () => {
     // Drop guest registrations so stale tab/webContents IDs cannot survive close or hot reload.
     browserManager.unregisterAll()
-  })
-}
-
-function registerTccPromptNoticeHandlers(mainWindow: BrowserWindow): void {
-  const handlerToken = ++tccPromptHandlerTokenCounter
-  if (activeTccPromptHandlerToken !== null) {
-    releasePendingTccPromptNotice(activeTccPromptHandlerToken)
-  }
-  activeTccPromptHandlerToken = handlerToken
-  const consumeChannel = 'macosTccPrompts:consumePending'
-  const acknowledgeChannel = 'macosTccPrompts:acknowledgePending'
-  const releaseChannel = 'macosTccPrompts:releasePending'
-  const dismissChannel = 'macosTccPrompts:dismiss'
-  ipcMain.removeHandler(consumeChannel)
-  ipcMain.removeHandler(acknowledgeChannel)
-  ipcMain.removeHandler(releaseChannel)
-  ipcMain.removeHandler(dismissChannel)
-  const mainWebContents = mainWindow.webContents
-  const releaseOwnerClaim = (): void => releasePendingTccPromptNotice(handlerToken)
-  // Reload/crash destroys renderer claim callbacks without closing the window.
-  mainWebContents.on('did-start-loading', () => {
-    if (mainWebContents.isLoadingMainFrame()) {
-      releaseOwnerClaim()
-    }
-  })
-  mainWebContents.on('render-process-gone', releaseOwnerClaim)
-  const ownsNotice = (event: IpcMainInvokeEvent): boolean =>
-    !mainWindow.isDestroyed() && !mainWebContents.isDestroyed() && event.sender === mainWebContents
-  ipcMain.handle(consumeChannel, (event) =>
-    ownsNotice(event) ? consumePendingTccPromptNotice(handlerToken) : null
-  )
-  ipcMain.handle(acknowledgeChannel, (event, claimId: number) => {
-    if (ownsNotice(event) && Number.isSafeInteger(claimId)) {
-      acknowledgePendingTccPromptNotice(handlerToken, claimId)
-    }
-  })
-  ipcMain.handle(releaseChannel, (event, claimId: number) => {
-    if (ownsNotice(event) && Number.isSafeInteger(claimId)) {
-      releasePendingTccPromptNotice(handlerToken, claimId)
-    }
-  })
-  ipcMain.handle(dismissChannel, (event) => {
-    if (ownsNotice(event)) {
-      dismissTccPromptNotice()
-    }
-  })
-  // Windowless macOS must release closures; late old-window close must not clear replacement handlers.
-  mainWindow.on('closed', () => {
-    if (activeTccPromptHandlerToken !== handlerToken) {
-      return
-    }
-    releaseOwnerClaim()
-    ipcMain.removeHandler(consumeChannel)
-    ipcMain.removeHandler(acknowledgeChannel)
-    ipcMain.removeHandler(releaseChannel)
-    ipcMain.removeHandler(dismissChannel)
-    activeTccPromptHandlerToken = null
   })
 }
 

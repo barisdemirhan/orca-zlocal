@@ -17,6 +17,7 @@ import type {
   LoadedAgentSessionStoreState
 } from './agent-session-store-state'
 import { collectClearPredecessors } from './agent-session-record-lineage'
+import { readAgentSessionOperationKeyRows } from './agent-session-operation-key-rows'
 import type { AgentSessionStoreRowWrites } from '../../../native-chat/agent-session-journal/journal-writer-store-row-changes'
 import { agentSessionRefusalError } from '../../../../shared/agent-session/failures/agent-session-wire-refusals'
 import {
@@ -150,17 +151,8 @@ export function loadAgentSessionStoreRows(
     loadAgentSessionStoreRecordRow(state, sessionId, text(row, 'record_json'), unreconciled)
     clearPredecessors.add(state, sessionId)
   }
-  // node:sqlite truncates TEXT reads at NUL, which separates the operation's caller and id.
-  for (const row of db
-    .prepare(
-      'SELECT CAST(operation_key AS BLOB) AS operation_key, row_json FROM agent_session_operations ORDER BY rowid'
-    )
-    .all()) {
-    const key =
-      row.operation_key instanceof Uint8Array
-        ? Buffer.from(row.operation_key).toString('utf8')
-        : null
-    const parsed = parseJson(text(row, 'row_json'))
+  for (const { key, rowJson } of readAgentSessionOperationKeyRows(db)) {
+    const parsed = parseJson(rowJson)
     if (key !== null && parsed.ok && isReadableAgentSessionStoreOperation(key, parsed.value)) {
       state.operations.set(key, parsed.value)
     }
@@ -176,7 +168,11 @@ export function loadAgentSessionStoreRows(
     }
   }
   state.sessionTabs = loadAgentSessionStoreTabs(db)
-  return { ...state, clearPredecessors: clearPredecessors.finish() }
+  return {
+    ...state,
+    clearPredecessors: clearPredecessors.finish(),
+    localFolderWorkspaceIds: clearPredecessors.localFolderWorkspaceIds
+  }
 }
 
 /** Installation invalidates prior authority without normalizing untouched saved records. A lease

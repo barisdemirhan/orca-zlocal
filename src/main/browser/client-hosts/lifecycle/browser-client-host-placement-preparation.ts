@@ -57,6 +57,7 @@ export async function prepareBrowserClientHostPlacement(
   requireCurrentPairing(environment, pairingRevision)
   if (
     !expectsBrowserClientHosting({
+      environmentId: initialEnvironment.id,
       enabled: options.enabled,
       preference: options.preference,
       deviceScope: status.deviceScope,

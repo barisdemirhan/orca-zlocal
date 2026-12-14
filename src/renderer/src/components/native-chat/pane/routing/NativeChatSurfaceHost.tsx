@@ -1,4 +1,4 @@
-import { useShallow } from 'zustand/react/shallow'
+import { useShallow } from '@/store/shallow'
 import { NativeChatSurfaceMount } from './NativeChatSurfaceMount'
 import { useAgentHubRetainedChatIds } from '../../../agent-hub/agent-hub-chat-destinations'
 import {
@@ -23,6 +23,7 @@ import {
   type ShownNativeChatSurfaceEntry,
   type StructuredAgentSessionTab
 } from './native-chat-surface-slots'
+import { appStoreActions } from '@/store/actions'
 
 const EMPTY_UNIFIED_TABS: readonly Tab[] = []
 const EMPTY_GROUPS: readonly TabGroup[] = []
@@ -133,7 +134,7 @@ export const NativeChatSurfaceSlot = memo(function NativeChatSurfaceSlot({
   entry: ShownNativeChatSurfaceEntry
 }): React.JSX.Element | null {
   const { tab, groupId, worktreeId, isActive, isFocusedGroup, preparingHandoff } = entry
-  const focusGroup = useAppStore((state) => state.focusGroup)
+  const focusGroup = appStoreActions.focusGroup
   const focusOwningGroup = useCallback(
     (targetGroupId: string) => focusGroup(worktreeId, targetGroupId),
     [focusGroup, worktreeId]
