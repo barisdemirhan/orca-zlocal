@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useRef } from 'react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
@@ -13,7 +13,7 @@ import {
 } from './agent-hub-orb-panel-store'
 import { DICTATION_CONTROL_EVENT } from '../dictation/dictation-control-events'
 import { createGlobalSettingsFixture } from '../../../../shared/settings/global-settings-test-fixture'
-import type { AgentHubOrbSession, AgentHubOrbConversation } from '../../../../shared/agent-hub-orb'
+import type { AgentHubOrbConversation } from '../../../../shared/agent-hub-orb'
 import { trackAgentHubDictationOrigin } from './agent-hub-dictation-origin'
 import { RetainedPaneHost } from '../tab-group/retained-pane/RetainedPaneHost'
 import { NativeChatSessionOptionPickers } from '../native-chat/session/options/controls/NativeChatSessionOptionPickers'
@@ -461,62 +461,6 @@ it.each(['orb', 'other'] as const)(
   }
 )
 
-it('edits the shared Orb settings without losing the retained draft or conversation model', async () => {
-  function RetainedDraft(): React.JSX.Element {
-    const destination = useAgentHubOrbPanel((state) => state.destination)
-    return (
-      <RetainedPaneHost
-        worktreeId="wt-1"
-        groupId={undefined}
-        isVisible={false}
-        retainContent
-        destination={destination}
-      >
-        <input aria-label="Chat draft" defaultValue="unfinished plan" />
-      </RetainedPaneHost>
-    )
-  }
-  mocks.open.mockResolvedValue({ sessionId: 'current', resumed: false })
-  await show()
-  render(<RetainedDraft />)
-  await screen.findByText('Codex · gpt-model')
-  const draft = screen.getByRole('textbox', { name: 'Chat draft' })
-  if (!(draft instanceof HTMLInputElement)) {
-    throw new Error('Expected retained chat draft')
-  }
-  await pickOrbMenuItem('Orb settings')
-  const settings = screen.getByRole('region', { name: 'Orb settings' })
-  expect(useAgentHubOrbPanel.getState().destination?.contains(draft)).toBe(true)
-  expect(useAgentHubOrbPanel.getState().chatVisible).toBe(false)
-  fireEvent.keyDown(within(settings).getByRole('combobox', { name: 'Agent' }), {
-    key: 'ArrowDown'
-  })
-  fireEvent.click(await screen.findByRole('option', { name: 'Codex' }))
-  fireEvent.keyDown(within(settings).getByRole('combobox', { name: 'Model' }), {
-    key: 'ArrowDown'
-  })
-  fireEvent.click(await screen.findByRole('option', { name: 'Next model' }))
-  fireEvent.click(within(settings).getByRole('radio', { name: 'Full access' }))
-  fireEvent.click(
-    within(within(settings).getByRole('radiogroup', { name: 'Placement' })).getByRole('radio', {
-      name: 'Status bar'
-    })
-  )
-  expect(useAppStore.getState().settings).toMatchObject({
-    agentHubOrbAgent: 'codex',
-    agentHubOrbModel: 'next-model',
-    agentHubOrbPermission: 'free',
-    agentHubOrbPlacement: 'statusBar'
-  })
-  await waitFor(() => expect(mocks.open).toHaveBeenCalledOnce())
-  expect(screen.getByRole('region', { name: 'Orb settings' })).toBe(settings)
-  expect(mocks.close).not.toHaveBeenCalled()
-  fireEvent.click(screen.getByRole('button', { name: 'Back to conversation' }))
-  expect(screen.getByRole('textbox', { name: 'Chat draft' })).toBe(draft)
-  expect(draft.value).toBe('unfinished plan')
-  expect(screen.getByText('Codex · gpt-model')).toBeTruthy()
-})
-
 it('reopening leaves another pane recording and cancels only the Orb recording it switches away from', async () => {
   const actions: unknown[] = []
   const listener = (event: Event) => {
@@ -578,56 +522,6 @@ it('retries a failed New action without misreporting it as a history load failur
   fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
   await waitFor(() => expect(useAgentHubOrbPanel.getState().session?.sessionId).toBe('new'))
   expect(mocks.close).toHaveBeenCalledTimes(2)
-})
-
-it('applies debounced saved settings serially to an open Orb and does not reopen a closed panel', async () => {
-  await show()
-  await screen.findByText('Codex · gpt-model')
-  expect(mocks.open).not.toHaveBeenCalled()
-  let finishFirst: ((session: AgentHubOrbSession) => void) | undefined
-  let finishLatest: ((session: AgentHubOrbSession) => void) | undefined
-  mocks.open.mockImplementationOnce(
-    () =>
-      new Promise<AgentHubOrbSession>((resolve) => {
-        finishFirst = resolve
-      })
-  )
-  mocks.open.mockImplementationOnce(
-    () =>
-      new Promise<AgentHubOrbSession>((resolve) => {
-        finishLatest = resolve
-      })
-  )
-  act(() =>
-    useAppStore.setState({ settings: createGlobalSettingsFixture({ agentHubOrbAgent: 'codex' }) })
-  )
-  await waitFor(() => expect(mocks.open).toHaveBeenCalledTimes(1))
-  act(() =>
-    useAppStore.setState({
-      settings: createGlobalSettingsFixture({
-        agentHubOrbAgent: 'codex',
-        agentHubOrbModel: 'draft-model'
-      })
-    })
-  )
-  act(() =>
-    useAppStore.setState({
-      settings: createGlobalSettingsFixture({
-        agentHubOrbAgent: 'codex',
-        agentHubOrbModel: 'final-model'
-      })
-    })
-  )
-  await act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 300))
-  })
-  expect(mocks.open).toHaveBeenCalledTimes(1)
-  await act(async () => finishFirst?.({ sessionId: 'intermediate', resumed: false }))
-  await waitFor(() => expect(mocks.open).toHaveBeenCalledTimes(2))
-  act(() => closeAgentHubOrbPanel())
-  await act(async () => finishLatest?.({ sessionId: 'latest', resumed: false }))
-  expect(useAgentHubOrbPanel.getState().session).toBeNull()
-  expect(useAppStore.getState().settings?.agentHubOrbModel).toBe('final-model')
 })
 
 it.each([

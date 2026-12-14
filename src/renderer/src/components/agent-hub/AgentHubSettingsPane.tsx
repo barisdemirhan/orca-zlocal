@@ -59,7 +59,7 @@ export function AgentHubSettingsPane({
       <AgentHubSettingsBotNotificationsSection updateSettings={updateSettings} />
       <AgentHubSettingsPopoverSection {...sectionProps} />
       <AgentHubSettingsMirrorsSection {...sectionProps} />
-      <AgentHubSettingsVoiceSection updateSettings={updateSettings} />
+      <AgentHubSettingsVoiceSection />
       <AgentHubSettingsOrbSection settings={settings} updateSettings={updateSettings} />
     </div>
   )

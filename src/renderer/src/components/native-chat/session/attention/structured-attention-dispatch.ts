@@ -13,10 +13,8 @@ import type {
 import {
   agentSessionAttentionKey,
   agentSessionAttentionNews,
-  attentionOriginWasRead,
   structuredAttentionOrigin,
-  type AgentSessionAttentionEdge,
-  type StructuredAttentionRead
+  type AgentSessionAttentionEdge
 } from '../../../../../../shared/agent-session/view/agent-session-attention'
 import { applyAgentAttention, resolveAgentAttention } from '@/attention/agent-attention-policy'
 import {
@@ -25,21 +23,11 @@ import {
 } from '@/attention/agent-attention-notification-delivery'
 import { useAppStore } from '@/store'
 import { noteWorktreeAgentActivity } from '@/store/slices/worktrees/session/worktree-agent-activity'
-import { selectFolderWorkspaces } from '@/store/workspaces/catalog/workspace-record-fields'
 import { readBots } from '@/lib/bot-catalog'
 import { readStructuredChatTabName } from '@/runtime/native-chat/naming/structured-chat-tab-name'
 import { findBotByWorkspace } from '@/components/bots/bot-workspace'
 import { isOwnBotHome } from '../../../../../../shared/bots/bot-home-of'
-import { readBotGroups } from '@/lib/bot-group-catalog-snapshot'
-import {
-  botGroupRoomMembers,
-  findBotGroupRoomOfSession,
-  isBotGroupMemberSession
-} from '../../../../../../shared/bots/bot-group'
-import {
-  folderWorkspaceKey,
-  parseWorkspaceKey
-} from '../../../../../../shared/workspace/identity/workspace-scope'
+import { isBotGroupMemberSession } from '../../../../../../shared/bots/bot-group'
 import { isBotAttentionSilenced } from '../../../../../../shared/bot-notifications'
 import { isQuietBotResult, quietBotResultText } from '../../../../../../shared/bot-quiet-result'
 import { agentSessionPendingQuestionFields } from '../../../../../../shared/notifications/agent-turn-notification-fields'
@@ -60,10 +48,13 @@ import { toRuntimeExecutionHostId } from '../../../../../../shared/execution-hos
 import { getNotificationWorkspaceLabels } from '@/attention/notification-workspace-labels'
 import { botNameForDesktopNotification } from '@/components/agent-hub/agent-hub-bot-notification-name'
 import { createStructuredAttentionSurface } from './structured-attention-surface'
-import { readBotBackgroundSessionTabs } from '../../../bots/bot-background-sessions'
-import { isBotBackgroundChatNews } from '../../../bots/bot-background-chat-news'
-import { readBotOwnChats } from '@/lib/bot-own-work'
-import { ownBotHost } from '@/lib/bot-hosts'
+import { readStructuredPrompt, type StructuredPromptReads } from './structured-prompt-reads'
+import { alertsOnViewedPrompts } from '../../../../../../shared/notifications/notification-source-gate'
+import {
+  botHomeOfSession,
+  isSlackThreadSession,
+  isTablessBotChatNews
+} from './structured-attention-bot-helpers'
 import type { StructuredTab } from '../status/structured-agent-session-tabs'
 import { chatPaneKey } from '../../../../../../shared/agent-session/view/structured-agent-session-projection'
 
@@ -79,16 +70,16 @@ export function dispatchStructuredPromptAttention(
   tab: StructuredTab,
   prompt: AgentSessionPromptAttention,
   subscriptionTarget?: RuntimeClientTarget,
-  readFrontier?: () => StructuredAttentionRead | undefined
+  readFrontiers?: () => StructuredPromptReads
 ): void {
-  dispatchStructuredAttention(tab, { type: 'prompt', prompt }, subscriptionTarget, readFrontier)
+  dispatchStructuredAttention(tab, { type: 'prompt', prompt }, subscriptionTarget, readFrontiers)
 }
 
 function dispatchStructuredAttention(
   tab: StructuredTab,
   edge: AgentSessionAttentionEdge,
   subscriptionTarget: RuntimeClientTarget | undefined,
-  readFrontier?: () => StructuredAttentionRead | undefined
+  readFrontiers?: () => StructuredPromptReads
 ): void {
   // Host outcomes outrank stale row state; absent outcomes from older hosts remain unknown and quiet.
   const news = agentSessionAttentionNews(edge)
@@ -101,11 +92,10 @@ function dispatchStructuredAttention(
     return
   }
   const origin = structuredAttentionOrigin(edge)
-  const promptWasRead = (): boolean => {
-    const read = readFrontier?.()
-    return edge.type === 'prompt' && read !== undefined && attentionOriginWasRead(origin, read)
-  }
-  if (promptWasRead()) {
+  const state = useAppStore.getState()
+  const alertsWhileViewed = alertsOnViewedPrompts(state.settings?.notifications)
+  const readPrompt = () => readStructuredPrompt(edge, origin, readFrontiers?.(), alertsWhileViewed)
+  if (readPrompt().read) {
     return
   }
   const bots = readBots()
@@ -114,7 +104,7 @@ function dispatchStructuredAttention(
     return
   }
   const attentionKey = agentSessionAttentionKey(edge)
-  const state = useAppStore.getState()
+  const surface = createStructuredAttentionSurface(state)
   const paneKey = chatPaneKey(tab.entityId)
   const readOrchestration = () => canonicalOrchestrationForRow(state, paneKey)
   const readExecutionHostId = () =>
@@ -167,7 +157,7 @@ function dispatchStructuredAttention(
         ),
       chatListOnlyNews: () => isTablessBotChatNews(bots, tab, edge)
     },
-    createStructuredAttentionSurface(state)
+    surface
   )
   if (!decision.admitted) {
     // A worker's finish raises no unread and a chat has no PTY, so stamp Recent here (#50660).
@@ -189,10 +179,15 @@ function dispatchStructuredAttention(
     : readStructuredChatTabName(tab, state)
   const sound = readAgentAttentionNotificationSound(state.settings ?? {})
   applyAgentAttention(decision, {
-    unread: state.markAgentAttentionUnread,
+    // A prompt the user has already seen earns no unread marker, only its alert.
+    unread: (unread) => {
+      if (!readPrompt().viewed) {
+        state.markAgentAttentionUnread(unread)
+      }
+    },
     requestDelivery: (request) => {
       // Unread writes can synchronously cause a genuine read before delivery.
-      if (promptWasRead()) {
+      if (readPrompt().read) {
         return
       }
       // Per-worktree mute keeps the unread writes above but drops the interruption.
@@ -219,6 +214,12 @@ function dispatchStructuredAttention(
           structuredOrigin: origin,
           // A local session's host is this app's own main, which already pushed its phones.
           ...(subscriptionTarget?.kind === 'local' ? { mobileDeliveredByHost: true } : {}),
+          ...(edge.type === 'prompt' &&
+          alertsWhileViewed &&
+          (readPrompt().viewed ||
+            surface.isSurfaceViewed({ workspaceId: tab.worktreeId, surfaceKey: paneKey }))
+            ? { viewedPrompt: true as const }
+            : {}),
           worktreeId: request.workspaceId,
           workspaceExecutionHostId: notificationWorkspaceExecutionHostForOwner(owner),
           ...(executionHost ? { executionHost } : {}),
@@ -255,64 +256,4 @@ function dispatchStructuredAttention(
       )
     }
   })
-}
-
-/** Whether the session answers a Slack thread, per the links its folder workspace keeps. */
-function isSlackThreadSession(
-  state: ReturnType<typeof useAppStore.getState>,
-  workspaceId: string,
-  sessionId: string
-): boolean {
-  const scope = parseWorkspaceKey(workspaceId)
-  const folderId = scope?.type === 'folder' ? scope.folderWorkspaceId : null
-  return (
-    folderId !== null &&
-    (selectFolderWorkspaces(state) ?? []).some(
-      (workspace) =>
-        workspace.id === folderId &&
-        workspace.externalConversations?.some(
-          (link) => link.sessionId === sessionId && link.source === 'slack'
-        )
-    )
-  )
-}
-
-/** A turn in the tabless session of the bot whose home this is: see isBotBackgroundChatNews. */
-function isTablessBotChatNews(
-  bots: ReturnType<typeof readBots>,
-  tab: StructuredTab,
-  edge: AgentSessionAttentionEdge
-): boolean {
-  // Stand-ins are this app's own host's sessions, so only its bot owns one; a paired server's bot
-  // can share the folder id.
-  const { hostId } = ownBotHost()
-  const bot = bots.find(
-    (candidate) =>
-      candidate.hostId === hostId &&
-      folderWorkspaceKey(candidate.folderWorkspaceId) === tab.worktreeId
-  )
-  return (
-    bot !== undefined &&
-    isBotBackgroundChatNews({
-      edge,
-      tab,
-      standIns: readBotBackgroundSessionTabs(),
-      homeChatSessionId: bot.chatSessionId,
-      ownChatPaneKeys: readBotOwnChats(bot)?.map((chat) => chat.paneKey)
-    })
-  )
-}
-
-/** A group member's news is still its bot's: that bot's switches silence it, though it reads in the room. */
-function botHomeOfSession(sessionId: string): string | null {
-  const room = isBotGroupMemberSession(sessionId)
-    ? findBotGroupRoomOfSession(readBotGroups(), sessionId)
-    : null
-  const botId = room
-    ? botGroupRoomMembers(room.group)
-        .flat()
-        .find((member) => member.sessionId === sessionId)?.botId
-    : undefined
-  const bot = botId ? readBots().find((candidate) => candidate.id === botId) : undefined
-  return bot ? folderWorkspaceKey(bot.folderWorkspaceId) : null
 }

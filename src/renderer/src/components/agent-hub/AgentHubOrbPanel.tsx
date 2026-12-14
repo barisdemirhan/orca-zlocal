@@ -10,7 +10,7 @@ import type { AgentHubRequestBase } from '../../../../shared/agent-hub-requests'
 import type { AgentHubRequestPresentation } from './agent-hub-request-presentation'
 import { useAnchorBinding } from './use-anchor-binding'
 import { AgentHubOrbConversation } from './AgentHubOrbConversation'
-import { useAgentHubOrbSettingsSync } from './use-agent-hub-orb-settings-sync'
+import { useAgentHubOrbBotFollow } from './use-agent-hub-orb-bot-follow'
 import { useAgentHubOrbLiveBinding } from './use-agent-hub-orb-live-binding'
 import type { AgentHubOrbState } from './agent-hub-orb-state'
 import { AgentHubOrbAsleepWindow } from './AgentHubOrbAsleepWindow'
@@ -51,7 +51,7 @@ export function AgentHubOrbPanel({
   const orbBot = useAgentHubOrbBot()
   const voice = useAgentHubOrbLiveBinding(session, !hidden && chatVisible)
   const orbOnly = chatVisible && (presentation !== 'chat' || compact)
-  useAgentHubOrbSettingsSync(session !== null)
+  useAgentHubOrbBotFollow(session !== null)
   const [anchored, setAnchored] = useState(false)
   useAnchorBinding(anchorRef, side, () => {
     setAnchored(true)

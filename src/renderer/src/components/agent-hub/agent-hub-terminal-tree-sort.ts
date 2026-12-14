@@ -8,7 +8,7 @@ import {
   sortWorktreesSmart
 } from '../../../../shared/sidebar-list/sorting/smart-sort'
 import { agentHubIndicatorKind, agentHubStateSince } from './agent-hub-lists'
-import { AGENT_HUB_SLEEPING_GROUP } from './agent-hub-sleeping-groups'
+import { AGENT_HUB_OLDER_GROUP, AGENT_HUB_SLEEPING_GROUP } from './agent-hub-sleeping-groups'
 import {
   AGENT_HUB_BOTS_GROUP,
   type AgentHubGroupNode,
@@ -171,9 +171,15 @@ export function sortAgentHubTerminalTree(
   order: AgentHubTreeOrder
 ): AgentHubGroupNode[] {
   const sorted = sortGroupsAndRows(groups, order)
-  // The sleeping agents and the bots' chats stay at the end whatever the order.
+  // The sleeping and older agents and the bots' chats stay at the end whatever the order.
   const pinned = (group: AgentHubGroupNode): number =>
-    group.key === AGENT_HUB_BOTS_GROUP ? 2 : group.key === AGENT_HUB_SLEEPING_GROUP ? 1 : 0
+    group.key === AGENT_HUB_BOTS_GROUP
+      ? 3
+      : group.key === AGENT_HUB_OLDER_GROUP
+        ? 2
+        : group.key === AGENT_HUB_SLEEPING_GROUP
+          ? 1
+          : 0
   return sorted.every((group) => pinned(group) === 0)
     ? sorted
     : sorted

@@ -20,6 +20,7 @@ describe('buildAgentHubLists', () => {
       needsYou: 1,
       working: 1,
       finished: 1,
+      failed: 0,
       nestedWorking: 0
     })
   })
@@ -41,6 +42,7 @@ describe('buildAgentHubLists', () => {
       needsYou: 0,
       working: 0,
       finished: 0,
+      failed: 0,
       nestedWorking: 0
     })
   })
@@ -61,16 +63,6 @@ describe('buildAgentHubLists', () => {
       ])
     )
     expect(finished.finished.map((thread) => thread.paneKey)).toEqual([PANE_KEY_2, PANE_KEY])
-  })
-
-  it('drops finished agents older than the clear-after window', () => {
-    const threads = threadsFor([
-      { paneKey: PANE_KEY, state: 'done', at: 1_000 },
-      { paneKey: PANE_KEY_2, state: 'done', at: 50_000 }
-    ])
-    const lists = buildAgentHubLists(threads, { now: 61_000, finishedMaxAgeMs: 30_000 })
-
-    expect(lists.finished.map((thread) => thread.paneKey)).toEqual([PANE_KEY_2])
   })
 
   it('holds an approval as working through its grace period, then asks the user', () => {

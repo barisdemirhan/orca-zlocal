@@ -5,6 +5,7 @@ import { returnAgentHubMirrorTabHome } from './agent-hub-mirror-viewing'
 import { Maximize2, PictureInPicture2, Minimize2, X } from 'lucide-react'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { AgentHubShortcut } from './AgentHubShortcut'
+import { HubKeys } from './AgentHubInlineLabels'
 import { translate } from '@/i18n/i18n'
 import { showAgentHubMirrorMember } from './agent-hub-mirror-member-navigation'
 import { useAgentHubMirrors } from './agent-hub-mirror-store'
@@ -12,11 +13,14 @@ import { useAgentHubMirrors } from './agent-hub-mirror-store'
 export function HubRowAction({
   label,
   actionId,
+  keys,
   onClick,
   children
 }: {
   label: string
   actionId?: string
+  /** A panel key with no keybinding id of its own. */
+  keys?: string[]
   onClick: () => void
   children: React.ReactNode
 }): React.JSX.Element {
@@ -43,6 +47,7 @@ export function HubRowAction({
         <span className="flex items-center gap-2">
           {label}
           <AgentHubShortcut actionId={actionId} />
+          {keys ? <HubKeys keys={keys} /> : null}
         </span>
       </TooltipContent>
     </Tooltip>

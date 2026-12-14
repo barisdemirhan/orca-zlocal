@@ -37,11 +37,14 @@ function childGroupLabel(workerCount: number, subagentCount: number): string {
 export function SubagentRow({
   row,
   now,
-  onOpen
+  onOpen,
+  tag
 }: {
   row: AgentChildRowModel
   now: number
   onOpen: () => void
+  /** Names the row's kind where subagents sit among other agents. */
+  tag?: string
 }): React.JSX.Element {
   const text = agentChildRowText(row, now)
   return (
@@ -59,6 +62,7 @@ export function SubagentRow({
         {text.trail ? <span className="text-muted-foreground"> · {text.trail}</span> : null}
       </span>
       <span className="flex shrink-0 items-center gap-2 font-mono text-[11px] text-muted-foreground/70">
+        {tag ? <HubChip>{tag}</HubChip> : null}
         {row.model ? <HubChip>{row.model}</HubChip> : null}
         {row.firstObservedAt > 0 ? formatShortTimeAgo(row.firstObservedAt, now) : null}
       </span>

@@ -206,12 +206,16 @@ export function AgentHubBotThreadBody({
   failed,
   answerKeys,
   onOpen,
+  onOpenChat,
   onSettled
 }: {
   subject: Subject<'thread'>
   failed: boolean
   answerKeys: boolean
+  /** Opens the pane's mirror. */
   onOpen: () => void
+  /** Opens the bot chat the pane belongs to. */
+  onOpenChat: () => void
   onSettled: () => void
 }): React.JSX.Element {
   const { alert } = subject
@@ -235,7 +239,7 @@ export function AgentHubBotThreadBody({
         />
       ) : null}
       <div className="flex items-center justify-end gap-1">
-        <Button size="xs" variant="ghost" onClick={onOpen}>
+        <Button size="xs" variant="ghost" onClick={onOpenChat}>
           {translate('agentHub.botBubble.openChat', 'Open chat')}
         </Button>
         {alert.kind === 'done' && subject.origin !== 'worker' ? (

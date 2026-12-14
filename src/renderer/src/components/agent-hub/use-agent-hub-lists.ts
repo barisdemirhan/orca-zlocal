@@ -11,7 +11,6 @@ import {
 export function useAgentHubLists(
   threads: readonly AgentPaneThread[],
   now: number,
-  finishedMaxAgeMs: number,
   lineage: AgentHubLineage
 ): AgentHubLists {
   const [graceClock, setGraceClock] = useState(() => Date.now())
@@ -19,11 +18,10 @@ export function useAgentHubLists(
     () =>
       buildAgentHubLists(threads, {
         now: Math.max(now, graceClock),
-        finishedMaxAgeMs,
         parentOf: lineage.parentOf,
         approvalGraceMs: AGENT_HUB_APPROVAL_GRACE_MS
       }),
-    [threads, now, graceClock, finishedMaxAgeMs, lineage]
+    [threads, now, graceClock, lineage]
   )
   const graceEndsAt = lists.approvalGraceEndsAt
   useEffect(() => {

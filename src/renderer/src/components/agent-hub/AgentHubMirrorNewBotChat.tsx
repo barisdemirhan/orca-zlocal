@@ -7,6 +7,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
+import { AgentIcon } from '@/components/agent/icons/AgentIcon'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAgentDetectionTargetForWorktree } from '@/lib/agent-session/launch/inventory/useAgentDetectionTarget'
 import {
@@ -17,15 +18,9 @@ import type { Bot, BotAgent } from '../../../../shared/bot-types'
 import { botHomeOffers } from '../../../../shared/bots/bot-agent-choices'
 import { chatUnavailableLabel } from '../agent/launch-menu/agent-menu-row-presentation'
 import { useNewTabAgentMenuRows } from '../agent/launch-menu/use-new-tab-agent-menu-rows'
-import { BotAgentAvatar } from '../bots/BotAgentAvatar'
-import { useConfirmNewHomeChat } from '../bots/bot-home-chat-confirm'
 import { botAgentLabel } from '../bots/bot-presentation'
 import { useSharedBotOwnerAgents } from '../bots/sharing/use-shared-bot-menu-reads'
-import {
-  newWorkspaceHomeChat,
-  resolveWorkspaceAction,
-  startWorkspaceAgentSession
-} from '../bots/workspace-agent-target'
+import { resolveWorkspaceAction, startWorkspaceAgentSession } from '../bots/workspace-agent-target'
 
 export function AgentHubMirrorNewBotChat({
   bot,
@@ -40,7 +35,6 @@ export function AgentHubMirrorNewBotChat({
 }): React.JSX.Element {
   const t = useTranslate()
   const [open, setOpen] = useState(false)
-  const confirmNewHomeChat = useConfirmNewHomeChat()
   useSharedBotHosts()
   const shared = sharedBotHostOf(bot.hostId) !== null
   const ownerAgents = useSharedBotOwnerAgents(bot, shared, open)
@@ -50,12 +44,6 @@ export function AgentHubMirrorNewBotChat({
     useAgentDetectionTargetForWorktree(workspaceId)
   )
   const offers = botHomeOffers(bot, menu, shared ? { ownerAgents } : null)
-  const newHomeChat = async (): Promise<void> => {
-    const resolved = resolveWorkspaceAction(bot, workspaceId)
-    if (await confirmNewHomeChat(resolved.agent)) {
-      onStartChat(bot, () => newWorkspaceHomeChat(resolved.agent, resolved.workspaceId))
-    }
-  }
   const sideChat = (agent: BotAgent): void => {
     const resolved = resolveWorkspaceAction(bot, workspaceId)
     onStartChat(bot, () =>
@@ -80,19 +68,13 @@ export function AgentHubMirrorNewBotChat({
           }
         }}
       >
-        <DropdownMenuItem variant="create" onSelect={() => void newHomeChat()}>
-          <BotAgentAvatar bot={bot} agent={bot.agent} />
-          <span className="min-w-0 flex-1 truncate">
-            {t('bots.newHomeChat.action', 'New Home Chat')}
-          </span>
-        </DropdownMenuItem>
         {offers.agents.map(({ agent, unavailable }) => {
           const label = t('bots.newAgentChat', 'New {{agent}} Chat', {
             agent: botAgentLabel(agent)
           })
           return unavailable ? (
             <DropdownMenuItem key={agent} variant="create" disabled>
-              <BotAgentAvatar bot={bot} agent={agent} />
+              <AgentIcon agent={agent} size={14} className="size-3.5 text-current" />
               <span className="min-w-0 flex-1 truncate">{label}</span>
               <span className="font-normal text-muted-foreground">
                 {chatUnavailableLabel(unavailable)}
@@ -100,7 +82,7 @@ export function AgentHubMirrorNewBotChat({
             </DropdownMenuItem>
           ) : (
             <DropdownMenuItem key={agent} variant="create" onSelect={() => sideChat(agent)}>
-              <BotAgentAvatar bot={bot} agent={agent} />
+              <AgentIcon agent={agent} size={14} className="size-3.5 text-current" />
               <span className="min-w-0 flex-1 truncate">{label}</span>
             </DropdownMenuItem>
           )

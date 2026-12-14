@@ -154,6 +154,7 @@ export async function runNativeChatCliFork(args: {
     return current?.executionHostScope === subject.request.executionHostScope
   }
   if (!isCurrent()) {
+    args.onComplete?.()
     return
   }
   const release = () => {

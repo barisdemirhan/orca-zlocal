@@ -1,17 +1,11 @@
 import type { AgentChatPermissionMode } from '../../../shared/agent-launch/permissions/agent-chat-permission-mode'
 import type { AgentHubOrbConversation, AgentHubOrbSession } from '../../../shared/agent-hub-orb'
-import {
-  AGENT_HUB_ORB_PI_PERMISSION_REASON,
-  agentHubOrbSupportsAsk,
-  type normalizeAgentHubOrbSettings
-} from '../../../shared/agent-hub-orb-settings'
-import type { AgentHubSettings } from '../../../shared/agent-hub-settings'
-import { isBotAgent, type Bot } from '../../../shared/bot-types'
+import type { Bot } from '../../../shared/bot-types'
 import { folderWorkspaceKey } from '../../../shared/workspace/identity/workspace-scope'
 import type { StructuredAgentSessionHost } from '../../native-chat/agent-session-wire/host/structured-agent-session-host'
 import type { AgentHubLedger } from '../../runtime/agent-hub/agent-hub-ledger'
 import { AgentHubError } from '../../runtime/agent-hub/agent-hub-error'
-import { agentHubOrbPermissionMode } from './agent-hub-orb-permission-settings'
+import { agentHubOrbBotSelection, type AgentHubOrbSelection } from './agent-hub-orb-bot-selection'
 import {
   agentHubOrbSettingsNeedTransition,
   requireIdleAgentHubOrbSession
@@ -20,12 +14,10 @@ import { releaseAgentHubOrbOperations } from './agent-hub-orb-session-close'
 import { listAgentHubOrbConversations } from './agent-hub-orb-history'
 import type { AgentSessionRecord } from '../../../shared/agent-session/lifecycle/agent-session-record'
 
-type OrbSettings = ReturnType<typeof normalizeAgentHubOrbSettings>
-
 /** The Orb bot and its Home chat, as the session manager drives them. */
 export type AgentHubOrbBotChats = {
   find: () => Bot | null
-  /** Makes the bot on first use and syncs it with the Orb settings. */
+  /** Makes the Orb bot on first use. */
   ensure: () => Promise<Bot>
   ensureChat: (botId: string) => Promise<string>
   resetChat: (botId: string) => Promise<string>
@@ -50,45 +42,41 @@ export function agentHubOrbBotSession(
     : null
 }
 
-/** Opens the Orb bot's Home chat, starting a new one when the chosen model or permission changed:
+/** Opens the Orb bot's Home chat, starting a new one when the bot's agent, model or permission changed:
  *  a running chat keeps the ones it started with. */
 export async function openAgentHubOrbBotSession(input: {
   host: StructuredAgentSessionHost
   hub: Pick<AgentHubLedger, 'snapshot'>
   chats: AgentHubOrbBotChats
-  rawSettings: AgentHubSettings
-  settings: OrbSettings
-  previous: OrbSettings | null
+  previous: AgentHubOrbSelection | null
   resumeSessionId?: string | undefined
   fresh?: boolean | undefined
 }): Promise<{
   session: AgentHubOrbSession
   mode: AgentChatPermissionMode | null
   created: boolean
+  selection: AgentHubOrbSelection
 }> {
-  const { host, chats, settings, previous } = input
+  const { host, chats, previous } = input
   const before = chats.find()
   if (input.resumeSessionId && input.resumeSessionId !== before?.chatSessionId) {
     throw new AgentHubError('not_found', 'Orb conversation was not found on this host')
   }
   const record = before?.chatSessionId ? host.deps.store.getRecord(before.chatSessionId) : null
-  // The Orb bot runs only bot agents; any other chosen agent keeps the one it already has.
-  const asRun = (chosen: OrbSettings): OrbSettings => ({
-    ...chosen,
-    agent: isBotAgent(chosen.agent) ? chosen.agent : (before?.agent ?? chosen.agent)
-  })
-  // Only against settings this app run applied: a chat's record takes the model it ran with, so on
+  // Only against a selection this app run applied: a chat's record takes the model it ran with, so on
   // the first open it differs from an unset model without anything having changed.
+  const current = before ? agentHubOrbBotSelection(before) : null
   const changed =
-    previous !== null && agentHubOrbSettingsNeedTransition(asRun(previous), asRun(settings), record)
+    previous !== null &&
+    current !== null &&
+    agentHubOrbSettingsNeedTransition(previous, current, record)
   if (record && changed) {
     await requireIdleAgentHubOrbSession(host, input.hub, record.sessionId)
   }
   const bot = await chats.ensure()
-  if (settings.permission === 'ask' && !agentHubOrbSupportsAsk(bot.agent)) {
-    throw new AgentHubError('invalid_argument', AGENT_HUB_ORB_PI_PERMISSION_REASON)
-  }
-  const mode = agentHubOrbPermissionMode(input.rawSettings, bot.agent)
+  const selection = agentHubOrbBotSelection(bot)
+  // Unset, the bot's chat starts in the app's new-chat default, which is not ours to compare.
+  const mode = selection.permission
   const stale =
     record !== null &&
     record.provider === bot.agent &&
@@ -104,7 +92,8 @@ export async function openAgentHubOrbBotSession(input: {
       workspaceId: folderWorkspaceKey(bot.folderWorkspaceId)
     },
     mode,
-    created: before === null
+    created: before === null,
+    selection
   }
 }
 

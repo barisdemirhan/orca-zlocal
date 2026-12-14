@@ -11,7 +11,7 @@ import {
   makeThreads,
   makeWorktreeWithId
 } from './agent-hub-activity-test-fixtures'
-import { EMPTY_AGENT_HUB_LINEAGE } from './agent-hub-lineage'
+import { EMPTY_AGENT_HUB_LINEAGE, type AgentHubLineage } from './agent-hub-lineage'
 import { buildAgentHubTerminalTree, agentOnlyAgentHubTree } from './agent-hub-terminal-tree'
 import {
   splitAgentHubBotChats,
@@ -26,6 +26,7 @@ import {
 } from './agent-hub-terminal-tree-view'
 import { groupAgentHubSleepingRows } from './agent-hub-sleeping-groups'
 import { AgentHubRunningView } from './AgentHubRunningBody'
+import { buildAgentHubRunningModel } from './agent-hub-running-model'
 import { AgentHubStateChips } from './AgentHubStateChips'
 import {
   applyAgentHubStateGroupFilter,
@@ -220,23 +221,33 @@ function Tree({
 function Running({ empty, botsOn }: { empty: boolean; botsOn: boolean }): React.JSX.Element {
   const { threads } = build(botsOn)
   const working = empty ? [] : threads.filter((thread) => agentHubIndicatorKind(thread) === 'work')
-  return (
-    <div className="bg-popover p-2.5">
-      <AgentHubRunningView
-        working={working}
-        botOf={
-          botsOn
-            ? (worktree) =>
-                worktree.id === wtHome.id
-                  ? { bot: scotty, home: true }
-                  : worktree.id === wtBotWork.id
-                    ? { bot: scotty, home: false }
-                    : null
-            : undefined
-        }
-        botRuns={
-          botsOn && !empty
-            ? [
+  // The waiting billing plan is the parent of the queue fix, so it lists as waiting on it.
+  const parent = threads.find((thread) => thread.tab.id === 'a2')
+  const child = threads.find((thread) => thread.tab.id === 'p1')
+  const lineage: AgentHubLineage = {
+    ...EMPTY_AGENT_HUB_LINEAGE,
+    threads,
+    parentOf: new Map(parent && child ? [[child.paneKey, parent.paneKey]] : [])
+  }
+  const model = buildAgentHubRunningModel({
+    working,
+    lineage,
+    botOf: botsOn
+      ? (worktree) =>
+          worktree.id === wtHome.id
+            ? { bot: scotty, home: true }
+            : worktree.id === wtBotWork.id
+              ? { bot: scotty, home: false }
+              : null
+      : undefined,
+    botWork:
+      botsOn && !empty
+        ? [
+            {
+              bot: scotty,
+              chats: [],
+              workspaceChats: {},
+              runs: [
                 {
                   key: 'run-1',
                   bot: scotty,
@@ -245,12 +256,18 @@ function Running({ empty, botsOn }: { empty: boolean; botsOn: boolean }): React.
                   sessionId: null
                 }
               ]
-            : []
-        }
-        nestedWorking={0}
+            }
+          ]
+        : [],
+    sessionOf: () => null
+  })
+  return (
+    <div className="bg-popover p-2.5">
+      <AgentHubRunningView
+        model={model}
+        closed={new Set()}
+        selectedKey={null}
         now={NOW}
-        lineage={EMPTY_AGENT_HUB_LINEAGE}
-        expandedKeys={new Set()}
         actions={{
           locationOf: (thread) => ({
             group: null,

@@ -144,7 +144,7 @@ function press(target: Element | null, key: string, init: KeyboardEventInit = {}
 }
 
 function showInboxResults(): void {
-  act(() => getByRole(container, 'button', { name: 'Results' }).click())
+  act(() => getByRole(container, 'button', { name: /^Results/ }).click())
 }
 
 describe('AgentHubPanel keyboard', () => {
@@ -152,6 +152,8 @@ describe('AgentHubPanel keyboard', () => {
     const { handlers, panel } = renderPanel()
     showInboxResults()
 
+    // The first stop is the card's header, then its first result.
+    press(panel.current, 'ArrowDown')
     press(panel.current, 'ArrowDown')
     press(panel.current, 'Enter')
     expect(
@@ -170,6 +172,8 @@ describe('AgentHubPanel keyboard', () => {
     expect(container.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toContain(
       'Running'
     )
+    // The first stop is the project card's header.
+    press(panel.current, 'ArrowDown')
     press(panel.current, 'ArrowDown')
     press(panel.current, 'Enter')
     expect(handlers.onJump.mock.calls[0]?.[0].thread.paneKey).toBe(PANE_KEY)

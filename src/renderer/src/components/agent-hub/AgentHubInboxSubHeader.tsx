@@ -81,6 +81,9 @@ export function AgentHubInboxSubHeader({
   onMarkRead: (paneKeys: string[]) => void
 }): React.JSX.Element {
   const { sortOrder, sortWithin } = useAgentHubPanelListState()
+  const groups = model.boxes.find((box) => box.side === view.side)?.groups ?? []
+  const failed = groups.reduce((sum, group) => sum + group.fails.length, 0)
+  const unread = groups.reduce((sum, group) => sum + group.results.length, failed)
   const modes: { value: AgentHubInboxMode; label: string }[] = [
     { value: 'needs-you', label: translate('agentHub.inbox.needsYou', 'Needs you') },
     { value: 'results', label: translate('agentHub.inbox.resultsTab', 'Results') }
@@ -119,6 +122,13 @@ export function AgentHubInboxSubHeader({
               className="rounded-md px-1.5 py-1 hover:text-foreground aria-pressed:bg-muted aria-pressed:text-foreground"
             >
               {label}
+              {value === 'results' && unread > 0 ? ` ${unread}` : null}
+              {value === 'results' && failed > 0 ? (
+                <span className="text-destructive">
+                  {' · '}
+                  {translate('agentHub.inbox.failedCount', '{{value0}} failed', { value0: failed })}
+                </span>
+              ) : null}
             </button>
           ))}
         </div>

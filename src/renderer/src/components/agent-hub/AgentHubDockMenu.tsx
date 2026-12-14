@@ -1,8 +1,18 @@
 import { AgentHubActionTooltip } from './AgentHubShortcut'
-import { Bell, BellOff, Bot, Ellipsis, Keyboard, PanelBottom, Settings } from 'lucide-react'
+import {
+  AlignCenterHorizontal,
+  AlignCenterVertical,
+  Bell,
+  BellOff,
+  Bot,
+  Ellipsis,
+  Keyboard,
+  PanelBottom,
+  Settings
+} from 'lucide-react'
 import { agentHubShortcutsLabel } from './AgentHubShortcutsDialog'
 import { openAgentHubShortcuts } from './agent-hub-shortcuts-dialog'
-import { useAppStore } from '@/store'
+import { appStoreActions } from '@/store/actions'
 import { useOpenAgentHubSettings } from './AgentHubSettingsButton'
 import {
   DropdownMenu,
@@ -18,15 +28,23 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { translate } from '@/i18n/i18n'
-import type { AgentHubDockEdge, AgentHubDockSize } from '../../../../shared/agent-hub-settings'
+import type {
+  AgentHubDockEdge,
+  AgentHubDockPosition,
+  AgentHubDockSize
+} from '../../../../shared/agent-hub-settings'
 import { AgentHubAlertMuteItems } from './AgentHubAlertMuteItems'
 import {
   muteAgentHubBotAlertsUntil,
   useAgentHubBotAlertsMutedNow
 } from './agent-hub-bot-alerts-mute'
-import { agentHubDockPopoverSide } from './agent-hub-dock-geometry'
+import {
+  agentHubDockPopoverSide,
+  isAgentHubDockOffCenter,
+  isHorizontalAgentHubDock
+} from './agent-hub-dock-geometry'
 
-const EDGES: readonly AgentHubDockEdge[] = ['bottom', 'top', 'left', 'right']
+export const AGENT_HUB_DOCK_EDGES: readonly AgentHubDockEdge[] = ['bottom', 'top', 'left', 'right']
 export const AGENT_HUB_DOCK_SIZES: readonly AgentHubDockSize[] = ['small', 'medium', 'large']
 
 export function agentHubDockSizeLabel(size: AgentHubDockSize): string {
@@ -40,7 +58,7 @@ export function agentHubDockSizeLabel(size: AgentHubDockSize): string {
   }
 }
 
-function edgeLabel(edge: AgentHubDockEdge): string {
+export function agentHubDockEdgeLabel(edge: AgentHubDockEdge): string {
   switch (edge) {
     case 'bottom':
       return translate('agentHub.dock.edgeBottom', 'Above the status bar')
@@ -55,21 +73,23 @@ function edgeLabel(edge: AgentHubDockEdge): string {
 
 /** The dock's "···": mute, move, switch to the status bar, settings. */
 export function AgentHubDockMenu({
-  edge,
+  position,
   size,
   muted,
   onOpenChange,
   buttonClassName
 }: {
-  edge: AgentHubDockEdge
+  position: AgentHubDockPosition
   size: AgentHubDockSize
   muted: boolean
   onOpenChange: (open: boolean) => void
   buttonClassName: string
 }): React.JSX.Element {
-  const updateSettings = useAppStore((s) => s.updateSettings)
+  const updateSettings = appStoreActions.updateSettings
   const openAgentHubSettings = useOpenAgentHubSettings()
+  const { edge } = position
   const side = agentHubDockPopoverSide(edge)
+  const CenterIcon = isHorizontalAgentHubDock(edge) ? AlignCenterHorizontal : AlignCenterVertical
   const botsMuted = useAgentHubBotAlertsMutedNow()
   return (
     <DropdownMenu modal={false} onOpenChange={onOpenChange}>
@@ -115,18 +135,26 @@ export function AgentHubDockMenu({
         <DropdownMenuRadioGroup
           value={edge}
           onValueChange={(value) => {
-            const next = EDGES.find((candidate) => candidate === value)
+            const next = AGENT_HUB_DOCK_EDGES.find((candidate) => candidate === value)
             if (next) {
               void updateSettings({ agentHubDockPosition: { edge: next, offset: 0.5 } })
             }
           }}
         >
-          {EDGES.map((candidate) => (
+          {AGENT_HUB_DOCK_EDGES.map((candidate) => (
             <DropdownMenuRadioItem key={candidate} value={candidate}>
-              {edgeLabel(candidate)}
+              {agentHubDockEdgeLabel(candidate)}
             </DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>
+        {isAgentHubDockOffCenter(position) ? (
+          <DropdownMenuItem
+            onSelect={() => void updateSettings({ agentHubDockPosition: { edge, offset: 0.5 } })}
+          >
+            <CenterIcon />
+            {translate('agentHub.dock.center', 'Center')}
+          </DropdownMenuItem>
+        ) : null}
         <DropdownMenuSeparator />
         <DropdownMenuLabel>{translate('agentHub.dock.size', 'Size')}</DropdownMenuLabel>
         <DropdownMenuRadioGroup

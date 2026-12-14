@@ -6,6 +6,9 @@ import {
   persistBotStore,
   requireBotStore,
   requireDeletableBot,
+  type BotHomeFollowChanges,
+  type BotHomeSave,
+  saveHomePermissionFollowed,
   requireStoredBot,
   saveBotHomeChange
 } from './bot-controller-store'
@@ -35,11 +38,12 @@ import {
   writeBotAvatarImage
 } from './bot-avatar-revision'
 import { allocateBotHome, makeBotsHome } from './bot-home-workspace'
+import { saveOrbRole } from './bot-orb-role-save'
 import { withoutBotHandover } from './bot-side-chat-handover'
 import { newBotRecord } from './bot-new-record'
 import type { BotControllerDependencies } from './bot-controller-dependencies'
 export type { BotControllerDependencies } from './bot-controller-dependencies'
-import type { BotHomeOf, BotHomePointer } from '../../shared/bots/bot-home-of'
+import type { BotHomeOf } from '../../shared/bots/bot-home-of'
 
 /** Where a new bot came from, kept on its record. */
 export type BotOrigin = Partial<Pick<Bot, 'sharedFrom' | 'templateId'>>
@@ -264,7 +268,7 @@ export class BotController {
 
   /** Not a user edit: the Chat module names that person's Home Chat and its agent. Throws
    *  bot_not_shared, writing nothing, once a teammate's share is gone. */
-  setHome(botId: string, of: BotHomeOf, home: BotHomePointer, agent?: BotAgent): Promise<Bot> {
+  setHome(botId: string, of: BotHomeOf, home: BotHomeSave, agent?: BotAgent): Promise<Bot> {
     return this.serialize(async () => {
       const store = requireBotStore(this.deps.getStore())
       const { previous, next } = await saveBotHomeChange(this.deps, store, botId, of, home, agent)
@@ -275,6 +279,16 @@ export class BotController {
       }
       return next
     })
+  }
+
+  /** Makes this local bot the Orb and every other local bot an ordinary one, in one change. */
+  setOrb(botId: string): Promise<Bot> {
+    return this.serialize(() => saveOrbRole(this.deps, botId))
+  }
+
+  /** Not a user edit: the mode each of Default bots' Home chats now follows, by bot. */
+  setHomePermissionFollowed(changes: ReadonlyMap<string, BotHomeFollowChanges>): Promise<void> {
+    return this.serialize(async () => saveHomePermissionFollowed(this.deps, changes))
   }
 
   /** Its owner's first turn in its Chat is handled, so first-run rules end; a no-op for a bot not in them. */

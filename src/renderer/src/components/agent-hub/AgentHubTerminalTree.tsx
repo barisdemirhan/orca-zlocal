@@ -22,7 +22,7 @@ import type {
   AgentHubWorkspaceNode
 } from './agent-hub-terminal-tree'
 import { AGENT_HUB_BOTS_GROUP } from './agent-hub-terminal-tree'
-import { AGENT_HUB_SLEEPING_GROUP } from './agent-hub-sleeping-groups'
+import { AGENT_HUB_OLDER_GROUP, AGENT_HUB_SLEEPING_GROUP } from './agent-hub-sleeping-groups'
 import { isAgentHubGroupCollapsed, isAgentHubTreeNarrowed } from './agent-hub-terminal-tree-view'
 
 export function AgentHubTerminalTree({
@@ -244,7 +244,9 @@ export function AgentHubTerminalTree({
                 group={group}
                 isSleeping={isSleeping}
                 enabled={
-                  group.key !== AGENT_HUB_SLEEPING_GROUP && group.key !== AGENT_HUB_BOTS_GROUP
+                  group.key !== AGENT_HUB_SLEEPING_GROUP &&
+                  group.key !== AGENT_HUB_OLDER_GROUP &&
+                  group.key !== AGENT_HUB_BOTS_GROUP
                 }
                 onCollapseOthers={() =>
                   groups.forEach((other) => other !== group && onToggleGroup(other, true))

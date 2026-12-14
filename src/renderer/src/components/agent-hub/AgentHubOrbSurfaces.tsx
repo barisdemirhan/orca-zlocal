@@ -100,7 +100,7 @@ export function useAgentHubOrbSurfaces(
   const botNeedsYou = useAgentHubBotNeedsTotal()
   const pillVisible = agentHubOrbPillShown(orb.state.kind) && !inbox.some(belongsToCurrentOrb)
   const counts = agentHubCounts(
-    { ...lists, needsYou: hubLists.needsYou },
+    hubLists,
     inbox.filter((item) => !ownsRequest(item)).length + botNeedsYou,
     agentHubAwayAnswerCount(requests)
   )

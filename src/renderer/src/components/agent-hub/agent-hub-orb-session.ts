@@ -15,7 +15,7 @@ import {
 } from './agent-hub-orb-state'
 import { openAgentHubOrb } from './agent-hub-orb-open'
 import { closeAgentHubOrbPanel, useAgentHubOrbPanel } from './agent-hub-orb-panel-store'
-import { agentHubOrbLaunchAction } from '../../../../shared/agent-hub-orb-settings'
+import { readAgentHubOrbLaunchAction } from './agent-hub-orb-launch-action'
 
 export function useAgentHubOrb(threads: readonly AgentPaneThread[]) {
   const [session, setSession] = useState<AgentHubOrbSession | null>(null)
@@ -122,7 +122,7 @@ export function useAgentHubOrb(threads: readonly AgentPaneThread[]) {
       await openAgentHubOrb(
         undefined,
         false,
-        activate ? agentHubOrbLaunchAction(useAppStore.getState().settings, alternate) : undefined
+        activate ? readAgentHubOrbLaunchAction(alternate) : undefined
       )
       await refresh()
     },

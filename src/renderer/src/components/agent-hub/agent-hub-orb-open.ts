@@ -7,10 +7,10 @@ import { refreshLocalStructuredSessionTabs } from '@/runtime/local-structured-se
 import { requestBackgroundTerminalWorktreeMount } from '../terminal/workspace-mounting/background-terminal-worktree-mount'
 import type { AgentHubOrbOpenParams } from '../../../../shared/agent-hub-orb'
 import type { AgentHubOrbAction } from '../../../../shared/agent-hub-settings'
-import { normalizeAgentHubOrbSettings } from '../../../../shared/agent-hub-orb-settings'
 import { AGENT_HUB_ORB_HOME_CHAT } from './agent-hub-orb-chat-strip'
 import { useAgentHubOrbChatStrip } from './agent-hub-orb-chat-strip-store'
 import { showAgentHubOrbPanel, useAgentHubOrbPanel } from './agent-hub-orb-panel-store'
+import { readAgentHubOrbBot } from './use-agent-hub-orb-bot'
 
 import { agentHubOrbErrorMessage } from './agent-hub-orb-error'
 import {
@@ -91,16 +91,14 @@ export function openAgentHubOrb(
   action?: AgentHubOrbAction
 ): Promise<boolean> {
   const closeGeneration = useAgentHubOrbPanel.getState().closeGeneration
-  const settings = normalizeAgentHubOrbSettings(useAppStore.getState().settings ?? {})
+  const bot = readAgentHubOrbBot()
   const key = JSON.stringify({
     resume: params?.resume?.sessionId,
     agent: params?.agent,
     model: params?.model,
     cwd: params?.cwd,
     fresh: params?.fresh,
-    agentSetting: settings.agent,
-    modelSetting: settings.model,
-    permission: settings.permission,
+    bot: bot && [bot.id, bot.agent, bot.launch?.model, bot.permissionMode],
     preserveVisibility,
     action,
     closeGeneration

@@ -1,87 +1,73 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { AgentPaneThread } from '../activity/threads/activity-thread-types'
 import type { AgentHubCardControl } from './AgentHubAttentionCard'
-import type {
-  AgentHubInboxItem,
-  AgentHubInboxItemGroup,
-  AgentHubInboxModel
-} from './agent-hub-inbox-model'
-import { agentHubInboxSenderName } from './agent-hub-inbox-sender'
+import type { AgentHubInboxItem, AgentHubInboxModel } from './agent-hub-inbox-model'
 import type { AgentHubInboxSide } from './agent-hub-inbox-groups'
+import type { AgentHubInboxBotTree } from './agent-hub-inbox-chat-place'
+import { handleAgentHubInboxKey } from './agent-hub-inbox-keys'
 import {
+  agentHubInboxCardSelection,
+  openAgentHubInboxCards,
+  visibleAgentHubInboxKeys,
+  type AgentHubInboxProject,
+  type AgentHubInboxRow,
+  type AgentHubInboxSenderCard
+} from './agent-hub-inbox-sender-cards'
+import {
+  readAgentHubPanelListState,
   updateAgentHubPanelListState,
   useAgentHubPanelListState,
   type AgentHubInboxMode
 } from './agent-hub-panel-list-state'
 import { useAgentHubHeldInbox } from './use-agent-hub-held-inbox'
+import { useAgentHubInboxCards } from './use-agent-hub-inbox-cards'
+import { useAgentHubAnsweredGhosts, type AgentHubAnsweredGhost } from './use-agent-hub-inbox-ghosts'
 
-const ANSWERED_LINGER_MS = 1800
-
-export type AgentHubAnsweredGhost = { id: string; side: 'bots' | 'agents'; name: string }
-
-/** An ask that left the Inbox shows "Answered" for 1.8 s before its row goes. */
-function useAnsweredGhosts(model: AgentHubInboxModel): AgentHubAnsweredGhost[] {
-  const known = useRef(new Map<string, AgentHubAnsweredGhost>())
-  const [ghosts, setGhosts] = useState<AgentHubAnsweredGhost[]>([])
-  useEffect(() => {
-    const now = new Map<string, AgentHubAnsweredGhost>()
-    for (const box of model.boxes) {
-      for (const group of box.groups) {
-        for (const ask of group.asks) {
-          now.set(ask.id, { id: ask.id, side: box.side, name: agentHubInboxSenderName(group) })
-        }
-      }
-    }
-    for (const entry of model.hiddenEntries) {
-      now.set(entry.id, { id: entry.id, side: entry.side, name: '' })
-    }
-    const gone = [...known.current.values()].filter((ghost) => !now.has(ghost.id) && ghost.name)
-    known.current = now
-    if (gone.length === 0) {
-      return
-    }
-    setGhosts((current) => [...current, ...gone])
-    const timer = setTimeout(
-      () => setGhosts((current) => current.filter((ghost) => !gone.includes(ghost))),
-      ANSWERED_LINGER_MS
-    )
-    return () => clearTimeout(timer)
-  }, [model])
-  return ghosts
-}
-
-export type AgentHubInboxRow = { group: AgentHubInboxItemGroup; entry: AgentHubInboxItem }
-
-function rowsFor(
-  boxes: AgentHubInboxModel['boxes'],
-  side: AgentHubInboxSide,
-  mode: AgentHubInboxMode
-): AgentHubInboxRow[] {
-  return (boxes.find((box) => box.side === side)?.groups ?? []).flatMap((group) => {
-    const entries =
-      mode === 'needs-you'
-        ? group.asks
-        : mode === 'results'
-          ? [...group.fails, ...group.results]
-          : group.suggestions
-    return entries.map((entry) => ({ group, entry }))
-  })
-}
+export type { AgentHubAnsweredGhost, AgentHubInboxRow }
 
 export type AgentHubInboxView = {
   side: AgentHubInboxSide
   mode: AgentHubInboxMode
+  /** Every row of the mode, closed cards included. */
   rows: AgentHubInboxRow[]
+  cards: AgentHubInboxSenderCard[]
+  openCards: ReadonlySet<string>
   selectedKey: string | null
+  /** The card whose header is selected. */
+  selectedCardKey: string | null
   expandedKey: string | null
+  replyingKey: string | null
   selectSide: (side: AgentHubInboxSide) => void
   selectMode: (mode: AgentHubInboxMode) => void
   toggle: (key: string) => void
+  toggleCard: (cardKey: string) => void
+  /** Opens a row's answer card, or its reply box for a result. */
+  answer: (entryId: string) => void
+  reply: (entryId: string) => void
+  endReply: (fold: boolean) => void
   startQueue: () => void
   ghosts: AgentHubAnsweredGhost[]
+  reportBotTree: (groupKey: string, tree: AgentHubInboxBotTree) => void
   onPanelKey: (event: React.KeyboardEvent) => boolean
   controlRef: React.RefObject<AgentHubCardControl | null>
   selectedThread: AgentPaneThread | null
+}
+
+function setCardOpen(cardKey: string, open: boolean): void {
+  const inboxCardOpen = new Map(readAgentHubPanelListState().inboxCardOpen).set(cardKey, open)
+  updateAgentHubPanelListState({ inboxCardOpen })
+}
+
+/** A row picked by the Inbox itself may sit in a closed card. */
+function revealCardOf(
+  cards: readonly AgentHubInboxSenderCard[],
+  open: ReadonlySet<string>,
+  entryId: string
+): void {
+  const holder = cards.find((card) => card.rows.some((row) => row.entry.id === entryId))
+  if (holder && !open.has(holder.key)) {
+    setCardOpen(holder.key, true)
+  }
 }
 
 export function useAgentHubInboxView(
@@ -89,6 +75,7 @@ export function useAgentHubInboxView(
   rootRef: React.RefObject<HTMLElement | null>,
   actions: {
     initialEntryId?: string | null
+    projectOf?: (entry: AgentHubInboxItem) => AgentHubInboxProject | null
     onLater: (entry: AgentHubInboxItem) => void
     onMarkRead: (entries: AgentHubInboxItem[]) => void
     onOpenEntry: (entry: AgentHubInboxItem, popout: boolean) => void
@@ -105,12 +92,18 @@ export function useAgentHubInboxView(
   const mode = listState.inboxModes[side]
   const [selectedKey, setSelectedKey] = useState<string | null>(null)
   const [expandedKey, setExpandedKey] = useState<string | null>(null)
+  const [replyingKey, setReplyingKey] = useState<string | null>(null)
   const [answering, setAnswering] = useState(false)
   const controlRef = useRef<AgentHubCardControl>(null)
-  const ghosts = useAnsweredGhosts(model)
-  const rows = useMemo(() => rowsFor(held, side, mode), [held, mode, side])
+  const ghosts = useAgentHubAnsweredGhosts(model)
+  const { cards, rows, reportBotTree } = useAgentHubInboxCards(held, side, mode, actions.projectOf)
+  const openCards = openAgentHubInboxCards(cards, listState.inboxCardOpen, selectedKey)
   const selected = rows.find(({ entry }) => entry.id === selectedKey)?.entry ?? null
+  const headerCard = cards.find((card) => agentHubInboxCardSelection(card.key) === selectedKey)
+  const card =
+    headerCard ?? cards.find((entry) => entry.rows.some((row) => row.entry.id === selected?.id))
   const expanded = rows.some(({ entry }) => entry.id === expandedKey) ? expandedKey : null
+  const order = useMemo(() => visibleAgentHubInboxKeys(cards, openCards), [cards, openCards])
 
   useEffect(() => {
     const wanted = initialEntryId.current
@@ -139,23 +132,36 @@ export function useAgentHubInboxView(
       const next = rows[0]?.entry.id ?? null
       setSelectedKey(next)
       setExpandedKey(next)
-      if (!next) {
+      if (next) {
+        revealCardOf(cards, openCards, next)
+      } else {
         setAnswering(false)
       }
     }
-  }, [answering, expanded, rows])
+  }, [answering, cards, expanded, openCards, rows])
 
   useEffect(() => {
-    if (selected) {
+    if (selectedKey) {
       rootRef.current
-        ?.querySelector('[data-agent-hub-inbox-row][data-selected="true"]')
+        ?.querySelector(
+          ':is([data-agent-hub-inbox-row], [data-agent-hub-inbox-head])[data-selected="true"]'
+        )
         ?.scrollIntoView?.({ block: 'nearest' })
     }
-  }, [rootRef, selected])
+  }, [rootRef, selectedKey])
 
-  const clearSelection = (): void => {
+  const setExpanded = (key: string | null): void => {
     setAnswering(false)
-    setExpandedKey(null)
+    setReplyingKey(null)
+    setExpandedKey(key)
+  }
+  const select = (key: string): void => {
+    setExpanded(null)
+    setSelectedKey(key)
+    rootRef.current?.focus()
+  }
+  const clearSelection = (): void => {
+    setExpanded(null)
     setSelectedKey(null)
   }
   const selectSide = (next: AgentHubInboxSide): void => {
@@ -171,81 +177,20 @@ export function useAgentHubInboxView(
     }
   }
   const toggle = (key: string): void => {
-    setAnswering(false)
     setSelectedKey(key)
-    setExpandedKey((open) => (open === key ? null : key))
+    setExpanded(expandedKey === key ? null : key)
+  }
+  const answer = (entryId: string): void => {
+    setSelectedKey(entryId)
+    setExpanded(entryId)
   }
   const startQueue = (): void => {
     const next = rows[0]?.entry.id
     if (mode === 'needs-you' && next) {
+      revealCardOf(cards, openCards, next)
       setSelectedKey(next)
       setExpandedKey(next)
       setAnswering(true)
-    }
-  }
-  const onKey = (event: React.KeyboardEvent): boolean => {
-    if (event.metaKey || event.ctrlKey || event.defaultPrevented) {
-      return false
-    }
-    switch (event.key) {
-      case 'ArrowDown':
-      case 'ArrowUp': {
-        if (rows.length === 0) {
-          return false
-        }
-        const at = rows.findIndex(({ entry }) => entry.id === selectedKey)
-        const delta = event.key === 'ArrowDown' ? 1 : -1
-        const next = at === -1 ? (delta > 0 ? 0 : rows.length - 1) : at + delta
-        const key = rows[Math.min(Math.max(next, 0), rows.length - 1)].entry.id
-        setAnswering(false)
-        setExpandedKey(null)
-        setSelectedKey(key)
-        rootRef.current?.focus()
-        return true
-      }
-      case 'ArrowRight':
-      case 'ArrowLeft':
-        if (!selected) {
-          return false
-        }
-        setAnswering(false)
-        setExpandedKey(event.key === 'ArrowRight' ? selected.id : null)
-        return true
-      case 'b':
-      case 'B':
-        if (model.botsActive) {
-          selectSide(side === 'bots' ? 'agents' : 'bots')
-        }
-        return model.botsActive
-      case 'l':
-      case 'L':
-        if (selected?.kind === 'ask') {
-          actions.onLater(selected)
-          return true
-        }
-        return false
-      case 'e':
-      case 'E':
-        if (selected?.kind === 'result' || selected?.kind === 'fail') {
-          actions.onMarkRead([selected])
-          return true
-        }
-        return false
-      case '/':
-        actions.onSearch()
-        return true
-      case 'Enter':
-        if (!selected) {
-          return false
-        }
-        if (event.altKey) {
-          actions.onOpenEntry(selected, true)
-        } else {
-          toggle(selected.id)
-        }
-        return true
-      default:
-        return false
     }
   }
 
@@ -253,13 +198,30 @@ export function useAgentHubInboxView(
     side,
     mode,
     rows,
+    cards,
+    openCards,
     selectedKey: selected?.id ?? null,
+    selectedCardKey: headerCard?.key ?? null,
     expandedKey: expanded,
+    replyingKey,
     selectSide,
     selectMode,
     toggle,
+    toggleCard: (cardKey) => setCardOpen(cardKey, !openCards.has(cardKey)),
+    answer,
+    reply: (entryId) => {
+      answer(entryId)
+      setReplyingKey(entryId)
+    },
+    endReply: (fold) => {
+      setReplyingKey(null)
+      if (fold) {
+        setExpandedKey(null)
+      }
+    },
     startQueue,
     ghosts,
+    reportBotTree,
     onPanelKey: (event) => {
       const target = event.target instanceof HTMLElement ? event.target : null
       const onButton =
@@ -276,11 +238,35 @@ export function useAgentHubInboxView(
           return true
         }
       }
-      if (!(event.key === 'Enter' && onButton && !event.altKey) && onKey(event)) {
-        event.preventDefault()
-        return true
+      if (
+        event.metaKey ||
+        event.ctrlKey ||
+        event.defaultPrevented ||
+        (event.key === 'Enter' && onButton && !event.altKey)
+      ) {
+        return false
       }
-      return false
+      const used = handleAgentHubInboxKey(event, {
+        order,
+        selectedKey: headerCard ? selectedKey : (selected?.id ?? null),
+        selectedEntry: selected,
+        card: card ?? null,
+        onHeader: headerCard !== undefined,
+        cardIsOpen: card ? openCards.has(card.key) : false,
+        expandedKey: expanded,
+        botsActive: model.botsActive,
+        side,
+        select,
+        setExpanded,
+        setCardOpen,
+        toggle,
+        selectSide,
+        ...actions
+      })
+      if (used) {
+        event.preventDefault()
+      }
+      return used
     },
     controlRef,
     selectedThread:

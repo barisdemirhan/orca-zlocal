@@ -26,7 +26,7 @@ import {
   agentHubOrbVoiceCommandAvailable,
   runAgentHubOrbVoiceCommand
 } from './agent-hub-orb-voice-commands'
-import { agentHubOrbLaunchAction } from '../../../../shared/agent-hub-orb-settings'
+import { readAgentHubOrbLaunchAction } from './agent-hub-orb-launch-action'
 
 export const AgentHubOrbComposerContext = createContext<string | null>(null)
 type OrbComposer = {
@@ -219,7 +219,7 @@ export function activateAgentHubOrb(): void {
       return
     }
   }
-  void openAgentHubOrb(undefined, false, agentHubOrbLaunchAction(useAppStore.getState().settings))
+  void openAgentHubOrb(undefined, false, readAgentHubOrbLaunchAction())
 }
 
 export function startAgentHubOrbComposerDictation(tabId: string): boolean {

@@ -3,8 +3,10 @@ import { AgentHubError } from '../../agent-hub/agent-hub-error'
 import {
   AgentHubOrbOpenParamsSchema,
   AgentHubOrbListParamsSchema,
-  AgentHubOrbReleaseOperationParamsSchema
+  AgentHubOrbReleaseOperationParamsSchema,
+  AgentHubOrbSetBotParamsSchema
 } from '../../../../shared/agent-hub-orb-params'
+import { chooseAgentHubOrbBot } from '../../../agent-hub/orb/agent-hub-orb-bot-choice'
 import { requireStructuredCapability } from './structured-sessions/creation/structured-agent-session-gate'
 
 function orbFor(ctx: RpcContext, cleanup = false) {
@@ -35,6 +37,16 @@ export const AGENT_HUB_ORB_METHODS = [
     share: 'not-shared',
     params: AgentHubOrbOpenParamsSchema,
     handler: (params, ctx) => orbFor(ctx).open(params)
+  }),
+  defineMethod({
+    name: 'agentHub.orb.setBot',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: AgentHubOrbSetBotParamsSchema,
+    handler: async (params, ctx) => {
+      orbFor(ctx)
+      return { bot: await chooseAgentHubOrbBot(ctx.runtime.bots, ctx.caller, params.botId) }
+    }
   }),
   defineMethod({
     name: 'agentHub.orb.current',

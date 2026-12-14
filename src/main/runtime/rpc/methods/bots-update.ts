@@ -124,9 +124,6 @@ export async function applyBotUpdate(params: BotUpdateParams, context: RpcContex
       params.updates.projectId !== undefined && current.projectId !== normalized.projectId
     return normalized
   })
-  if (bot.role === 'orb') {
-    context.runtime.followAgentHubOrbBotEdit(bot, params.updates)
-  }
   const launchChanged =
     params.updates.launch !== undefined &&
     prior.setup !== null &&

@@ -1,7 +1,6 @@
 import type { Ref } from 'react'
 import { translate } from '@/i18n/i18n'
 import { cn } from '@/lib/class-names'
-import { formatAgentTypeLabel } from '../../../../shared/agent-status/presentation/agent-type-label'
 import type { AgentHubCardControl } from './AgentHubAttentionCard'
 import { AgentHubInboxContextMenu } from './AgentHubInboxMenu'
 import { HubChip } from './AgentHubInlineLabels'
@@ -10,34 +9,12 @@ import { AgentHubInboxEntryView, type AgentHubInboxEntryContext } from './AgentH
 import { AgentHubInboxDot, AgentHubInboxTime } from './AgentHubInboxParts'
 import { agentHubInboxAskMenu } from './agent-hub-inbox-menus'
 import type { AgentHubInboxItem } from './agent-hub-inbox-model'
-import { agentHubInboxEntryGist, agentHubInboxEntryTag } from './agent-hub-inbox-sender'
+import {
+  agentHubInboxEntryGist,
+  agentHubInboxTagText,
+  agentHubInboxWorkerText
+} from './agent-hub-inbox-sender'
 import type { AgentHubBotOrigin } from './agent-hub-bot-identity'
-
-function workerChipText(entry: AgentHubInboxItem): string | null {
-  const { payload } = entry
-  if (entry.origin === 'worker' && payload.type === 'thread') {
-    return translate('agentHub.inbox.workerChip', 'worker · {{agent}}', {
-      agent: formatAgentTypeLabel(payload.thread.agentType).toLowerCase()
-    })
-  }
-  return entry.workerOf
-    ? translate('agentHub.inbox.workerOf', 'worker of {{agent}}', { agent: entry.workerOf })
-    : null
-}
-
-function tagText(entry: AgentHubInboxItem): string | null {
-  const tag = agentHubInboxEntryTag(entry)
-  switch (tag?.type) {
-    case 'approval':
-      return translate('agentHub.inbox.tag.approval', 'approval')
-    case 'signin':
-      return translate('agentHub.inbox.tag.signIn', 'sign in')
-    case 'steps':
-      return `1/${tag.total}`
-    default:
-      return null
-  }
-}
 
 function Chips({
   entry,
@@ -46,8 +23,8 @@ function Chips({
   entry: AgentHubInboxItem
   withTag: boolean
 }): React.JSX.Element {
-  const tag = withTag ? tagText(entry) : null
-  const worker = workerChipText(entry)
+  const tag = withTag ? agentHubInboxTagText(entry) : null
+  const worker = agentHubInboxWorkerText(entry)
   return (
     <>
       {tag ? <HubChip tone="ask">{tag}</HubChip> : null}

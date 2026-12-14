@@ -1,6 +1,7 @@
 import { useCallback, useState, useSyncExternalStore } from 'react'
 import { Button } from '@/components/ui/button'
 import { translate } from '@/i18n/i18n'
+import { useAppStore } from '@/store'
 import { useBotHostOffline } from '@/lib/bot-host-views'
 import { readBotHostIds, subscribeToBotChanges } from '@/lib/bot-catalog-snapshot'
 import { useBotHostLabel } from '../bots/use-bot-host-label'
@@ -18,6 +19,7 @@ import { AgentHubBotSpeechBubble, type AgentHubBotBubbleTone } from './AgentHubB
 import { observeBotAlert } from './bot-alert-observation'
 import { parkAgentHubBot } from './agent-hub-bot-parked-store'
 import type { AgentHubRequestPresentation } from './agent-hub-request-presentation'
+import { openAgentHubBotThreadChat } from './agent-hub-bot-thread-chat'
 import type {
   AgentHubBotAlert,
   AgentHubRequestAlert,
@@ -96,6 +98,10 @@ function BubbleBody({
             onOpenAlert(subject.alert)
             close()
           }}
+          onOpenChat={() => {
+            void openAgentHubBotThreadChat(bot, subject.alert.thread, subject)
+            close()
+          }}
           onSettled={settle}
         />
       )
@@ -165,6 +171,14 @@ export function AgentHubBotAlertCard({
     observeBotAlert(lead, 'dismiss-requested', { dismissCause: 'action' })
     ids.forEach(onDismiss)
   }, [lead, ids, onDismiss])
+  const dismiss = useCallback(() => {
+    const { subject } = lead.bot
+    // Why only the cross: reading a finished result this way drops it from the dock count.
+    if (subject.type === 'thread' && lead.kind !== 'ask') {
+      useAppStore.getState().acknowledgeAgents([subject.alert.thread.paneKey])
+    }
+    close()
+  }, [lead, close])
   const park = useCallback(() => {
     observeBotAlert(lead, 'dismiss-requested', { dismissCause: 'action' })
     parkAgentHubBot(botKey)
@@ -200,7 +214,7 @@ export function AgentHubBotAlertCard({
       reduceMotion={reduceMotion}
       alertKey={botKey}
       observation={lead}
-      onDismiss={close}
+      onDismiss={dismiss}
     >
       <fieldset disabled={offline} className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
         <BubbleBody

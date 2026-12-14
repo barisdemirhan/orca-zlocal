@@ -13,6 +13,8 @@ function chipLabel(filter: AgentHubStateFilter): string {
       return translate('agentHub.stateChips.work', 'Working')
     case 'done':
       return translate('agentHub.stateChips.done', 'Done')
+    case 'failed':
+      return translate('agentHub.stateChips.failed', 'Failed')
     case 'idle':
       return translate('agentHub.stateChips.idle', 'Idle')
     case 'sleep':
@@ -49,7 +51,14 @@ export function AgentHubStateChips({
             className="rounded-full border border-border px-2 py-0.5 text-[11px] text-muted-foreground hover:text-foreground aria-pressed:border-foreground/30 aria-pressed:bg-accent aria-pressed:text-foreground"
           >
             {chipLabel(filter)}
-            {count ? <span className="ml-1 font-mono">{count}</span> : null}
+            {count ? (
+              <span
+                data-failed={filter === 'failed'}
+                className="ml-1 font-mono data-[failed=true]:text-destructive"
+              >
+                {count}
+              </span>
+            ) : null}
           </button>
         )
       })}

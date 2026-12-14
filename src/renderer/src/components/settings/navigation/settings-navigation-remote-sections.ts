@@ -30,7 +30,7 @@ import {
   Bug,
   Cable,
   FlaskConical,
-  FolderGit2,
+  Folders,
   KeyRound,
   Lock,
   Server,
@@ -225,7 +225,7 @@ export function buildProjectSettingsSections(
       id: PROJECT_SETTINGS_SECTION_ID,
       title: projectSettingsTitle,
       description: projectSettingsDescription,
-      icon: FolderGit2,
+      icon: Folders,
       searchEntries: [
         {
           title: projectSettingsTitle,

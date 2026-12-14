@@ -2,8 +2,6 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import { useAppStore } from '@/store'
-import { createGlobalSettingsFixture } from '../../../../shared/settings/global-settings-test-fixture'
 import { EMPTY_ORB_VOICE_SNAPSHOT } from './agent-hub-orb-voice-state'
 import type { AgentHubOrbVoiceValue } from './use-agent-hub-orb-voice'
 import { AgentHubOrbMiniWindow } from './AgentHubOrbMiniWindow'
@@ -61,18 +59,16 @@ const miniWindow = () => (
 beforeEach(() => {
   closeAgentHubOrbPanel()
   useAgentHubOrbPanel.setState({ stagePosition: { x: 200, y: 100 }, miniPosition: null })
-  useAppStore.setState({ settings: createGlobalSettingsFixture({ agentHubOrbPermission: 'ask' }) })
 })
 afterEach(() => {
   cleanup()
   vi.clearAllMocks()
 })
 
-it('names the agent and its approval mode and drags by the header, remembering where it lands', async () => {
+it('names the agent and drags by the header, remembering where it lands', async () => {
   render(miniWindow())
   const mini = screen.getByRole('region', { name: 'Orb' })
   expect(mini.textContent).toContain('Codex · gpt-model')
-  expect(screen.getByLabelText('Ask for approval')).toBeTruthy()
   expect(mini.contains(screen.getByTestId('chat'))).toBe(true)
   expect(mini.style.left).toBe('200px')
   const header = screen.getByText('Codex · gpt-model').parentElement

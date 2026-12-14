@@ -14,6 +14,7 @@ import {
   DropdownMenuShortcut,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import type { AgentHubInboxMenuItem } from './agent-hub-inbox-menus'
 
 /** Right click opens the items under the pointer. */
@@ -54,16 +55,24 @@ export function AgentHubInboxMoreMenu({
 }): React.JSX.Element {
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <button
-          type="button"
-          tabIndex={-1}
-          aria-label={label}
-          className="grid size-6 place-items-center rounded-md text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground"
-        >
-          {children}
-        </button>
-      </DropdownMenuTrigger>
+      <Tooltip>
+        {/* Why: the outer trigger's data-state wins; rows keep this button shown only while it reads "open". */}
+        <DropdownMenuTrigger asChild>
+          <TooltipTrigger asChild>
+            <button
+              type="button"
+              tabIndex={-1}
+              aria-label={label}
+              className="grid size-6 place-items-center rounded-md text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground data-[state=open]:bg-foreground/[0.08] data-[state=open]:text-foreground"
+            >
+              {children}
+            </button>
+          </TooltipTrigger>
+        </DropdownMenuTrigger>
+        <TooltipContent side="top" sideOffset={4}>
+          {label}
+        </TooltipContent>
+      </Tooltip>
       <DropdownMenuContent align="end">
         {items.map((item) => (
           <div key={item.id}>

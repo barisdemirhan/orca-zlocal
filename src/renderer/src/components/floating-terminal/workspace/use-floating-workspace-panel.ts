@@ -18,13 +18,14 @@ import {
   selectFloatingWorkspaceEnabled
 } from '../../../store/workspaces/floating/floating-workspace-panel-selector'
 import { useAgentHubOrbPanel } from '../../agent-hub/agent-hub-orb-panel-store'
+import { appStoreActions } from '@/store/actions'
 
 export type FloatingWorkspacePanelState = ReturnType<typeof useFloatingWorkspacePanel>
 
 /** Persist floating-overlay state and return focus on close, including external toggle/disable requests. */
 export function useFloatingWorkspacePanel() {
   const open = useAppStore((s) => s.floatingWorkspacePanelOpen)
-  const setOpen = useAppStore((s) => s.setFloatingWorkspacePanelOpen)
+  const setOpen = appStoreActions.setFloatingWorkspacePanelOpen
   const tourInteractionSnapshotRef = useRef<{
     wasPreviouslyInteracted?: boolean
     persisted?: Promise<void>

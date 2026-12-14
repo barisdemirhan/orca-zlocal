@@ -1,4 +1,4 @@
-import { AGENT_HUB_SLEEPING_GROUP } from './agent-hub-sleeping-groups'
+import { AGENT_HUB_OLDER_GROUP, AGENT_HUB_SLEEPING_GROUP } from './agent-hub-sleeping-groups'
 import { AGENT_HUB_BOTS_GROUP } from './agent-hub-terminal-tree'
 import {
   countRows,
@@ -109,7 +109,7 @@ export function isAgentHubTreeNarrowed(
 }
 
 /**
- * A group starts collapsed when it holds only shells, when it is the bots' chats, or (with idle
+ * A group starts collapsed when it holds only shells or read results, when it is the bots' chats, or (with idle
  * agents folded) when it is the sleeping agents; the user's toggle wins after that.
  */
 export function isAgentHubGroupCollapsed(
@@ -124,6 +124,7 @@ export function isAgentHubGroupCollapsed(
   return (
     overrides.get(group.key) ??
     (group.key === AGENT_HUB_BOTS_GROUP ||
+      group.key === AGENT_HUB_OLDER_GROUP ||
       (group.key === AGENT_HUB_SLEEPING_GROUP ? foldSleeping : group.agentRowCount === 0))
   )
 }

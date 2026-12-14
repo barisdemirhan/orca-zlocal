@@ -23,6 +23,7 @@ import {
   acceptNativeChatPromptSuggestion,
   insertNativeChatPromptSuggestion
 } from './native-chat-prompt-suggestion-accept'
+import { nativeChatComposerEditorClassName } from './native-chat-composer-editor-class-name'
 import { NativeChatPromptSuggestionBadge } from './NativeChatPromptSuggestionBadge'
 import { useNativeChatDockJoinedCard } from '../../pane/dock/native-chat-dock-joined-card'
 
@@ -338,31 +339,12 @@ export function NativeChatComposerField({
                               idleHint ??
                               nativeChatComposerPlaceholder(hasPty, canSend, afterStop, t))
                   }
-                  // Let layout handle wrapping and touch targets; scroll after eight lines (a launch prompt: one line growing to six) without JavaScript measurement.
-                  // An empty launch prompt also grows to fit a wrapping placeholder: a paragraph-wide float that keeps its height, with a zero-width margin box so the caret line stays put.
-                  className={cn(
-                    'w-full bg-transparent px-2 py-1 text-sm outline-none',
-                    launch
-                      ? 'min-h-7 max-h-[calc(6lh+0.5rem)] text-foreground placeholder:text-muted-foreground [&_p.is-editor-empty:only-child]:before:!h-auto [&_p.is-editor-empty:only-child]:before:w-full [&_p.is-editor-empty:only-child]:before:mr-[-100%]'
-                      : 'max-h-[calc(8lh+0.5rem)] text-chat-foreground-strong placeholder:text-chat-foreground-faint [[data-native-chat-dock-fit~=composer]_[data-native-chat-dock]:has([data-native-chat-question-card])_&]:max-h-[calc(3lh+0.5rem)]',
-                    // Under its own row of images, the message box gives up lines before the
-                    // transcript does, keeping 72 px: its height is its text up to that cap, so a
-                    // short message stays short. A queued edit keeps its own height.
-                    !launch &&
-                      !editSession &&
-                      imageAttachments.length > 0 &&
-                      '[[data-native-chat-dock-fit~=composer]_[data-native-chat-dock]:not(:has([data-native-chat-question-card]))_&]:max-h-[max(4.5rem,calc(3lh+0.5rem))]',
-                    // A room's own hint is a reminder, not a status, so it reads paler than faint text.
-                    showsIdleHint && '[&_p.is-editor-empty:only-child]:before:!text-chat-hint',
-                    !launch &&
-                      (editSession
-                        ? 'min-h-7 pointer-coarse:min-h-11'
-                        : 'min-h-12 pointer-coarse:min-h-14'),
-                    'overflow-y-auto scrollbar-sleek',
-                    // Why: the editor is a contenteditable, which `:disabled` never matches.
-                    '[&[contenteditable=false]]:cursor-not-allowed [&[contenteditable=false]]:opacity-50',
-                    'in-data-[agent-hub-orb-live-input]:cursor-not-allowed in-data-[agent-hub-orb-live-input]:opacity-50'
-                  )}
+                  className={nativeChatComposerEditorClassName({
+                    launch,
+                    editing: Boolean(editSession),
+                    hasImages: imageAttachments.length > 0,
+                    showsIdleHint
+                  })}
                 />
                 {placeholderSuggestion && !voiceHoldsInput ? (
                   <NativeChatPromptSuggestionBadge

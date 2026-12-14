@@ -47,7 +47,7 @@ function mount() {
       <AgentHubShortcutsButton />
       <AgentHubShortcutsDialog />
       <AgentHubDockMenu
-        edge="bottom"
+        position={{ edge: 'bottom', offset: 0.5 }}
         size="medium"
         muted={false}
         onOpenChange={vi.fn()}

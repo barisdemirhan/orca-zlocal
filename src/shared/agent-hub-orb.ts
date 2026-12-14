@@ -42,4 +42,6 @@ export type AgentHubOrbApi = {
   current(): Promise<AgentHubOrbSession | null>
   close(): Promise<void>
   list(params?: { limit?: number }): Promise<AgentHubOrbConversation[]>
+  /** Makes one of this computer's bots the Orb. */
+  setBot(params: { botId: string }): Promise<void>
 }

@@ -1,10 +1,9 @@
 import {
-  ORB_ACCESS_RANK,
   agentHubOrbPermissionMode,
   agentHubOrbPermissionOptions
 } from './agent-hub-orb-permission-settings'
+import { agentHubOrbBotSelection, type AgentHubOrbSelection } from './agent-hub-orb-bot-selection'
 import { resumeAgentHubOrbSession } from './agent-hub-orb-session-resume'
-import type { AgentChatPermissionMode } from '../../../shared/agent-launch/permissions/agent-chat-permission-mode'
 import {
   AGENT_HUB_ORB_ORIGIN,
   type AgentHubOrbConversation,
@@ -55,8 +54,7 @@ export class AgentHubOrbSessionManager {
   private openingKey: string | undefined
   private operations: Promise<void> = Promise.resolve()
   private active: AgentHubOrbSession | null = null
-  private appliedMode: AgentChatPermissionMode | null = null
-  private selectedSettings: ReturnType<typeof normalizeAgentHubOrbSettings> | null = null
+  private selectedSettings: AgentHubOrbSelection | null = null
 
   constructor(
     private readonly runtime: OrbRuntime,
@@ -107,8 +105,17 @@ export class AgentHubOrbSessionManager {
 
   open(params: AgentHubOrbOpenParams = {}): Promise<AgentHubOrbSession> {
     this.requireEnabled()
-    const settings = normalizeAgentHubOrbSettings(this.getSettings())
-    const key = JSON.stringify([settings.agent, settings.model, settings.permission, params])
+    const bot = this.botChats?.find()
+    const selection = bot
+      ? agentHubOrbBotSelection(bot)
+      : normalizeAgentHubOrbSettings(this.getSettings())
+    const key = JSON.stringify([
+      selection.agent,
+      selection.model,
+      selection.permission,
+      bot?.id,
+      params
+    ])
     if (this.opening && this.openingKey === key) {
       return this.opening
     }
@@ -151,12 +158,6 @@ export class AgentHubOrbSessionManager {
       await closeAgentHubOrbSession(this.runtime, host, current)
     }
     this.active = null
-    this.appliedMode = null
-  }
-
-  /** Access rank of the mode the open chat was created with; null when unknown. */
-  appliedAccessRank(): number | null {
-    return this.appliedMode ? ORB_ACCESS_RANK[this.appliedMode] : null
   }
 
   async list(limit = 30): Promise<AgentHubOrbConversation[]> {
@@ -211,7 +212,6 @@ export class AgentHubOrbSessionManager {
       await requireIdleAgentHubOrbSession(host, this.runtime.agentHub, current.sessionId)
     }
     if (previous) {
-      this.appliedMode = null
       const resumed = await resumeAgentHubOrbSession({
         runtime: this.runtime,
         host,
@@ -219,7 +219,6 @@ export class AgentHubOrbSessionManager {
         previous,
         mode: agentHubOrbPermissionMode(this.getSettings(), agent)
       })
-      this.appliedMode = resumed.mode
       return this.finishOpen(host, resumed.session, settings, orbDirectory)
     }
     const model = params.model === undefined ? settings.model : params.model
@@ -233,7 +232,6 @@ export class AgentHubOrbSessionManager {
       permissionOptions: agentHubOrbPermissionOptions(this.getSettings(), agent)
     })
     this.requireEnabled()
-    const appliedMode = agentHubOrbPermissionMode(this.getSettings(), agent)
     const created = await replaceAgentHubOrbSession(
       this.runtime,
       host,
@@ -241,7 +239,6 @@ export class AgentHubOrbSessionManager {
       prepared.attachParams.envelope.sessionId,
       () => commitAgentHubOrbSessionCreate({ runtime: this.runtime, caller, prepared })
     )
-    this.appliedMode = appliedMode
     return this.finishOpen(host, created, settings, orbDirectory)
   }
 
@@ -251,20 +248,16 @@ export class AgentHubOrbSessionManager {
   ): Promise<AgentHubOrbSession> {
     const host = await this.ensureHost()
     this.requireEnabled()
-    const settings = normalizeAgentHubOrbSettings(this.getSettings())
-    const { session, mode, created } = await openAgentHubOrbBotSession({
+    const { session, created, selection } = await openAgentHubOrbBotSession({
       host,
       hub: this.runtime.agentHub,
       chats,
-      rawSettings: this.getSettings(),
-      settings,
       previous: this.selectedSettings,
       resumeSessionId: params.resume?.sessionId,
       fresh: params.fresh
     })
-    this.appliedMode = mode
     this.active = session
-    this.selectedSettings = settings
+    this.selectedSettings = selection
     const floating = created ? this.floatingSession(host) : null
     if (floating) {
       // The floating chat from before the Orb bot would otherwise keep running beside it.

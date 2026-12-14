@@ -9,22 +9,16 @@ import { useBotsEnabled } from '@/lib/bot-catalog'
 import { SurfaceChoiceRow, SurfaceSwitchRow } from './AgentHubSettingsSurfaceRows'
 import type { AgentHubSettingsSectionProps } from './agent-hub-settings-section-props'
 import {
-  AGENT_HUB_FINISHED_CLEAR_MINUTES,
+  AGENT_HUB_FINISHED_AUTO_READ_DAYS,
   type AgentHubDefaultTab
 } from '../../../../shared/agent-hub-settings'
 
-function clearAfterLabel(minutes: number): string {
-  return minutes === 0
-    ? translate('auto.components.settings.ExperimentalPane.agentHub.clearNever', 'Never')
-    : minutes === 60
-      ? translate('auto.components.settings.ExperimentalPane.agentHub.clearHour', '1 h')
-      : translate(
-          'auto.components.settings.ExperimentalPane.agentHub.clearMinutes',
-          '{{value0}} min',
-          {
-            value0: minutes
-          }
-        )
+function autoReadLabel(days: number): string {
+  return days === 0
+    ? translate('agentHub.settings.autoReadNever', 'Never')
+    : days === 1
+      ? translate('agentHub.settings.autoReadDay', '1 day')
+      : translate('agentHub.settings.autoReadDays', '{{value0}} days', { value0: days })
 }
 
 export function AgentHubSettingsPopoverSection({
@@ -87,28 +81,34 @@ export function AgentHubSettingsPopoverSection({
         onChange={() => updateSettings({ agentHubShowShells: !preferences.showShells })}
       />
       <SettingsRow
-        label={translate(
-          'auto.components.settings.ExperimentalPane.agentHub.clearFinished',
-          'Clear finished agents from the Inbox after'
-        )}
+        label={translate('agentHub.settings.autoRead', 'Mark finished agents read after')}
         description={translate(
-          'auto.components.settings.ExperimentalPane.agentHub.clearFinishedCopy',
-          'They stay unread in the Agents view; Never keeps them in the hub until you read them.'
+          'agentHub.settings.autoReadCopy',
+          'Old results leave the finished count, the Inbox and the Agents tab. Terminals stay open.'
         )}
         control={
           <SettingsSegmentedControl<number>
-            value={preferences.finishedClearMinutes}
+            value={preferences.finishedAutoReadDays}
             size="sm"
-            onChange={(value) => updateSettings({ agentHubFinishedAutoClearMinutes: value })}
-            ariaLabel={translate(
-              'auto.components.settings.ExperimentalPane.agentHub.clearFinished',
-              'Clear finished agents from the Inbox after'
-            )}
-            options={AGENT_HUB_FINISHED_CLEAR_MINUTES.map((minutes) => ({
-              value: minutes,
-              label: clearAfterLabel(minutes)
+            onChange={(value) => updateSettings({ agentHubFinishedAutoReadDays: value })}
+            ariaLabel={translate('agentHub.settings.autoRead', 'Mark finished agents read after')}
+            options={AGENT_HUB_FINISHED_AUTO_READ_DAYS.map((days) => ({
+              value: days,
+              label: autoReadLabel(days)
             }))}
           />
+        }
+      />
+      <SettingsSwitchRow
+        label={translate(
+          'agentHub.settings.autoReadKeepFailed',
+          'Keep failed and interrupted until I look'
+        )}
+        checked={preferences.finishedAutoReadKeepFailed}
+        onChange={() =>
+          updateSettings({
+            agentHubFinishedAutoReadKeepFailed: !preferences.finishedAutoReadKeepFailed
+          })
         }
       />
       <SettingsSwitchRow

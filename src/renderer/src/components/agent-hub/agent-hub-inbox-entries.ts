@@ -216,6 +216,7 @@ function botEntries(inputs: AgentHubInboxEntryInputs): Entry[] {
         ...base,
         id: `suggestion:${needs.botKey}:${suggestion.id}`,
         kind: 'suggestion',
+        since: suggestion.createdAt,
         payload: { type: 'suggestion', bot: needs.bot, suggestion }
       })
     }

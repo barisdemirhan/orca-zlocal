@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import type { AgentHubTab } from './agent-hub-keys'
+import { countAgentHubOlderRows } from './agent-hub-sleeping-groups'
 import { useAgentHubPanelListState } from './agent-hub-panel-list-state'
 import type { AgentHubStateCounts } from './agent-hub-state-filter'
 import { agentOnlyAgentHubTree, type AgentHubGroupNode } from './agent-hub-terminal-tree'
@@ -17,6 +18,8 @@ import { useHeldAgentHubTree } from './use-held-agent-hub-tree'
 
 export type AgentHubPanelTerminals = {
   agentCount: number
+  /** Read results the Agents count leaves out; 0 on the All tab. */
+  olderCount: number
   filteredTree: readonly AgentHubGroupNode[]
   /** Rows the search and filters leave, when they narrow the list. */
   shownCount: number | null
@@ -57,7 +60,8 @@ export function useAgentHubPanelTerminalList(
       botStartedOnly,
       stateFilter,
       sortByHost,
-      foldIdle: foldAgentsList ? { openKeys: idleFoldOpen } : null
+      foldIdle: foldAgentsList ? { openKeys: idleFoldOpen } : null,
+      groupOlder: tab === 'agents'
     }
   )
   const filteredTree = useHeldAgentHubTree(
@@ -70,8 +74,10 @@ export function useAgentHubPanelTerminalList(
     hostFilter.value,
     unreadOnly || botStartedOnly || stateFilter !== 'all'
   )
+  const olderInAgents = useMemo(() => countAgentHubOlderRows(agentTree), [agentTree])
   return {
-    agentCount: agentTree.reduce((total, group) => total + group.rowCount, 0),
+    agentCount: agentTree.reduce((total, group) => total + group.rowCount, 0) - olderInAgents,
+    olderCount: tab === 'agents' ? olderInAgents : 0,
     filteredTree,
     shownCount: narrowed ? filteredTree.reduce((total, group) => total + group.rowCount, 0) : null,
     narrowed,

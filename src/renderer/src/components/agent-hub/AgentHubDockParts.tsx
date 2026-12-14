@@ -1,3 +1,4 @@
+import { X } from 'lucide-react'
 import { AgentHubShortcut } from './AgentHubShortcut'
 import { AgentWorkingSpinner } from '@/components/agent/status/AgentWorkingSpinner'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -6,6 +7,7 @@ import type { AgentHubDockEdge } from '../../../../shared/agent-hub-settings'
 import { HubNestedCount } from './AgentHubSectionHeader'
 import { agentHubNotchShape } from './agent-hub-dock-geometry'
 import type { AgentHubCounts } from './agent-hub-lists'
+import type { AgentHubDockCount } from './agent-hub-open-count'
 
 export const DOCK_BUTTON =
   'relative grid size-6 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-foreground/[0.07] hover:text-foreground disabled:pointer-events-none disabled:opacity-40 aria-pressed:bg-foreground/[0.07] aria-pressed:text-foreground'
@@ -17,9 +19,12 @@ function CounterIndicator({
   kind,
   active
 }: {
-  kind: 'ask' | 'work' | 'done'
+  kind: 'ask' | 'work' | 'done' | 'failed'
   active: boolean
 }): React.JSX.Element {
+  if (kind === 'failed') {
+    return <X aria-hidden className="size-2.5 shrink-0 text-destructive" strokeWidth={3} />
+  }
   if (kind === 'work' && active) {
     return (
       <AgentWorkingSpinner
@@ -44,7 +49,7 @@ export function DockCounter({
   value,
   nested
 }: {
-  kind: 'ask' | 'work' | 'done'
+  kind: 'ask' | 'work' | 'done' | 'failed'
   value: number
   /** Workers running under the counted agents, as "+N". */
   nested?: number
@@ -63,49 +68,59 @@ export function DockCounter({
   )
 }
 
-/** The three counts as bare glyphs, for the status-bar trigger. */
+/** The counts as bare glyphs, for the status-bar trigger. */
 export function DockCounters({ counts }: { counts: AgentHubCounts }): React.JSX.Element {
   return (
     <>
       <DockCounter kind="work" value={counts.working} nested={counts.nestedWorking} />
       <DockCounter kind="ask" value={counts.needsYou} />
       <DockCounter kind="done" value={counts.finished} />
+      {counts.failed ? <DockCounter kind="failed" value={counts.failed} /> : null}
     </>
   )
 }
 
-/** The three counts; each opens its tab. */
+/** The counts; each opens what it counts. Failures show only when there are some. */
 export function DockCounterGroup({
   counts,
   side,
-  onOpenTab
+  onOpenTab,
+  onOpenCount
 }: {
   counts: AgentHubCounts
   side: 'top' | 'bottom' | 'left' | 'right'
-  onOpenTab: (tab: 'running' | 'inbox') => void
+  onOpenTab: (tab: 'running') => void
+  onOpenCount: (count: AgentHubDockCount) => void
 }): React.JSX.Element {
   const items = [
     {
       kind: 'work',
       value: counts.working,
       nested: counts.nestedWorking,
-      tab: 'running',
       label: translate('agentHub.tab.running', 'Running')
     },
     {
       kind: 'ask',
       value: counts.needsYou,
       nested: 0,
-      tab: 'inbox',
       label: translate('agentHub.dock.waiting', 'Waiting on you')
     },
     {
       kind: 'done',
       value: counts.finished,
       nested: 0,
-      tab: 'inbox',
       label: translate('agentHub.dock.finished', 'Finished')
-    }
+    },
+    ...(counts.failed
+      ? [
+          {
+            kind: 'failed',
+            value: counts.failed,
+            nested: 0,
+            label: translate('agentHub.dock.failed', 'Failed or interrupted')
+          } as const
+        ]
+      : [])
   ] as const
   return (
     <span className="flex shrink-0 items-center group-data-[edge=left]/dock:flex-col group-data-[edge=right]/dock:flex-col">
@@ -115,7 +130,7 @@ export function DockCounterGroup({
           label={item.label}
           side={side}
           className={DOCK_COUNT_BUTTON}
-          onClick={() => onOpenTab(item.tab)}
+          onClick={() => (item.kind === 'work' ? onOpenTab('running') : onOpenCount(item.kind))}
         >
           <DockCounter kind={item.kind} value={item.value} nested={item.nested} />
         </DockButton>
@@ -156,6 +171,7 @@ export function DockButton({
   pressed,
   preserveFocus = false,
   orbSlot = false,
+  buttonProps,
   onClick,
   children
 }: {
@@ -170,12 +186,15 @@ export function DockButton({
   preserveFocus?: boolean
   /** The Orb's launcher: its sphere flies from and back to this button. */
   orbSlot?: boolean
-  onClick: React.MouseEventHandler<HTMLButtonElement>
+  /** Extra pointer or key handlers, for a button that is dragged rather than clicked. */
+  buttonProps?: React.ComponentProps<'button'>
+  onClick?: React.MouseEventHandler<HTMLButtonElement>
   children: React.ReactNode
 }): React.JSX.Element {
   const button = (
     <button
       type="button"
+      {...buttonProps}
       aria-label={label}
       disabled={disabled}
       aria-pressed={pressed}

@@ -4,7 +4,7 @@ import { DESKTOP_RENDERER_RUNTIME_CLIENT_CAPABILITIES } from '../../../ipc/runti
 import { ELECTRON_REMOTE_RUNTIME_CLIENT_CAPABILITIES } from '../../../../shared/remote-runtime/protocol/electron-remote-runtime-client-capabilities'
 import type { StructuredAgentSessionHost } from '../../../native-chat/agent-session-wire/host/structured-agent-session-host'
 import {
-  call,
+  call as callStructured,
   clearStructuredHostStub,
   hostCalls,
   installStructuredHostStub
@@ -14,6 +14,11 @@ import {
   SESSION,
   STRUCTURED_CLIENT
 } from './structured-sessions/protocol/structured-agent-session-rpc-client.test-fixture'
+
+import { STRUCTURED_AGENT_SESSION_VOICE_METHODS } from './structured-agent-session-voice'
+
+const call = (method: string, params: unknown, client: Parameters<typeof callStructured>[2]) =>
+  callStructured(method, params, client, {}, STRUCTURED_AGENT_SESSION_VOICE_METHODS)
 
 const OWNER = { voiceSessionId: 'voice-attempt-1', generation: 1 }
 const SDP = 'v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\n'
