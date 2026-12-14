@@ -20,9 +20,9 @@ import type { AgentHubAlert } from './agent-hub-alerts'
 import type * as QuickAnswer from './use-agent-hub-quick-answer'
 
 vi.mock('@/store', async () => {
-  const { create } = await import('zustand')
+  const { createChunkedStore } = await import('@/store/create-chunked-store')
   return {
-    useAppStore: create(() => ({
+    useAppStore: createChunkedStore<Record<string, unknown>>()(() => ({
       settings: {},
       keybindings: {},
       tabsByWorktree: {},

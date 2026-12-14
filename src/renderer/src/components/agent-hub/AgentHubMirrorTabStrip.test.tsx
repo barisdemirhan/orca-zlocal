@@ -23,9 +23,9 @@ import {
 } from './agent-hub-mirror-selection'
 
 vi.mock('@/store', async () => {
-  const { create } = await import('zustand')
+  const { createChunkedStore } = await import('@/store/create-chunked-store')
   return {
-    useAppStore: create(() => ({
+    useAppStore: createChunkedStore<Record<string, unknown>>()(() => ({
       keybindings: {},
       tabsByWorktree: {},
       unifiedTabsByWorktree: {},

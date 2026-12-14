@@ -39,6 +39,17 @@ vi.mock('@/lib/browser/navigation/http-link-routing', async (importOriginal) => 
   const actual = await importOriginal<typeof HttpLinkRouting>()
   return { ...actual, resolveLocalhostHttpLinkDisplayUrl: vi.fn(async () => null) }
 })
+// No main process here: browser tabs draw locally, as when no layout owner answers.
+vi.mock('@/store/slices/browser/tabs/browser-tab-open-through-layout-owner', () => ({
+  openBrowserTabThroughLayoutOwner: () => false
+}))
+vi.mock(
+  '@/store/slices/browser/tabs/browser-tab-close-through-layout-owner',
+  async (importOriginal) => ({
+    ...(await importOriginal<object>()),
+    closeBrowserTabThroughLayoutOwner: () => false
+  })
+)
 vi.mock('../browser-pane/assemble-chrome/browser-workspace-pane', () => ({
   default: ({ routingWorktreeId }: { routingWorktreeId?: string }) => (
     <output data-testid="browser-route">{routingWorktreeId ?? 'local'}</output>

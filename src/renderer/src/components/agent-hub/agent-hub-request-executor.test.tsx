@@ -396,7 +396,9 @@ describe('Agent Hub non-card actions', () => {
   })
 
   it('keeps failed agent previews inside the workspace when falling back to the editor', async () => {
-    const openFile = vi.spyOn(useAppStore.getState(), 'openFile').mockImplementation(() => '')
+    const original = useAppStore.getState().openFile
+    const openFile = vi.fn(() => '')
+    useAppStore.setState({ openFile })
     try {
       await run({ ...base, kind: 'peek', link: 'notes.md' })
       const item = readAgentHubPeek()?.history.at(-1)
@@ -413,7 +415,7 @@ describe('Agent Hub non-card actions', () => {
         runtimeEnvironmentId: null
       })
     } finally {
-      openFile.mockRestore()
+      useAppStore.setState({ openFile: original })
     }
   })
 

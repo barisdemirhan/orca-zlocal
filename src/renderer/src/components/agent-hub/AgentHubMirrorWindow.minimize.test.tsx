@@ -28,9 +28,9 @@ const closeAgent = vi.hoisted(() => vi.fn())
 vi.mock('./agent-hub-close-agent', () => ({ closeAgentHubAgent: closeAgent }))
 
 vi.mock('@/store', async () => {
-  const { create } = await import('zustand')
+  const { createChunkedStore } = await import('@/store/create-chunked-store')
   return {
-    useAppStore: create(() => ({
+    useAppStore: createChunkedStore<Record<string, unknown>>()(() => ({
       settings: {},
       keybindings: {},
       tabsByWorktree: {},
