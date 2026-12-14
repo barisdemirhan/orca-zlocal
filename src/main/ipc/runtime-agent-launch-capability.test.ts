@@ -38,6 +38,11 @@ vi.mock('electron', () => ({
   }
 }))
 
+const trust = vi.hoisted(() => ({ id: 1 as number | null }))
+vi.mock('./renderer-requests/main-renderer-sender-trust', () => ({
+  isFullTrustRendererSender: (sender: { id: number }) => sender.id === trust.id
+}))
+
 vi.mock('../runtime/rpc/dispatcher', () => ({
   RpcDispatcher: class {
     dispatch(request: unknown, options: AdvertisedClient): Promise<unknown> {
@@ -60,7 +65,6 @@ vi.mock('../runtime/rpc/dispatcher', () => ({
 
 const { registerRuntimeHandlers } = await import('./runtime')
 const { agentHubDesktopId } = await import('../runtime/rpc/methods/agent-hub-caller')
-const { setTrustedUIRendererWebContentsId } = await import('./ui')
 
 function rendererEvent() {
   const mainFrame = {}
@@ -100,7 +104,7 @@ describe('local Agent Hub capability admission', () => {
     advertised.requests.length = 0
     advertised.unary.length = 0
     advertised.streaming.length = 0
-    setTrustedUIRendererWebContentsId(1)
+    trust.id = 1
   })
 
   it.each([
@@ -110,7 +114,7 @@ describe('local Agent Hub capability admission', () => {
   ])(
     'admits a Hub consumer only with the experiment and trusted renderer (enabled=%s, trusted=%s)',
     (enabled, trustedId, admitted) => {
-      setTrustedUIRendererWebContentsId(trustedId)
+      trust.id = trustedId
       // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: mocked dispatch uses only the experiment getter and sender cleanup; every other runtime access would fail.
       registerRuntimeHandlers({
         cleanupSubscriptionsForConnection: vi.fn(),

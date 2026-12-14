@@ -4,7 +4,7 @@ import {
   AGENT_HUB_GATES_CAPABILITY
 } from '../../../shared/agent-hub-capabilities'
 import { DESKTOP_RENDERER_RUNTIME_CLIENT_CAPABILITIES } from './desktop-renderer-runtime-capabilities'
-import { isTrustedUIRenderer } from '../ui'
+import { isFullTrustUIRenderer } from '../ui'
 
 export function rendererCapabilities(
   runtime: OrcaRuntimeService,
@@ -19,7 +19,7 @@ export function rendererCapabilities(
       args.params !== null &&
       'agentHub' in args.params &&
       args.params.agentHub === true)
-  return consumingHub && isTrustedUIRenderer(sender) && runtime.isAgentHubEnabled()
+  return consumingHub && isFullTrustUIRenderer(sender) && runtime.isAgentHubEnabled()
     ? [
         ...DESKTOP_RENDERER_RUNTIME_CLIENT_CAPABILITIES,
         AGENT_HUB_REQUESTS_CAPABILITY,

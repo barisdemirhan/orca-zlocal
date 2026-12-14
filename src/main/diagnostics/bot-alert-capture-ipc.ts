@@ -5,7 +5,7 @@ import {
   type IpcMainEvent,
   type IpcMainInvokeEvent
 } from 'electron'
-import { isTrustedUIRenderer } from '../ipc/ui'
+import { isFullTrustUIRenderer } from '../ipc/ui'
 import { resolveEnvironment } from '../../shared/remote-runtime/host-store/runtime-environment-store'
 import { parseRoutableExecutionHostId } from '../../shared/execution-host/execution-host'
 import { registerBotAlertCaptureHost } from './bot-alert-capture-host'
@@ -43,7 +43,7 @@ export function registerBotAlertCapture(mainWindow: BrowserWindow): void {
   const trusted = (event: IpcMainEvent | IpcMainInvokeEvent): boolean =>
     event.sender === mainWindow.webContents &&
     event.senderFrame === event.sender.mainFrame &&
-    isTrustedUIRenderer(event.sender)
+    isFullTrustUIRenderer(event.sender)
   const record = (event: IpcMainEvent, input: unknown): void => {
     if (trusted(event)) {
       capture.receive(input)

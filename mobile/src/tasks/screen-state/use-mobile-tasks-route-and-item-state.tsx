@@ -105,6 +105,12 @@ export function useMobileTasksRouteAndItemState() {
   const [defaultGitHubPreset, setDefaultGitHubPreset] = useState<GitHubPreset>('issues')
   const [gitlabView, setGitlabView] = useState<GitLabView>('project')
   const [gitlabFilter, setGitlabFilter] = useState<GitLabFilter>('opened')
+  const [selectedGitLabTodoRepoId, setSelectedGitLabTodoRepoId] = useState<string | null>(null)
+  const [todoSourceHostId, setTodoSourceHostId] = useState(hostId)
+  if (todoSourceHostId !== hostId) {
+    setTodoSourceHostId(hostId)
+    setSelectedGitLabTodoRepoId(null)
+  }
   const [linearFilter, setLinearFilter] = useState<LinearFilter>('all')
   const [linearViewMode, setLinearViewMode] = useState<LinearViewMode>('list')
   const [linearGroupBy, setLinearGroupBy] = useState<LinearGroupBy>('none')
@@ -152,9 +158,7 @@ export function useMobileTasksRouteAndItemState() {
     [effectiveRepoKey]
   )
   const [items, setItems] = useState<TaskItem[]>([])
-  const [githubPages, setGithubPages] = useState<
-    Array<Extract<TaskItem, { provider: 'github' }>[]>
-  >([])
+  const [githubPages, setGithubPages] = useState<Extract<TaskItem, { provider: 'github' }>[][]>([])
   const [githubCountedTotalPages, setGithubCountedTotalPages] = useState<number | null>(null)
   const [githubPaginationLoading, setGithubPaginationLoading] = useState(false)
   const [githubRepoSources, setGithubRepoSources] = useState<Record<string, GitHubRepoSources>>({})
@@ -248,6 +252,8 @@ export function useMobileTasksRouteAndItemState() {
     setGitlabView,
     gitlabFilter,
     setGitlabFilter,
+    selectedGitLabTodoRepoId,
+    setSelectedGitLabTodoRepoId,
     linearFilter,
     setLinearFilter,
     linearViewMode,

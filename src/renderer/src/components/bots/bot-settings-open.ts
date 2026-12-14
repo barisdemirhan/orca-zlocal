@@ -1,6 +1,7 @@
 import { useAppStore } from '@/store'
 import { readBots } from '@/lib/bot-catalog'
 import { showBotHome } from '../agent-hub/agent-hub-bot-page-open'
+import { routeBotOpen } from '@/lib/workspace/ownership/route-bot-open'
 import { botConnectorRowKey, openBotConnectorPage } from './bot-connector-page'
 import type { Bot } from '../../../../shared/bot-types'
 import {
@@ -51,6 +52,13 @@ function linkHost(): BotSettingsHost {
  */
 export function openBotSettings(botId: string, place?: BotSettingsPlace): void {
   const bot = readBots().find((entry) => entry.id === botId)
+  if (
+    linkHost() !== 'page' &&
+    bot &&
+    routeBotOpen(bot, place ? { kind: 'settings', place } : { kind: 'settings' })
+  ) {
+    return
+  }
   if (linkHost() === 'page' || !bot || !openBotSettingsPanel(bot, place)) {
     openBotSettingsPage(botId, place)
   }
@@ -58,6 +66,14 @@ export function openBotSettings(botId: string, place?: BotSettingsPlace): void {
 
 /** The bot's page with its Connectors tab showing; false when its page can't open. */
 export function openBotConnectorsTab(bot: Bot, entryKey?: string): boolean {
+  if (
+    routeBotOpen(
+      bot,
+      entryKey && entryKey.length > 0 ? { kind: 'connectors', entryKey } : { kind: 'connectors' }
+    )
+  ) {
+    return true
+  }
   if (!showBotHome(bot)) {
     return false
   }

@@ -6,6 +6,8 @@ import {
   useRef,
   type SetStateAction
 } from 'react'
+import { toast } from 'sonner'
+import { translate } from '@/i18n/i18n'
 import {
   TOGGLE_FLOATING_TERMINAL_EVENT,
   requestFloatingTerminalOpenMaximized
@@ -18,6 +20,12 @@ import {
   selectFloatingWorkspaceEnabled
 } from '../../../store/workspaces/floating/floating-workspace-panel-selector'
 import { useAgentHubOrbPanel } from '../../agent-hub/agent-hub-orb-panel-store'
+import { isMainWindow } from '@/lib/workspace/ownership/window-ownership-client'
+import {
+  claimFloatingTerminalForThisWindow,
+  isFloatingTerminalOwnedByThisWindow,
+  useWindowOwnershipIndex
+} from '@/lib/workspace/ownership/window-ownership-index'
 import { appStoreActions } from '@/store/actions'
 
 export type FloatingWorkspacePanelState = ReturnType<typeof useFloatingWorkspacePanel>
@@ -26,6 +34,10 @@ export type FloatingWorkspacePanelState = ReturnType<typeof useFloatingWorkspace
 export function useFloatingWorkspacePanel() {
   const open = useAppStore((s) => s.floatingWorkspacePanelOpen)
   const setOpen = appStoreActions.setFloatingWorkspacePanelOpen
+  const ownershipIndex = useWindowOwnershipIndex()
+  const isOwnedByThisWindow = isFloatingTerminalOwnedByThisWindow(ownershipIndex)
+  const effectiveOpen = open && isOwnedByThisWindow
+  const claimRequestSeqRef = useRef(0)
   const tourInteractionSnapshotRef = useRef<{
     wasPreviouslyInteracted?: boolean
     persisted?: Promise<void>
@@ -89,24 +101,74 @@ export function useFloatingWorkspacePanel() {
 
   const setOpenWithFocus = useCallback(
     (nextOpen: SetStateAction<boolean>): void => {
-      const resolvedOpen = typeof nextOpen === 'function' ? nextOpen(open) : nextOpen
+      const resolvedOpen = typeof nextOpen === 'function' ? nextOpen(effectiveOpen) : nextOpen
+      const seq = claimRequestSeqRef.current + 1
+      claimRequestSeqRef.current = seq
+
+      if (resolvedOpen && !isFloatingTerminalOwnedByThisWindow()) {
+        const showClaimFailedToast = (): void => {
+          toast.error(
+            translate(
+              'floatingTerminal.claimFailed',
+              'Could not move floating terminal to this window.'
+            )
+          )
+        }
+        // W11: summon floating terminal into this window (attach, not restart) before opening the panel.
+        void claimFloatingTerminalForThisWindow()
+          .then((claimed) => {
+            if (claimRequestSeqRef.current !== seq) {
+              return
+            }
+            // Re-check ownership before reporting failure: a concurrent close of the old holder may have already returned it here.
+            if (!claimed && !isFloatingTerminalOwnedByThisWindow()) {
+              showClaimFailedToast()
+              return
+            }
+            tourInteractionSnapshotRef.current = createFloatingWorkspaceTourInteractionSnapshot(
+              useAppStore.getState()
+            )
+            rememberReturnFocus()
+            setOpen(true)
+            if (enabledInSettings && isMainWindow()) {
+              persistFloatingTerminalPanelOpen(true)
+            }
+          })
+          .catch(() => {
+            if (claimRequestSeqRef.current !== seq) {
+              return
+            }
+            if (!isFloatingTerminalOwnedByThisWindow()) {
+              showClaimFailedToast()
+            }
+          })
+        return
+      }
+
       // Telemetry updates Zustand; keep it outside the updater to avoid render-phase writes.
-      if (resolvedOpen && !open) {
+      if (resolvedOpen && !effectiveOpen) {
         tourInteractionSnapshotRef.current = createFloatingWorkspaceTourInteractionSnapshot(
           useAppStore.getState()
         )
         rememberReturnFocus()
-      } else if (!resolvedOpen && open) {
+      } else if (!resolvedOpen && effectiveOpen) {
         restoreReturnFocus()
       }
       setOpen(resolvedOpen)
-      // Persist only an enabled panel; an unhydrated flag must not overwrite restored open state.
-      if (enabledInSettings) {
+      // Persist open only in main (secondary W11 summons are ephemeral), while any window may persist close.
+      if (enabledInSettings && (!resolvedOpen || isMainWindow())) {
         persistFloatingTerminalPanelOpen(resolvedOpen)
       }
     },
-    [enabledInSettings, open, setOpen, rememberReturnFocus, restoreReturnFocus]
+    [enabledInSettings, effectiveOpen, setOpen, rememberReturnFocus, restoreReturnFocus]
   )
+
+  // W11: close locally (without persisting closed) when another window claims the floating terminal.
+  useEffect(() => {
+    if (!isOwnedByThisWindow && open) {
+      setOpen(false)
+    }
+  }, [isOwnedByThisWindow, open, setOpen])
 
   const openMaximized = useCallback((): void => {
     requestFloatingTerminalOpenMaximized()
@@ -132,7 +194,10 @@ export function useFloatingWorkspacePanel() {
   }, [settingsHydrated, enabled, setOpenWithFocus])
 
   const shouldMountPanel =
-    (enabled && (open || (enabledInSettings && visibleTabCount > 0))) || orbNeedsPanel
+    (enabled &&
+      isOwnedByThisWindow &&
+      (effectiveOpen || (enabledInSettings && visibleTabCount > 0))) ||
+    orbNeedsPanel
   // The status bar has no launcher when the saved setting is off.
   const showToggleButton =
     enabled && (!enabledInSettings || triggerLocation === 'floating-button' || !statusBarVisible)
@@ -141,7 +206,7 @@ export function useFloatingWorkspacePanel() {
     () => ({
       cancelReturnFocusFrame,
       enabled,
-      open,
+      open: effectiveOpen,
       openMaximized,
       setOpenWithFocus,
       // Retain panes’ local state while closed once the floating workspace owns tabs.
@@ -153,7 +218,7 @@ export function useFloatingWorkspacePanel() {
     [
       cancelReturnFocusFrame,
       enabled,
-      open,
+      effectiveOpen,
       openMaximized,
       setOpenWithFocus,
       shouldMountPanel,

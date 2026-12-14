@@ -1,4 +1,4 @@
-import { ipcMain, nativeTheme, type BrowserWindow } from 'electron'
+import { nativeTheme, type BrowserWindow } from 'electron'
 
 // oxlint-disable-next-line no-restricted-imports -- application handlers installed here move with the IPC registry, not the native window
 import type { Store } from '../persistence/loading-store/store'
@@ -9,7 +9,11 @@ import { setRepoRemoteClientNotifier } from '../ipc/repos/repos-changed-notifica
 import { setWorktreeCatalogRemoteClientNotifier } from '../ipc/worktrees/listing/watched-worktree-catalog-notification'
 import { registerWorktreeHandlers } from '../ipc/worktrees'
 import { registerWorkspaceCleanupHandlers } from '../ipc/workspace-cleanup/workspace-cleanup'
-import { registerPtyHandlers } from '../ipc/pty/register-handlers'
+import {
+  attachMainPtyWindow,
+  detachMainPtyWindow,
+  installPtyIpc
+} from '../ipc/pty/register-handlers'
 import type {
   CodexHomePtySpawnedLifecycleArgs,
   GetSelectedCodexHomePath,
@@ -43,9 +47,9 @@ import { registerDroppedPathPreparation } from './file-drop/dropped-path-prepara
 import { isPluginFramePermissionRequest } from './security/host-frame-permission-policy'
 import { installPluginDesktopFrameServices } from '../plugins/panels/desktop-actions/plugin-frame-desktop-services'
 import { registerBotAlertCapture } from '../diagnostics/bot-alert-capture-ipc'
-
-let appReloadHandlerTokenCounter = 0
-let activeAppReloadHandlerToken: number | null = null
+import { hasFullTrustWindow, isFullTrustWindowSender } from './app-window-registry'
+import { LOCAL_EXECUTION_HOST_ID } from '../../shared/execution-host/execution-host'
+import { registerAppReloadHandler } from './app-reload-ipc'
 
 const OPENCODE_CONFIG_DIR_GC_DELAY_MS = 3 * 60_000
 let openCodeConfigDirGcScheduled = false
@@ -77,7 +81,7 @@ export async function attachMainWindowServices(
     onWorktreeLifecycle?: (event: RuntimeWorktreeLifecycleEvent) => void
   }
 ): Promise<void> {
-  registerAppReloadHandler(mainWindow, options?.onBeforeRendererReload)
+  registerAppReloadHandler(options?.onBeforeRendererReload)
   registerRepoHandlers(mainWindow, store, runtime)
   // Repo IPC mutations must invalidate paired-client catalogs too (#11994).
   setRepoRemoteClientNotifier(runtime)
@@ -96,14 +100,13 @@ export async function attachMainWindowServices(
   // Folder projects have no watcher target; poll for external git init so they upgrade without restart (#11477).
   startLazyFolderRepoGitUpgradeWatch(store, mainWindow)
   registerWorkspaceCleanupHandlers(store, () => runtime.getExistingOrchestrationDb(), runtime)
-  registerPtyHandlers(
-    mainWindow,
+  installPtyIpc({
     runtime,
     getSelectedCodexHomePath,
-    () => store.getSettings(),
+    getSettings: () => store.getSettings(),
     prepareClaudeAuth,
     store,
-    {
+    options: {
       prepareCodexSessionResume: options?.prepareCodexSessionResume,
       awaitLocalPtyStartup: options?.awaitLocalPtyStartup,
       awaitLocalPtyProviderStartup: options?.awaitLocalPtyProviderStartup,
@@ -112,7 +115,10 @@ export async function attachMainWindowServices(
       onPtyExit: options?.onPtyExit,
       systemPrefersDark: () => nativeTheme.shouldUseDarkColors
     }
-  )
+  })
+  attachMainPtyWindow(mainWindow, {
+    isRecoveryReloadInFlight: options?.isRecoveryReloadInFlight
+  })
   // Register after PTY handlers so macOS reactivation reinstalls management IPC (docs/daemon-staleness-ux.md §Phase 1).
   registerLazyDaemonManagementHandlers()
   // Background git worktree list can trigger protected-folder prompts on macOS; use remembered IDs.
@@ -145,7 +151,12 @@ export async function attachMainWindowServices(
   const localPtyProviderStartupReady = options?.awaitLocalPtyProviderStartup?.()
   const hydrateLocalPty = (): Promise<void> =>
     import('../memory/hydrate-local-pty-registry').then(({ hydrateLocalPtyRegistryAtBoot }) =>
-      hydrateLocalPtyRegistryAtBoot(store)
+      hydrateLocalPtyRegistryAtBoot(store, (ptyId, worktreeId) =>
+        runtime.windowOwnership.bindPty(
+          ptyId,
+          runtime.resolveWorkspaceIdentity(worktreeId, LOCAL_EXECUTION_HOST_ID)
+        )
+      )
     )
   if (localPtyProviderStartupReady) {
     void localPtyProviderStartupReady.then(hydrateLocalPty).catch((error) => {
@@ -170,7 +181,7 @@ export async function attachMainWindowServices(
   } else {
     await sshReady
   }
-  registerDroppedPathPreparation(mainWindow, async () => {
+  registerDroppedPathPreparation(async () => {
     const [{ ensureStructuredAgentSessionHostUnlessRefused }, { getAgentSessionAttachmentStore }] =
       await Promise.all([
         import('../runtime/agent-session/installation/structured-agent-session-host-refusal'),
@@ -212,9 +223,9 @@ export async function attachMainWindowServices(
     (webContents, permission, _origin, details) => {
       // Electron's typings omit 'local-fonts', which Chromium checks before queryLocalFonts().
       const permissionName: string = permission
-      // Only the app frame's font picker may list fonts; not subframes or other default-session pages.
+      // Only a full-trust app frame's font picker may list fonts; not subframes or other default-session pages.
       if (permissionName === 'local-fonts') {
-        return webContents?.id === mainWindow.webContents.id && details.isMainFrame === true
+        return !!webContents && isFullTrustWindowSender(webContents) && details.isMainFrame === true
       }
       if (permission !== 'media') {
         return allowedPermissions.has(permission)
@@ -223,41 +234,16 @@ export async function attachMainWindowServices(
     }
   )
 
+  const mainWebContentsId = mainWindow.webContents.id
   // A reloaded window starts with no tab muted; main's copy of its mutes follows.
   mainWindow.webContents.on('did-navigate', () => browserManager.windowPageRows.clearTabMutes())
   mainWindow.on('closed', () => {
-    // Drop guest registrations so stale tab/webContents IDs cannot survive close or hot reload.
-    browserManager.unregisterAll()
-  })
-}
-
-function registerAppReloadHandler(
-  mainWindow: BrowserWindow,
-  onBeforeRendererReload?: (args: { webContentsId: number; ignoreCache: boolean }) => void
-): void {
-  // Process-global IPC outlives windows; guard both window and WebContents lifetimes.
-  const handlerToken = ++appReloadHandlerTokenCounter
-  activeAppReloadHandlerToken = handlerToken
-  const mainWebContents = mainWindow.webContents
-  ipcMain.removeHandler('app:reload')
-  ipcMain.handle('app:reload', async (event) => {
-    if (
-      mainWindow.isDestroyed() ||
-      mainWebContents.isDestroyed() ||
-      event.sender !== mainWebContents
-    ) {
-      return
+    // Drop only this window's guests while other full windows remain open; full reset when none remain.
+    if (hasFullTrustWindow()) {
+      browserManager.unregisterGuestsForRenderer(mainWebContentsId)
+    } else {
+      browserManager.unregisterAll()
     }
-    const { reloadWithRendererCheckpoint } =
-      await import('./renderer-relays/native-unload-coordinator')
-    return reloadWithRendererCheckpoint(mainWebContents, false, onBeforeRendererReload)
-  })
-  mainWindow.on('closed', () => {
-    if (activeAppReloadHandlerToken !== handlerToken) {
-      return
-    }
-    // Remove the process-global handler so windowless macOS does not retain a closed window.
-    ipcMain.removeHandler('app:reload')
-    activeAppReloadHandlerToken = null
+    detachMainPtyWindow(mainWindow)
   })
 }

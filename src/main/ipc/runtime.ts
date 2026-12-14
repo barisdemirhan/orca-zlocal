@@ -4,15 +4,14 @@ import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import type {
   RuntimeRendererSyncWindowGraph,
   RuntimeStatus,
-  RuntimeSyncWindowGraphResult,
-  RuntimeTerminalDriverState
+  RuntimeSyncWindowGraphResult
 } from '../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import type {
   RuntimeOrchestrationEnvelope,
   RuntimeRpcResponse
 } from '../../shared/remote-runtime/rpc/runtime-rpc-envelope'
-import type { ClientHostedBrowserRowsEvent } from '../../shared/browser/client-hosting/client-hosted-browser-rows'
 import { createRuntimeTerminalFitHandlers } from './runtime-terminal-fit-handlers'
+import { desktopRuntimeCaller } from './runtime-client/desktop-renderer-runtime-capabilities'
 import { rendererCapabilities } from './runtime-client/renderer-agent-hub-capabilities'
 import { RpcDispatcher } from '../runtime/rpc/dispatcher'
 import { DESKTOP_RPC_CALLER } from '../runtime/rpc/callers/rpc-caller-identity'
@@ -22,6 +21,8 @@ import {
   EAGER_RPC_METHODS
 } from '../runtime/rpc/methods/eager-rpc-method-registry'
 import { DesktopRuntimeSenderLifecycle } from './runtime-client/desktop-runtime-sender-lifecycle'
+import { windowOfSender } from '../window/app-window-registry'
+import { runWithWindowWriteAttribution } from '../observability/window-write-attribution'
 import { publishMobileProjectSections } from '../runtime/sidebar-inputs/catalog/mobile-project-sections-snapshot'
 import { setTeammateViewHost } from './runtime-environments/teammate-view/teammate-view-channel'
 import { ensureBundledMobileWebBundleCheckedAsync } from '../runtime/rpc/methods/mobile-delivery/bundled-mobile-web-bundle'
@@ -35,22 +36,24 @@ export function registerRuntimeHandlers(runtime: OrcaRuntimeService): void {
   const senderDeltaEncoder = new WindowAgentSenderDeltaEncoder()
   const trackedSenderWindowIds = new Set<number>()
   const desktopSenders = new DesktopRuntimeSenderLifecycle(runtime)
+  const replaceHandler = (channel: string, handler: Parameters<typeof ipcMain.handle>[1]): void => {
+    ipcMain.removeHandler(channel)
+    ipcMain.handle(channel, handler)
+  }
   ipcMain.removeHandler('runtime:syncWindowGraph')
   ipcMain.removeHandler('runtime:getStatus')
   ipcMain.removeHandler('runtime:call')
   ipcMain.removeHandler('runtime:subscribe')
   ipcMain.removeAllListeners('runtime:unsubscribe')
-  ipcMain.removeHandler('ephemeralVm:resumeWorkspace')
-  ipcMain.removeHandler('ephemeralVm:suspendWorkspace')
 
   // The window's wake shares the runtime's single VM wake path with its sleep's suspend.
-  ipcMain.handle('ephemeralVm:resumeWorkspace', async (_event, args: { workspaceId: string }) => {
+  replaceHandler('ephemeralVm:resumeWorkspace', async (_event, args: { workspaceId: string }) => {
     const { toWorkspaceLifecycleResult } =
       await import('../ephemeral-vm/workspace-lifecycle-result')
     return toWorkspaceLifecycleResult(() => runtime.wakeWorkspaceVm(args.workspaceId))
   })
   // Suspend VM with nothing open; a workspace with open panels sleeps, which suspends it after.
-  ipcMain.handle('ephemeralVm:suspendWorkspace', async (_event, args: { workspaceId: string }) => {
+  replaceHandler('ephemeralVm:suspendWorkspace', async (_event, args: { workspaceId: string }) => {
     const { toWorkspaceLifecycleResult } =
       await import('../ephemeral-vm/workspace-lifecycle-result')
     return toWorkspaceLifecycleResult(async () => {
@@ -73,6 +76,10 @@ export function registerRuntimeHandlers(runtime: OrcaRuntimeService): void {
       if (typeof graph.rendererGeneration !== 'string' || graph.rendererGeneration.length === 0) {
         throw new Error('Runtime graph sync requires a renderer generation')
       }
+      const registered = windowOfSender(event.sender)
+      if (registered && registered.trust !== 'full') {
+        throw new Error('Runtime graph sync requires a full app window')
+      }
       const frame = event.senderFrame
       const result = await runtime.syncWindowGraph(window.id, graph)
       if (window.isDestroyed() || frame !== event.sender.mainFrame) {
@@ -80,6 +87,7 @@ export function registerRuntimeHandlers(runtime: OrcaRuntimeService): void {
       }
       // Only the authoritative window's accepted graph may publish its project catalog.
       if (
+        window.id === result.authoritativeWindowId &&
         graph.projectSectionCatalog &&
         publishMobileProjectSections(graph.projectSectionCatalog, window.id)
       ) {
@@ -109,6 +117,10 @@ export function registerRuntimeHandlers(runtime: OrcaRuntimeService): void {
   ipcMain.handle('runtime:syncAgentStatus', (event, batch: RendererStatusPublication) => {
     const window = BrowserWindow.fromWebContents(event.sender)
     if (!window || event.senderFrame !== event.sender.mainFrame) {
+      return { accepted: false, reason: 'superseded' }
+    }
+    const registered = windowOfSender(event.sender)
+    if (registered && registered.trust !== 'full') {
       return { accepted: false, reason: 'superseded' }
     }
     return runtime.syncRendererAgentStatus(window.id, batch)
@@ -147,29 +159,40 @@ export function registerRuntimeHandlers(runtime: OrcaRuntimeService): void {
       if (event.senderFrame !== event.sender.mainFrame) {
         throw new Error('Runtime RPC call must originate from the current main frame')
       }
-      return dispatcher.dispatch(
-        {
-          ...args.envelope,
-          id: 'desktop-ipc',
-          authToken: 'desktop-ipc',
-          // The renderer ships with this main process, so it always speaks the current contract.
-          orchestrationContractVersion: ORCHESTRATION_CONTRACT_VERSION,
-          method: args.method,
-          params: args.params,
-          ...(args.orchestration
-            ? {
-                orchestrationContractVersion: args.orchestration.contractVersion,
-                orchestrationRequestId: args.orchestration.requestId
-              }
-            : {})
-        },
-        {
-          clientId: 'desktop-renderer',
-          caller: DESKTOP_RPC_CALLER,
-          clientKind: 'runtime',
-          connectionId: desktopSenders.connectionIdFor(event.sender),
-          clientCapabilities: rendererCapabilities(runtime, event.sender, args)
-        }
+      const senderWindow = windowOfSender(event.sender)
+      const attribution = senderWindow
+        ? {
+            windowKey: senderWindow.windowKey,
+            windowKind: senderWindow.kind,
+            webContentsId: senderWindow.webContentsId
+          }
+        : undefined
+      return runWithWindowWriteAttribution(attribution, () =>
+        dispatcher.dispatch(
+          {
+            ...args.envelope,
+            id: 'desktop-ipc',
+            authToken: 'desktop-ipc',
+            // The renderer ships with this main process, so it always speaks the current contract.
+            orchestrationContractVersion: ORCHESTRATION_CONTRACT_VERSION,
+            method: args.method,
+            params: args.params,
+            ...(args.orchestration
+              ? {
+                  orchestrationContractVersion: args.orchestration.contractVersion,
+                  orchestrationRequestId: args.orchestration.requestId
+                }
+              : {})
+          },
+          {
+            clientId: 'desktop-renderer',
+            ...desktopRuntimeCaller(args.method),
+            clientKind: 'runtime',
+            connectionId: desktopSenders.connectionIdFor(event.sender),
+            windowKey: senderWindow?.windowKey,
+            clientCapabilities: rendererCapabilities(runtime, event.sender, args)
+          }
+        )
       )
     }
   )
@@ -209,6 +232,7 @@ export function registerRuntimeHandlers(runtime: OrcaRuntimeService): void {
           caller: DESKTOP_RPC_CALLER,
           clientKind: 'runtime',
           connectionId,
+          windowKey: windowOfSender(event.sender)?.windowKey,
           clientCapabilities: rendererCapabilities(runtime, event.sender, args)
         }
       )
@@ -222,45 +246,30 @@ export function registerRuntimeHandlers(runtime: OrcaRuntimeService): void {
     senderSubscriptions?.delete(args.subscriptionId)
   })
 
-  ipcMain.removeHandler('runtime:getTerminalFitOverrides')
-  ipcMain.handle('runtime:getTerminalFitOverrides', () =>
+  replaceHandler('runtime:getTerminalFitOverrides', () =>
     terminalFitHandlers.getTerminalFitOverrides()
   )
 
-  ipcMain.removeHandler('runtime:getTerminalDrivers')
-  ipcMain.handle('runtime:getTerminalDrivers', () => terminalFitHandlers.getTerminalDrivers())
+  replaceHandler('runtime:getTerminalDrivers', () => terminalFitHandlers.getTerminalDrivers())
 
-  ipcMain.removeHandler('runtime:getBrowserDrivers')
-  ipcMain.handle(
-    'runtime:getBrowserDrivers',
-    (): { browserPageId: string; driver: RuntimeTerminalDriverState }[] => {
-      const drivers = runtime.getAllBrowserDrivers()
-      return Array.from(drivers.entries()).map(([browserPageId, driver]) => ({
-        browserPageId,
-        driver
-      }))
-    }
+  replaceHandler('runtime:getBrowserDrivers', () =>
+    Array.from(runtime.getAllBrowserDrivers().entries()).map(([browserPageId, driver]) => ({
+      browserPageId,
+      driver
+    }))
   )
 
-  ipcMain.removeHandler('runtime:getBrowserRemoteViewerPages')
-  ipcMain.handle('runtime:getBrowserRemoteViewerPages', (): string[] =>
-    runtime.getBrowserRemoteViewerPages()
-  )
+  replaceHandler('runtime:getBrowserRemoteViewerPages', () => runtime.getBrowserRemoteViewerPages())
 
   // In-memory renderer rows need a main-owned source for reload restoration.
-  ipcMain.removeHandler('runtime:getClientHostedBrowserRows')
-  ipcMain.handle('runtime:getClientHostedBrowserRows', (): ClientHostedBrowserRowsEvent[] =>
-    runtime.listClientHostedBrowserRows()
-  )
+  replaceHandler('runtime:getClientHostedBrowserRows', () => runtime.listClientHostedBrowserRows())
 
   // Restore desktop dimensions through the mobile display-mode path so subscribers receive resize events.
-  ipcMain.removeHandler('runtime:restoreTerminalFit')
-  ipcMain.handle('runtime:restoreTerminalFit', (_event, args: { ptyId: string }) =>
+  replaceHandler('runtime:restoreTerminalFit', (_event, args: { ptyId: string }) =>
     terminalFitHandlers.restoreTerminalFit(args)
   )
 
-  ipcMain.removeHandler('runtime:reclaimBrowserForDesktop')
-  ipcMain.handle(
+  replaceHandler(
     'runtime:reclaimBrowserForDesktop',
     (_event, args: { browserPageId: string }): { reclaimed: boolean } => {
       try {
