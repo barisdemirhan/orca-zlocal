@@ -256,7 +256,7 @@ export function workerDockFixturePane(
   return (
     <div
       data-native-chat-root=""
-      className="native-chat-appearance flex h-[calc(100vh-2rem)] flex-col bg-chat-canvas"
+      className="native-chat-appearance flex h-[calc(100vh-2rem)] flex-col bg-chat-canvas [container-type:size]"
       style={nativeChatAppearanceStyle({})}
     >
       <NativeChatSubagentSheetLayer paneKey="worker-dock-fixture" sessionKey="worker-dock-fixture">
