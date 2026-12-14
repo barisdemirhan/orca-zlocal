@@ -14,7 +14,8 @@ export function structuredAgentSessionAttachEventTarget(
   return {
     journal: attached.journal,
     fence,
-    publish: (activity) => context.subscribers.publish(sessionId, attached.journal, activity),
+    publish: (activity, options) =>
+      context.subscribers.publish(sessionId, attached.journal, activity, options),
     publishPromptSuggestion: (suggestion) =>
       context.subscribers.promptSuggestions.publish(sessionId, suggestion),
     ...context.subscribers.pluginSurfaces.sinkPublisher(sessionId, owner === 'acquired'),
