@@ -27,11 +27,15 @@ export function useMonacoColorizedLines(lines: string[], language: string): stri
     }
 
     let cancelled = false
-    void monaco.editor.colorize(code, language, { tabSize: 2 }).then((html) => {
-      if (!cancelled) {
-        setHtmlLines(html.split('<br/>').slice(0, lineCount))
-      }
-    })
+    void monaco.editor
+      .colorize(code, language, { tabSize: 2 })
+      .then((html) => {
+        if (!cancelled) {
+          setHtmlLines(html.split('<br/>').slice(0, lineCount))
+        }
+      })
+      // Why: a tokenizer that fails to load leaves the plain lines readable.
+      .catch(() => undefined)
 
     return () => {
       cancelled = true
