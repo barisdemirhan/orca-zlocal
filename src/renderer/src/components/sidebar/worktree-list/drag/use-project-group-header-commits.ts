@@ -1,5 +1,6 @@
 import { useCallback } from 'react'
 import { useAppStore } from '@/store'
+import { appStoreActions } from '@/store/actions'
 import { isSameRepoRow } from '@/store/repos/repo-host-identity'
 import { setProjectGroupHeaderTabOrder } from '@/store/project-groups/project-group-header-mutations'
 import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
@@ -12,8 +13,8 @@ export function useProjectGroupHeaderCommits(args: {
   onScrollIntent: () => void
 }) {
   const { projectGroups, projectGroupOwnerHostIdByGroupId, onScrollIntent } = args
-  const moveProjectToGroup = useAppStore((s) => s.moveProjectToGroup)
-  const updateProjectGroup = useAppStore((s) => s.updateProjectGroup)
+  const moveProjectToGroup = appStoreActions.moveProjectToGroup
+  const updateProjectGroup = appStoreActions.updateProjectGroup
   const commitProjectGroupHeaderOrder = useCallback(
     (groupId: string, tabOrder: number) => {
       if (!Number.isFinite(tabOrder)) {

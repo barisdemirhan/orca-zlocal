@@ -1,5 +1,6 @@
 import { useCallback } from 'react'
 import { useAppStore } from '@/store'
+import { appStoreActions } from '@/store/actions'
 import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
 import { toggleMergedProjectGroupCollapse } from './project-collapse-all'
 
@@ -8,8 +9,8 @@ export function useProjectGroupCollapseToggle(args: {
   announceProjectCollapse: (groupKey: string) => void
 }) {
   const { projectGroups, announceProjectCollapse } = args
-  const toggleGroup = useAppStore((s) => s.toggleCollapsedGroup)
-  const setCollapsedGroups = useAppStore((s) => s.setCollapsedGroups)
+  const toggleGroup = appStoreActions.toggleCollapsedGroup
+  const setCollapsedGroups = appStoreActions.setCollapsedGroups
   return useCallback(
     (groupKey: string) => {
       const { collapsedGroups } = useAppStore.getState()
