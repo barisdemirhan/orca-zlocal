@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { useAppStore } from '@/store'
+import { appStoreActions } from '@/store/actions'
 import { useNow } from '@/lib/window-activity/use-now'
 import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
 import type { AgentPaneThread } from '../activity/threads/activity-thread-types'
@@ -15,7 +16,7 @@ export function useAgentHubFinishedAutoRead(threads: readonly AgentPaneThread[])
     useAgentHubPreferences()
   // Before both load, a saved "Never" and the saved read marks are not known yet.
   const ready = useAppStore((s) => s.persistedUIReady && s.settings !== null)
-  const acknowledgeAgents = useAppStore((s) => s.acknowledgeAgents)
+  const acknowledgeAgents = appStoreActions.acknowledgeAgents
   const now = useNow(AUTO_READ_INTERVAL_MS)
   // Results seen read this session: unread again means the owner asked for it.
   const seenReadRef = useRef(new Set<string>())

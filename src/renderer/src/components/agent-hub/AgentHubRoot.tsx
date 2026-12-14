@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { toast } from 'sonner'
 import { useAppStore } from '@/store'
+import { appStoreActions } from '@/store/actions'
 import { AGENT_HUB_ORB_VOICE_COMMANDS } from './agent-hub-orb-voice-commands'
 import { AgentHubPaneSleepConfirmationHost } from './AgentHubPaneSleepConfirmation'
 import { useAgentHubOrbAwareness } from './use-agent-hub-orb-awareness'
@@ -97,8 +98,8 @@ export function AgentHubRoot(): React.JSX.Element {
   useAgentHubAlerts(orb.hubLists, preferences)
   useAgentHubSessionRestore(preferences.restoreOnLaunch, preferences.canvas)
   const alerts = useAgentHubAlertQueue()
-  const acknowledgeAgents = useAppStore((s) => s.acknowledgeAgents)
-  const updateSettings = useAppStore((s) => s.updateSettings)
+  const acknowledgeAgents = appStoreActions.acknowledgeAgents
+  const updateSettings = appStoreActions.updateSettings
   useAgentHubFocusedPaneOutline(preferences.focusedPaneOutline && !inSettings)
   const groupNameById = useAgentHubGroupLabels()
   const hostLabels = useAgentHubHostLabels()

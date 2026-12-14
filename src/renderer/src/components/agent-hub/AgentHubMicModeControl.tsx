@@ -1,5 +1,6 @@
 import { translate } from '@/i18n/i18n'
 import { useAppStore } from '@/store'
+import { appStoreActions } from '@/store/actions'
 import { normalizeAgentHubMicMode } from '../../../../shared/agent-hub-settings'
 import { SettingsSwitchRow } from '../settings/form-controls/SettingsFormControls'
 
@@ -7,7 +8,7 @@ export function AgentHubMicModeSetting(): React.JSX.Element {
   const improve = useAppStore(
     (s) => normalizeAgentHubMicMode(s.settings?.agentHubMicMode) === 'improve'
   )
-  const updateSettings = useAppStore((s) => s.updateSettings)
+  const updateSettings = appStoreActions.updateSettings
   return (
     <SettingsSwitchRow
       label={translate('agentHub.mic.improveWithAgent', 'Improve with an agent')}

@@ -12,7 +12,7 @@ import {
 } from 'lucide-react'
 import { agentHubShortcutsLabel } from './AgentHubShortcutsDialog'
 import { openAgentHubShortcuts } from './agent-hub-shortcuts-dialog'
-import { useAppStore } from '@/store'
+import { appStoreActions } from '@/store/actions'
 import { useOpenAgentHubSettings } from './AgentHubSettingsButton'
 import {
   DropdownMenu,
@@ -85,7 +85,7 @@ export function AgentHubDockMenu({
   onOpenChange: (open: boolean) => void
   buttonClassName: string
 }): React.JSX.Element {
-  const updateSettings = useAppStore((s) => s.updateSettings)
+  const updateSettings = appStoreActions.updateSettings
   const openAgentHubSettings = useOpenAgentHubSettings()
   const { edge } = position
   const side = agentHubDockPopoverSide(edge)
