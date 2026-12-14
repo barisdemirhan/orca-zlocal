@@ -1,6 +1,8 @@
 import type { ClaudeControlOptions, ClaudeControlQuery } from './claude-agent-sdk-control-requests'
 
 const UI_REQUEST_TIMEOUT_MS = 5000
+// A press waits behind a working turn's engine; dropping it at 5s lost clicks on the band.
+const UI_PRESS_TIMEOUT_MS = 30_000
 
 // request(body, {signal}) sends one control_request and resolves with its control_response body;
 // getSettings is built on it. It exists at runtime but is absent from Query's declaration.
@@ -37,7 +39,7 @@ export function createClaudeUiRequest(
         }
         return request(body)
       },
-      options?.timeoutMs ?? UI_REQUEST_TIMEOUT_MS
+      options?.timeoutMs ?? (subtype === 'ui_press' ? UI_PRESS_TIMEOUT_MS : UI_REQUEST_TIMEOUT_MS)
     ).then((reply) =>
       typeof reply === 'object' && reply !== null && 'response' in reply
         ? reply.response

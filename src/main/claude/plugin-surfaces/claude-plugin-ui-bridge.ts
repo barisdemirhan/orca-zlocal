@@ -22,6 +22,7 @@ import { ClaudePluginUiPublication } from './claude-plugin-ui-publication'
 import { pluginUiRenderBody } from './claude-plugin-ui-render-body'
 import { clientModulesOf, sendMountedPluginClientCall } from './claude-plugin-ui-client-calls'
 import { pluginTreeDrawsContent, sanitizePluginTree } from './claude-plugin-ui-tree'
+import { PluginDrawnTrees, sendPluginPress } from './claude-plugin-ui-press-target'
 import {
   pluginUiActionRequest,
   type PluginUiRequestAction
@@ -52,6 +53,7 @@ export class ClaudePluginUiBridge {
   private layout: AgentSessionPluginUiLayout = DEFAULT_PLUGIN_UI_LAYOUT
   private readonly mounted = new Map<string, PluginUiInstance>()
   private readonly renderSequence = new Map<string, number>()
+  private readonly drawn = new PluginDrawnTrees()
   private readonly publication: ClaudePluginUiPublication
   private pendingInstances = new Set<string>()
   private pendingAll = false
@@ -127,16 +129,10 @@ export class ClaudePluginUiBridge {
     if (this.mode !== 'ready' || !instance || instance.component !== press.component) {
       return
     }
+    const site = { surface: SURFACE, clientId: this.clientId, render: this.renderBody(instance) }
     try {
-      const reply = await this.send({
-        subtype: 'ui_press',
-        plugin: press.plugin,
-        handle: press.handle,
-        ...(press.key ? { key: press.key } : {}),
-        surface: SURFACE,
-        client_id: this.clientId,
-        render: this.renderBody(instance)
-      })
+      const send = (body: Record<string, unknown>) => this.send(body)
+      const reply = await sendPluginPress(send, press, site, this.drawn.target(press))
       const drawn = isRecord(reply) && reply.handled === true ? reply.drawn : undefined
       const tree = isRecord(drawn) ? ('tree' in drawn ? drawn.tree : drawn) : undefined
       if (tree === undefined) {
@@ -158,6 +154,7 @@ export class ClaudePluginUiBridge {
     }
     const had = this.publication.clear()
     this.mounted.clear()
+    this.drawn.forget()
     this.panes = []
     this.shownPaneId = null
     this.pendingInstances.clear()
@@ -237,6 +234,7 @@ export class ClaudePluginUiBridge {
   private unmount(instance: PluginUiInstance): void {
     this.mounted.delete(instance.instanceId)
     this.renderSequence.delete(instance.instanceId)
+    this.drawn.forget(instance.instanceId)
   }
 
   private nextSequence(instance: PluginUiInstance): number {
@@ -274,6 +272,7 @@ export class ClaudePluginUiBridge {
       return
     }
     const tree = sanitizePluginTree(raw, clientModules)
+    this.drawn.record(instance.instanceId, tree)
     if (instance.component !== 'Pane') {
       const drawn = tree && pluginTreeDrawsContent(tree) ? tree : null
       this.publication.changed(
