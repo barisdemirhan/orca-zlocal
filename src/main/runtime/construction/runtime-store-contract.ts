@@ -1,5 +1,6 @@
 import type { Store } from '../../persistence/loading-store/store'
 import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
+import type { RuntimeStoreAgentHubSettings } from './runtime-store-agent-hub-settings'
 import type { VoiceSettings } from '../../../shared/speech/speech-types'
 
 export type RuntimeStore = {
@@ -44,6 +45,7 @@ export type RuntimeStore = {
   getProfileStorageDirectory?: Store['getProfileStorageDirectory']
   getWorktreeMeta: Store['getWorktreeMeta']
   setWorktreeMeta: Store['setWorktreeMeta']
+  setWorktreeMetaBatch: Store['setWorktreeMetaBatch']
   getWorktreeMetaForHost?: Store['getWorktreeMetaForHost']
   peekWorktreeMetaForHost?: Store['peekWorktreeMetaForHost']
   removeWorktreeMeta: Store['removeWorktreeMeta']
@@ -71,11 +73,15 @@ export type RuntimeStore = {
   onWorkspaceSessionWritten?: Store['onWorkspaceSessionWritten']
   onWorkspaceSessionOperationEnded?: Store['onWorkspaceSessionOperationEnded']
   onStateWritten?: Store['onStateWritten']
+  onWorktreeMetaWritten?: Store['onWorktreeMetaWritten']
   setWorkspaceSession?: Store['setWorkspaceSession']
+  patchWorkspaceSession?: Store['patchWorkspaceSession']
   retireSleepingAgentSession?: Store['retireSleepingAgentSession']
+  retireTerminalSurfaceRows?: Store['retireTerminalSurfaceRows']
   getRemoteLayoutSnapshots?: Store['getRemoteLayoutSnapshots']
   readTerminalScrollbackSnapshotAsync?: Store['readTerminalScrollbackSnapshotAsync']
   statTerminalScrollbackSnapshotSize?: Store['statTerminalScrollbackSnapshotSize']
+  getTerminalScrollbackSnapshotReadPaths?: Store['getTerminalScrollbackSnapshotReadPaths']
   runDurableMutation?: Store['runDurableMutation']
   flushOrThrow?: Store['flushOrThrow']
   flushPendingOrThrowAsync?: Store['flushPendingOrThrowAsync']
@@ -96,12 +102,15 @@ export type RuntimeStore = {
   persistPtyBinding?: Store['persistPtyBinding']
   retirePtyBinding?: Store['retirePtyBinding']
   getPtyBindingGeneration?: Store['getPtyBindingGeneration']
+  getPtyBindingGenerations?: Store['getPtyBindingGenerations']
   getPtyBindingGenerationVersion?: Store['getPtyBindingGenerationVersion']
   getHeldLayouts?: Store['getHeldLayouts']
   admitTerminalPane?: Store['admitTerminalPane']
   withdrawTerminalPane?: Store['withdrawTerminalPane']
   applyLayoutCommand?: Store['applyLayoutCommand']
   applyTabRenames?: Store['applyTabRenames']
+  applyChatTabBatch?: Store['applyChatTabBatch']
+  getLoadValidRepoIds?: Store['getLoadValidRepoIds']
   moveTerminalLeafToNewTab?: Store['moveTerminalLeafToNewTab']
   moveTabToWorkspaceAcrossPartitions?: Store['moveTabToWorkspaceAcrossPartitions']
   applyEditorFileRenamesAcrossPartitions?: Store['applyEditorFileRenamesAcrossPartitions']
@@ -202,6 +211,7 @@ export type RuntimeStore = {
     tabAutoGenerateTitle?: GlobalSettings['tabAutoGenerateTitle']
     terminalCopyTrimsGutter?: GlobalSettings['terminalCopyTrimsGutter']
     terminalScrollOnUserInput?: GlobalSettings['terminalScrollOnUserInput']
+    terminalScopeHistoryByWorktree?: GlobalSettings['terminalScopeHistoryByWorktree']
     terminalScrollbackRows?: GlobalSettings['terminalScrollbackRows']
     terminalWordSeparator?: GlobalSettings['terminalWordSeparator']
     theme?: GlobalSettings['theme']
@@ -211,20 +221,6 @@ export type RuntimeStore = {
     agentDefaultSurface?: GlobalSettings['agentDefaultSurface']
     agentDefaultSurfaceChosen?: GlobalSettings['agentDefaultSurfaceChosen']
     nativeChatProviders?: GlobalSettings['nativeChatProviders']
-    // Read by Agent Hub requests: hub events go only to desktops that run the hub.
-    experimentalAgentHub?: GlobalSettings['experimentalAgentHub']
-    agentHubAgentControl?: GlobalSettings['agentHubAgentControl']
-    agentHubAgentOwnCard?: GlobalSettings['agentHubAgentOwnCard']
-    agentHubOrbAgent?: GlobalSettings['agentHubOrbAgent']
-    agentHubOrbModel?: GlobalSettings['agentHubOrbModel']
-    agentHubOrbPermission?: GlobalSettings['agentHubOrbPermission']
-    agentHubOrbCwd?: GlobalSettings['agentHubOrbCwd']
-    agentHubOrbPlacement?: GlobalSettings['agentHubOrbPlacement']
-    agentHubOrbSpeakReplies?: GlobalSettings['agentHubOrbSpeakReplies']
-    agentHubOrbName?: GlobalSettings['agentHubOrbName']
-    agentHubOrbTone?: GlobalSettings['agentHubOrbTone']
-    agentHubOrbTint?: GlobalSettings['agentHubOrbTint']
-    agentHubOrbMemorySuggestions?: GlobalSettings['agentHubOrbMemorySuggestions']
     antigravityChatAuth?: GlobalSettings['antigravityChatAuth']
     antigravityServerAutoUpdateEnabled?: GlobalSettings['antigravityServerAutoUpdateEnabled']
     antigravityGoogleSignIn?: GlobalSettings['antigravityGoogleSignIn']
@@ -280,6 +276,7 @@ export type RuntimeStore = {
     nativeChatAutoContinueAfterUsageLimit?: GlobalSettings['nativeChatAutoContinueAfterUsageLimit']
     nativeChatIdleStopMinutes?: GlobalSettings['nativeChatIdleStopMinutes']
     nativeChatIdleCompaction?: GlobalSettings['nativeChatIdleCompaction']
+    nativeChatClaudeArtifactTool?: GlobalSettings['nativeChatClaudeArtifactTool']
     nativeChatInlineVisuals?: GlobalSettings['nativeChatInlineVisuals']
     nativeChatPromptSuggestions?: GlobalSettings['nativeChatPromptSuggestions']
     experimentalSharedCodexServers?: GlobalSettings['experimentalSharedCodexServers']
@@ -289,7 +286,7 @@ export type RuntimeStore = {
     aiVaultSearch?: GlobalSettings['aiVaultSearch']
     sourceControlAi?: GlobalSettings['sourceControlAi']
     commitMessageAi?: GlobalSettings['commitMessageAi']
-  }
+  } & RuntimeStoreAgentHubSettings
   // Unknown return lets mocks return void; runtime reads persisted settings on next access, never this return.
   updateSettings?: (
     updates: Partial<GlobalSettings>,

@@ -208,3 +208,18 @@ export function requireDeletableBot(store: BotStore, botId: string, includePendi
   }
   return bot
 }
+
+export function findBotDeleteWorkspace(
+  store: BotStore,
+  bot: Bot,
+  folderPath: string,
+  includePending: boolean
+) {
+  const workspaces = store.getFolderWorkspaces()
+  return (
+    workspaces.find((entry) => entry.id === bot.folderWorkspaceId) ??
+    (includePending && bot.folderWorkspaceId === bot.id
+      ? workspaces.find((entry) => !entry.connectionId && entry.folderPath === folderPath)
+      : undefined)
+  )
+}

@@ -105,7 +105,8 @@ export function launchAiVaultSessionInNewTab(args: {
     }
     const runtimeLaunch = createWebRuntimeSessionTerminal(
       { ...terminal, activate: true },
-      { notifyFailure: false }
+      // Every resume here is a person's (a vault launch, a drop, a fork): it may wake its host.
+      { notifyFailure: false, userAct: true }
     )
     const observedRuntimeLaunch = runtimeLaunch.then((outcome) => {
       if (outcome.status === 'created') {

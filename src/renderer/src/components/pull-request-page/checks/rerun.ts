@@ -1,5 +1,6 @@
 import { toast } from 'sonner'
 import type { GitHubRuntimeHost } from '@/lib/work-items/github/github-source-runtime-context'
+import { readIpcErrorDetail } from '@/runtime/errors/ipc-error'
 import {
   rerunPullRequestChecksRequest,
   rerunTargetForRuntimeHost
@@ -78,9 +79,8 @@ export async function rerunPullRequestChecks(args: {
       args.committedChecksContextOwnerRef.current === rerunContextOwner
     ) {
       toast.error(
-        err instanceof Error
-          ? err.message
-          : translate('auto.components.PullRequestPage.788a782bb0', 'Failed to rerun checks')
+        readIpcErrorDetail(err) ??
+          translate('auto.components.PullRequestPage.788a782bb0', 'Failed to rerun checks')
       )
     }
   } finally {

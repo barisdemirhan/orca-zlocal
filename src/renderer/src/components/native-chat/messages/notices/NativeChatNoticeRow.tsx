@@ -1,4 +1,5 @@
 import { useContext } from 'react'
+import { hostCopyStatusRowText } from '@/lib/host-copy/host-copy-text'
 import { NativeChatGoalCheckNotice } from './NativeChatGoalCheckNotice'
 import { NativeChatInSubagentSheet } from '../../subagents/native-chat-subagent-sheet-context'
 import { BotTidyUpLine } from '@/components/bots/BotTidyUpLine'
@@ -267,6 +268,7 @@ export function NativeChatNoticeRow({
         sayNativeChatOrcaStopTranslated
       )
     : (orb.text ??
+      hostCopyStatusRowText(block, t) ??
       nativeChatFailureNoticeText({
         text: block.text,
         failure,
