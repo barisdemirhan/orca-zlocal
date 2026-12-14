@@ -15,9 +15,9 @@ import { toggleAgentHubMirrorTabPin } from './agent-hub-mirror-tab-operations'
 import { makeTabWithIds, makeWorktree } from './agent-hub-activity-test-fixtures'
 
 vi.mock('@/store', async () => {
-  const { create } = await import('zustand')
+  const { createChunkedStore } = await import('@/store/create-chunked-store')
   return {
-    useAppStore: create(() => ({
+    useAppStore: createChunkedStore<Record<string, unknown>>()(() => ({
       settings: {},
       activeView: 'terminal',
       activeWorktreeId: null,

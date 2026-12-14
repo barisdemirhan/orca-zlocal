@@ -7703,7 +7703,8 @@
             "refreshing": "Refreshing…",
             "apiSpendTokens": "{{tokens}} tok",
             "apiKeyEstimate": "API key · est.",
-            "apiSpendToday": "today {{value}}"
+            "apiSpendToday": "today {{value}}",
+            "showingMachine": "Showing usage from {{machine}}"
           },
           "RemoteServerUpdateStatusSegment": {
             "updating": "Updating {{value0}}/{{value1}}",
@@ -7904,6 +7905,7 @@
           "UsageOptionsMenu": {
             "title": "Usage options",
             "machine": "Machine",
+            "currentWorkspace": "Current workspace",
             "unreachable": "Can’t reach",
             "show": "Show",
             "view": "View"
@@ -21952,6 +21954,7 @@
             "daysAgo": "{{count}}d ago",
             "monthsAgo_one": "{{count}}mo ago",
             "monthsAgo_other": "{{count}}mo ago",
+            "monthsAgo": "{{count}}mo ago",
             "yearsAgo": "{{count}}y ago"
           }
         }
@@ -28183,6 +28186,7 @@
       "loginNow": "agy's login right now",
       "signedInUnread": "agy is signed in",
       "unreadDetail": "Show the account to see which one. macOS may ask you to allow keychain access.",
+      "unifiedLoginDetail": "Run agy login in a terminal to change accounts.",
       "showAccount": "Show account",
       "agyCli": "agy CLI",
       "agyUpdateAvailable": "v{{installed}} · v{{latest}} available",
@@ -35588,10 +35592,13 @@
   },
   "sidebarPill": {
     "avail": "Orca update",
+    "cliDone": "{{product}} updated",
+    "cliMan": "{{product}} update",
     "details": "Details",
     "dl": "Downloading {{p}}%",
     "orcaFail": "Orca failed",
     "prep": "Preparing…",
+    "prog": "Updating {{c}}/{{n}}…",
     "ready": "Orca ready",
     "readyTitle": "Orca v{{v}} ready",
     "restart": "Restart"
@@ -36005,6 +36012,8 @@
       "noResults": "No results",
       "noSuggestions": "No suggestions",
       "openRequest": "Open request",
+      "openSource": "Open source",
+      "suggestionAsk": "Request to the bot",
       "previous": "Previous",
       "next": "Next",
       "needsYou": "Needs you",
@@ -36073,7 +36082,14 @@
       "workerOf": "worker of {{agent}}",
       "earlierResults": "Earlier results",
       "replyTo": "Reply to {{name}}…",
-      "replyFailed": "Could not send your reply. Try again."
+      "replyFailed": "Could not send your reply. Try again.",
+      "failed": "Failed",
+      "interrupted": "Interrupted",
+      "more": "More",
+      "failedCount": "{{value0}} failed",
+      "runningLink": "{{value0}} running · Show in Running",
+      "markedRead": "{{value0}} marked read",
+      "undo": "Undo"
     },
     "running": {
       "empty": "No agent is working right now",
@@ -36081,7 +36097,29 @@
       "popOutAll": "Pop out all",
       "automationRunLine": "Automation run",
       "bots": "Bots",
-      "replying": "Replying…"
+      "replying": "Replying…",
+      "subagents": "{{count}} subagents",
+      "subagents_one": "{{count}} subagent",
+      "waitingOnWorkers": "waiting on {{count}} workers",
+      "waitingOnWorkers_one": "waiting on {{count}} worker",
+      "waitingOnSubagents": "waiting on {{count}} subagents",
+      "waitingOnSubagents_one": "waiting on {{count}} subagent",
+      "subagentTag": "subagent",
+      "chats": "{{count}} chats",
+      "chats_one": "{{count}} chat",
+      "automations": "{{count}} automations",
+      "automations_one": "{{count}} automation",
+      "runningCount": "{{count}} running",
+      "extraSubagents": "+{{count}} subagents",
+      "extraSubagents_one": "+{{count}} subagent",
+      "longest": "longest {{value0}}",
+      "projects": "Projects",
+      "extraSubagents_other": "+{{count}} subagents",
+      "chats_other": "{{count}} chats",
+      "subagents_other": "{{count}} subagents",
+      "automations_other": "{{count}} automations",
+      "waitingOnWorkers_other": "waiting on {{count}} workers",
+      "waitingOnSubagents_other": "waiting on {{count}} subagents"
     },
     "footer": {
       "move": "Move",
@@ -36178,7 +36216,10 @@
       "openCanvas": "Open the canvas",
       "arrange": "Arrange mirrors",
       "muteBots": "Mute bots only (1 hour)",
-      "unmuteBots": "Turn bot alerts back on"
+      "unmuteBots": "Turn bot alerts back on",
+      "dragToMove": "Drag to move",
+      "center": "Center",
+      "failed": "Failed or interrupted"
     },
     "children": {
       "agentOne": "1 agent",
@@ -36397,7 +36438,13 @@
       "layout": "Layout",
       "layoutClassic": "Classic",
       "layoutCopy": "List: one list split by state, the selected agent beside it. Classic: the tabbed hub.",
-      "layoutList": "List"
+      "layoutList": "List",
+      "autoReadNever": "Never",
+      "autoReadDay": "1 day",
+      "autoReadDays": "{{value0}} days",
+      "autoRead": "Mark finished agents read after",
+      "autoReadCopy": "Old results leave the finished count, the Inbox and the Agents tab. Terminals stay open.",
+      "autoReadKeepFailed": "Keep failed and interrupted until I look"
     },
     "requests": {
       "decisionGate": "Decision gate",
@@ -36612,7 +36659,10 @@
         "asks": "{{name}} asks",
         "otherBots": "Other bots' questions",
         "otherBotsHint": "Questions from your other bots also appear beside the Orb and count on its badge.",
-        "replyTo": "Re: {{subject}}"
+        "replyTo": "Re: {{subject}}",
+        "choose": "Orb bot",
+        "chooseFailed": "Could not change the Orb bot.",
+        "openPage": "Open bot page"
       },
       "motion": {
         "label": "Orb motion",
@@ -36683,7 +36733,8 @@
         "openAsTab": "Open as tab",
         "talkInTerminal": "Talk to this worker in its terminal.",
         "transcriptNote": "Worker transcript, read only"
-      }
+      },
+      "botCopy": "The Orb is one of your bots. Its name, look, personality, memory, agent, model and approvals are set on that bot's page."
     },
     "sleep": {
       "waking": "Waking…",
@@ -36779,7 +36830,8 @@
       "idle": "Idle",
       "label": "Filter by state",
       "sleep": "Sleeping",
-      "work": "Working"
+      "work": "Working",
+      "failed": "Failed"
     },
     "list": {
       "back": "List",
@@ -36835,6 +36887,9 @@
       "showLabel": "Show",
       "showMore": "Show {{count}} more",
       "workers": "Workers {{count}}"
+    },
+    "older": {
+      "group": "Older"
     }
   },
   "agentAccess": {

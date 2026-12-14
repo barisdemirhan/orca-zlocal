@@ -46,10 +46,10 @@ vi.mock('@/lib/agent-session/launch/inventory/useDetectedAgents', () => ({
   useDetectedAgents: () => ({ detectedIds: fixture.detected })
 }))
 vi.mock('@/store', async () => {
-  const { create } = await import('zustand')
+  const { createChunkedStore } = await import('@/store/create-chunked-store')
   const tabsByWorktree: Record<string, TerminalTab[]> = {}
   return {
-    useAppStore: create(() => ({
+    useAppStore: createChunkedStore<Record<string, unknown>>()(() => ({
       tabsByWorktree,
       terminalLayoutsByTabId: {},
       repos: [],
@@ -67,7 +67,8 @@ vi.mock('@/store', async () => {
       settings: { defaultTuiAgent: 'codex', disabledTuiAgents: ['grok'] },
       keybindings: {},
       readLocalAgentInventory: () => ({ state: 'idle' }),
-      readLocalAgentInventoryRefusal: () => null
+      readLocalAgentInventoryRefusal: () => null,
+      refreshDetectedAgentsIfStale: async () => undefined
     }))
   }
 })

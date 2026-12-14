@@ -18,7 +18,14 @@ function flushMicrotasks(): Promise<void> {
 
 vi.mock('@/store', async () => {
   const { createTestStore } = await import('@/store/testing/app-store-test-fixture')
-  return { useAppStore: createTestStore() }
+  const store = createTestStore()
+  // The test store is plain zustand; the app store adds key-scoped subscriptions.
+  return {
+    useAppStore: Object.assign(store, {
+      subscribeKeys: (_keys: unknown, listener: Parameters<typeof store.subscribe>[0]) =>
+        store.subscribe(listener)
+    })
+  }
 })
 
 let fixtureClock = 100_000
