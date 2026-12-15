@@ -291,6 +291,14 @@ jobs:
         run: sudo apt-get update -q && sudo apt-get install -y -q rpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --dir mobile install --frozen-lockfile
+      # Upstream points the image at mirrors.mit.edu; when that mirror is down, keep Ubuntu's own archive. Our build only.
+      - name: Skip the Ubuntu mirror when it is down
+        run: |
+          if ! curl -fsS -m 15 -o /dev/null http://mirrors.mit.edu/ubuntu/dists/focal/InRelease; then
+            echo "mirrors.mit.edu unreachable; using Ubuntu's archive"
+            sed -i -e 's#mirrors\.mit\.edu/ubuntu-ports#ports.ubuntu.com/ubuntu-ports#g' \
+              -e 's#mirrors\.mit\.edu/ubuntu#archive.ubuntu.com/ubuntu#g' native/wayland-clipboard/Dockerfile
+          fi
       # Built on its own first: inside the packaging run its X11 test failed on the old build host.
       - run: node config/scripts/native-build/linux/build-wayland-clipboard.mjs --arch x64
       # Our branches add a few KB of shared code to the phone page; upstream sits at its own fence, so add 64 KiB to whatever it is. Our build only.
