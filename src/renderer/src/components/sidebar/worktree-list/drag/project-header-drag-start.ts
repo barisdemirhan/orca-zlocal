@@ -46,8 +46,12 @@ export function createProjectHeaderDragSession(args: {
   )
   const sidebarRepoHeaderIds =
     rootProjectHeaderKeys ?? args.sidebarRepoHeaderIdsByBucket.get(bucketKey) ?? []
-  // A lone project cannot move within its bucket; preserve the collapse click unless it can change group.
-  if (sidebarRepoHeaderIds.length <= 1 && !args.groupDrop.canDropOnProjectGroupHeaders) {
+  // A lone project cannot move within its bucket; preserve the collapse click unless it can change group or window.
+  if (
+    sidebarRepoHeaderIds.length <= 1 &&
+    !args.groupDrop.canDropOnProjectGroupHeaders &&
+    !window.api?.ownership?.dropTarget
+  ) {
     return null
   }
   const container = args.getScrollContainer()

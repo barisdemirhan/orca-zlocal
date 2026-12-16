@@ -93,7 +93,8 @@ export function getProjectHeaderDragFlags(
       header.projectId &&
       header.bucketKey &&
       (headerDrag.canDropProjectsOnGroupHeaders ||
-        (headerDrag.canReorderRepoHeaders && siblingCount > 1))
+        (headerDrag.canReorderRepoHeaders &&
+          (Boolean(window.api?.ownership?.dropTarget) || siblingCount > 1)))
     ),
     isDraggingThis: draggingRepoId !== null && draggingRepoId === header.projectId,
     projectGroupDropTargetClass:
