@@ -81,9 +81,19 @@ export function usePreviewAppearance(
   settings: GlobalSettings | null,
   macOptionIsMeta: boolean,
   fontLoadKey: string | undefined,
-  appearance: { theme: ITheme | null; mode: 'light' | 'dark'; forcedColors: boolean }
+  appearance: {
+    theme: ITheme | null
+    mode: 'light' | 'dark'
+    forcedColors: boolean
+    // Why: font and ligature changes apply live, so the grid must be re-fit after them.
+    refits: [
+      React.RefObject<{ schedule: () => void } | null>,
+      React.RefObject<{ schedule: () => void } | null>
+    ]
+  }
 ): void {
-  const { theme, mode, forcedColors } = appearance
+  const { theme, mode, forcedColors, refits } = appearance
+  const [boxFitRef, gridClaimRef] = refits
   useEffect(() => {
     const terminal = terminalRef.current
     if (!terminal) {
@@ -94,5 +104,17 @@ export function usePreviewAppearance(
       buildPreviewLiveAppearanceOptions(settings, macOptionIsMeta, theme, { mode, forcedColors })
     )
     syncPreviewTerminalLigatures(terminal, settings)
-  }, [terminalRef, settings, macOptionIsMeta, fontLoadKey, theme, mode, forcedColors])
+    boxFitRef.current?.schedule()
+    gridClaimRef.current?.schedule()
+  }, [
+    terminalRef,
+    boxFitRef,
+    gridClaimRef,
+    settings,
+    macOptionIsMeta,
+    fontLoadKey,
+    theme,
+    mode,
+    forcedColors
+  ])
 }

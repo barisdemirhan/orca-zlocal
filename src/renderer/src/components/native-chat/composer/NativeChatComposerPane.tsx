@@ -1,9 +1,10 @@
+/* eslint-disable max-lines -- Why: the personal Agent Hub Orb binding, voice gate and mirror settings sit on top of upstream's composer, already near the limit. */
 import { usePublishAgentHubMirrorSettings } from '../../agent-hub/use-publish-agent-hub-mirror-chat'
 import { agentHubComposerFooter } from '../../agent-hub/AgentHubOrbComposerFooter'
 import { useNativeChatComposerEditSession } from '../queue/editing/use-native-chat-composer-edit-session'
 import { useNativeChatComposerNotice } from './controls/use-native-chat-composer-notice'
 import { useNativeChatMobileHoldNotice } from '../host-access/use-native-chat-mobile-hold-notice'
-import { forwardRef, useCallback, useRef } from 'react'
+import { forwardRef, useCallback, useLayoutEffect, useRef } from 'react'
 import { useNativeChatComposerCaret } from './editor/use-native-chat-composer-caret'
 import { useNativeChatComposerInterrupt } from './submit/use-native-chat-composer-interrupt'
 import { useNativeChatContextUsageSummary } from '../usage/use-native-chat-context-usage-summary'
@@ -22,10 +23,7 @@ import { useNativeChatFileDrops } from '../attachments/intake/use-native-chat-fi
 import { useNativeChatComposerKeyDown } from './editor/use-native-chat-composer-keydown'
 import { useNativeChatSendLifecycle } from '../session/terminal/send/use-native-chat-send-lifecycle'
 import { useNativeChatComposerSessionOptions } from './controls/use-native-chat-composer-session-options'
-import {
-  useNativeChatDictation,
-  nativeChatDictationFieldProps
-} from './editor/use-native-chat-dictation'
+import * as Dictation from './editor/use-native-chat-dictation'
 import { useNativeChatPtyComposerSend } from './submit/use-native-chat-pty-composer-send'
 import { useNativeChatStructuredComposerSend } from './submit/use-native-chat-structured-composer-send'
 import { useImeEnterGestureOwnership } from '@/lib/text-input/ime/ime-composition-keyboard-event'
@@ -37,6 +35,7 @@ import {
   useNativeChatComposerVoiceGatedSend,
   useNativeChatComposerVoiceHoldsInput
 } from '../use-native-chat-composer-orb-voice-gate'
+import { useUploadNotices as useUp } from '../attachments/uploads/native-chat-upload-refusal-copy'
 import type * as C from './native-chat-composer-types'
 
 /** Send through the chat’s structured transport or verified PTY route, with agent-aware autocomplete and image handling. */
@@ -167,6 +166,7 @@ export const NativeChatComposerPane = forwardRef<
     setNotice
   })
   const { imageAttachments, attachResolvedPaths, clearImageAttachments } = attachments
+  const up = useUp(draftScopeKey, draft, attachments, mentions, textareaRef, structuredTransport)
 
   const fileDrops = useNativeChatFileDrops({
     paneKey,
@@ -204,7 +204,7 @@ export const NativeChatComposerPane = forwardRef<
     setNotice
   })
 
-  const dictation = useNativeChatDictation(textareaRef, disabled)
+  const dictation = Dictation.useNativeChatDictation(textareaRef, disabled)
   // What option commands and PTY sends share to reach, and read, the agent's input line.
   const ptyCommandTarget = {
     agent,
@@ -323,6 +323,7 @@ export const NativeChatComposerPane = forwardRef<
     resolveTarget
   })
 
+  const sendDraft: typeof send = (intent) => (up.clearRefusals(), send(intent))
   const handleKeyDown = useNativeChatComposerKeyDown({
     inputRef: textareaRef,
     autocomplete: autocomplete,
@@ -339,7 +340,7 @@ export const NativeChatComposerPane = forwardRef<
       : goalMode.interceptPick(orcaCommands.interceptPick(dispatchPickerCommand)),
     dismissPicker: dismiss,
     interrupt: editSession?.cancel ?? (escapeStops ? interrupt : undefined),
-    send,
+    send: sendDraft,
     hasAttachments: imageAttachments.length > 0,
     ...(!editSession && steerHead ? { steerHead } : {}),
     chordSteersHead: sendButton.chordSteersHead,
@@ -361,9 +362,20 @@ export const NativeChatComposerPane = forwardRef<
     flushPendingAttachments: attachments.flushPendingAttachments
   })
 
+  const hasNotices = up.notices.length > 0
+  useLayoutEffect(() => {
+    const sibling = root.current?.parentElement
+    if (sibling?.hasAttribute('data-native-chat-composer-dock-sibling')) {
+      sibling.toggleAttribute('data-composer-has-notices', hasNotices)
+    }
+  }, [hasNotices])
   return (
-    <div ref={root} data-native-chat-composer-scope={draftScopeKey}>
-      <NativeChatComposerRoomProvider mentions={mentions}>
+    <div
+      ref={root}
+      data-native-chat-composer-scope={draftScopeKey}
+      data-composer-has-notices={hasNotices ? '' : undefined}
+    >
+      <NativeChatComposerRoomProvider mentions={mentions} uploadCtx={up.uploadCtx}>
         <NativeChatComposerField
           draftScopeKey={draftScopeKey}
           positionTarget={editSession ? undefined : terminalTabId}
@@ -378,7 +390,7 @@ export const NativeChatComposerPane = forwardRef<
           autocomplete={autocomplete}
           mentionFiles={mentions.listed}
           activeSuggestion={mentions.activeIndex ?? activeSuggestion}
-          notices={mentions.notices}
+          notices={up.notices}
           imageAttachments={imageAttachments}
           numberImages={Boolean(structuredTransport)}
           attachmentEnvironmentId={structuredTransport?.runtimeEnvironmentId ?? undefined}
@@ -387,7 +399,7 @@ export const NativeChatComposerPane = forwardRef<
           isStopping={isStopping}
           afterStop={afterStop}
           attachDisabled={attachDisabled}
-          {...nativeChatDictationFieldProps(dictation)}
+          {...Dictation.nativeChatDictationFieldProps(dictation)}
           imeEnterGesture={imeEnterGesture}
           {...draftEvents}
           onKeyDown={handleKeyDown}
@@ -399,7 +411,7 @@ export const NativeChatComposerPane = forwardRef<
           onChooseMentionFile={mentions.chooseMention}
           onRemoveImageAttachment={attachments.removeImageAttachment}
           onAttach={fileDrops.pickAttachments}
-          onSend={send}
+          onSend={sendDraft}
           steerPreview={steerChord.preview}
           onSteerPreview={steerChord.runPreview}
           onStop={interrupt}

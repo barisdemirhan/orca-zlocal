@@ -3,6 +3,7 @@ import { Globe, Monitor, Server } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store/index'
 import { toast } from 'sonner'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { Button } from '@/components/ui/button'
 import { SettingsSegmentedControl } from '@/components/settings/form-controls/SettingsFormControls'
 import {
@@ -129,15 +130,20 @@ export function SshEgressIndicator({
 }): React.JSX.Element | null {
   const t = useTranslate()
   const executionHostId = useAppStore((s) => getExecutionHostIdForWorktree(s, worktreeId))
-  const sshTargetLabels = useAppStore((s) => s.sshTargetLabels)
-  const hostSettingOverrides = useAppStore((s) => s.settings?.hostSettingOverrides)
-  const browserSshWorkspaceRoutingEnabled = useAppStore(
-    (s) => s.settings?.browserSshWorkspaceRoutingEnabled
+  const sshTargetLabels = useAppStoreKey('sshTargetLabels')
+  const hostSettingOverrides = useAppStoreKey(
+    'settings',
+    (settings) => settings?.hostSettingOverrides
   )
-  const browserSshWorkspaceRoutingDisabledTargetIds = useAppStore(
-    (s) => s.settings?.browserSshWorkspaceRoutingDisabledTargetIds
+  const browserSshWorkspaceRoutingEnabled = useAppStoreKey(
+    'settings',
+    (settings) => settings?.browserSshWorkspaceRoutingEnabled
   )
-  const runtimeEnvironments = useAppStore((s) => s.runtimeEnvironments)
+  const browserSshWorkspaceRoutingDisabledTargetIds = useAppStoreKey(
+    'settings',
+    (settings) => settings?.browserSshWorkspaceRoutingDisabledTargetIds
+  )
+  const runtimeEnvironments = useAppStoreKey('runtimeEnvironments')
   const host = parseExecutionHostId(executionHostId)
   const environment =
     host?.kind === 'runtime'
@@ -255,10 +261,14 @@ export function RemoteRuntimeEgressIndicator({
   page?: { id: string; worktreeId: string; url: string | null }
 }): React.JSX.Element {
   const t = useTranslate()
-  const hostSettingOverrides = useAppStore((s) => s.settings?.hostSettingOverrides)
-  const environmentName = useAppStore(
-    (s) =>
-      s.runtimeEnvironments.find((environment) => environment.id === runtimeEnvironmentId)?.name
+  const hostSettingOverrides = useAppStoreKey(
+    'settings',
+    (settings) => settings?.hostSettingOverrides
+  )
+  const environmentName = useAppStoreKey(
+    'runtimeEnvironments',
+    (runtimeEnvironments) =>
+      runtimeEnvironments.find((environment) => environment.id === runtimeEnvironmentId)?.name
   )
   const hostLabel = runtimeHostLabel(
     { hostSettingOverrides },
@@ -306,8 +316,8 @@ function RemoteBrowserChannelControls({
   page: { id: string; worktreeId: string; url: string | null } | undefined
   onMoved: () => void
 }): React.JSX.Element {
-  const choice: BrowserClientHostedRemoteChoice = useAppStore((s) =>
-    s.settings?.browserClientHostedRemoteEnabled === false ? 'server' : 'device'
+  const choice: BrowserClientHostedRemoteChoice = useAppStoreKey('settings', (settings) =>
+    settings?.browserClientHostedRemoteEnabled === false ? 'server' : 'device'
   )
   const updateSettings = appStoreActions.updateSettings
   const t = useTranslate()

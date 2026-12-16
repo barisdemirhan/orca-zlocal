@@ -89,7 +89,7 @@ export function useTerminalPaneGlobalListeners(controller: TerminalPaneMountedCo
     isChatViewMode: effectiveChatViewMode,
     isWorktreeActive,
     isSyncFitEnabled: isRendererVisible || shouldMeasureHiddenStartup,
-    warmRendererWhileHidden: warmRendererWhileHidden === true,
+    warmRendererWhileHidden,
     paneCount,
     managerRef,
     containerRef,
@@ -108,5 +108,5 @@ export function useTerminalPaneGlobalListeners(controller: TerminalPaneMountedCo
     paneTransportsRef
   })
 
-  useRegularTerminalInputFocus({ containerRef })
+  useRegularTerminalInputFocus({ containerRef, isVisible })
 }

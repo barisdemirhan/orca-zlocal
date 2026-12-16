@@ -47,6 +47,7 @@ export const TEAMMATE_CLIENT_EVENT_DECISIONS: { [T in RuntimeClientEvent['type']
   worktreeRowsChanged: 'pass',
   agentOrchestrationChanged: 'pass',
   agentHub: 'drop',
+  botQueueFollowUpsChanged: 'pass',
   nativeChatQueueFollowUpsChanged: 'pass',
   nativeChatCiResultLinesChanged: 'pass',
   // An order save names every worktree in the repo; the owner's are not theirs to see.

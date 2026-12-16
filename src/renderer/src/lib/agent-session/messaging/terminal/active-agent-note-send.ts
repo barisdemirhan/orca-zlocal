@@ -111,7 +111,7 @@ async function sendNotesToActiveAgentSessionInternal({
   }
   if (explicitNoteTarget && !waitForIdle) {
     return reportNoteSendFailure(
-      await sendPromptToExplicitAgentTarget(runtimeTarget, terminal.handle, trimmedPrompt, submit),
+      await sendPromptToExplicitAgentTarget(runtimeTarget, terminal, trimmedPrompt, submit),
       noteTarget
     )
   }
@@ -196,7 +196,7 @@ async function sendNotesToActiveAgentSessionInternal({
 
   if (finalAgentStatus.supportsGuardedSend) {
     return reportNoteSendFailure(
-      await sendPromptWithGuardedPasteAndEnter(runtimeTarget, terminal.handle, trimmedPrompt, {
+      await sendPromptWithGuardedPasteAndEnter(runtimeTarget, terminal, trimmedPrompt, {
         allowLegacyFallback: false,
         submit
       }),
@@ -212,11 +212,11 @@ async function sendNotesToActiveAgentSessionInternal({
 
 async function sendPromptToExplicitAgentTarget(
   runtimeTarget: RuntimeClientTarget,
-  terminalHandle: string,
+  terminal: Parameters<typeof sendPromptWithGuardedPasteAndEnter>[1],
   prompt: string,
   submit: boolean
 ): Promise<ActiveAgentNotesSendResult> {
-  return await sendPromptWithGuardedPasteAndEnter(runtimeTarget, terminalHandle, prompt, {
+  return await sendPromptWithGuardedPasteAndEnter(runtimeTarget, terminal, prompt, {
     allowLegacyFallback: false,
     submit
   })

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useId, useState } from 'react'
 import {
   Dialog,
   DialogContent,
@@ -9,7 +9,6 @@ import {
 } from '@/components/ui/dialog'
 import { DialogCancel } from '@/components/ui/dialog-parts'
 import { Button } from '@/components/ui/button'
-import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { useTranslate } from '@/i18n/use-translate'
@@ -23,9 +22,6 @@ export default function CloseTerminalDialog({
   allowDontAskAgain = true,
   subjectKey,
   workspaceName,
-  onSleepInstead,
-  sleepPending = false,
-  reserveSleepSpace = false,
   onCancel,
   onConfirm
 }: {
@@ -34,17 +30,13 @@ export default function CloseTerminalDialog({
   allowDontAskAgain?: boolean
   /** Names the workspace in a terminal agent's title. */
   workspaceName?: string
-  /** Offered only where sleeping keeps the agent's session resumable. */
-  onSleepInstead?: () => void
-  sleepPending?: boolean
-  reserveSleepSpace?: boolean
   /** Changing queued subject clears the previous tab’s opt-out without reopening the dialog. */
   subjectKey?: string
   onCancel: () => void
   onConfirm: (dontAskAgain: boolean) => void
 }): React.JSX.Element {
   const checkboxId = useId()
-  // Why: no Radix trigger, so dismiss would leave focus on body; Stop/Sleep move focus themselves, and Cancel re-arms after a queued Stop.
+  // Why: no Radix trigger, so dismiss would leave focus on body; Stop moves focus itself, and Cancel re-arms after a queued Stop.
   const { captureReturnFocus, skipReturnFocus, rearmReturnFocus } = useModalReturnFocus(open, {
     preferCapturedElement: true
   })
@@ -90,21 +82,10 @@ export default function CloseTerminalDialog({
         overlayClassName="z-[65]"
       >
         <CloseTerminalDialogBody
-          open={open}
-          reserveSleepSpace={reserveSleepSpace}
           copyKind={copyKind}
           allowDontAskAgain={allowDontAskAgain}
           workspaceName={workspaceName}
-          onSleepInstead={
-            onSleepInstead
-              ? () => {
-                  skipReturnFocus()
-                  onSleepInstead()
-                }
-              : undefined
-          }
           checkboxId={checkboxId}
-          sleepPending={sleepPending}
           dontAskAgain={dontAskAgain}
           setDontAskAgain={setDontAskAgain}
           onCancel={cancel}
@@ -120,26 +101,18 @@ export default function CloseTerminalDialog({
 
 // Keep translation and element construction behind the dialog portal's mount boundary.
 function CloseTerminalDialogBody({
-  open,
-  reserveSleepSpace,
   copyKind,
   allowDontAskAgain,
   workspaceName,
-  onSleepInstead,
-  sleepPending,
   checkboxId,
   dontAskAgain,
   setDontAskAgain,
   onCancel,
   onConfirm
 }: {
-  open: boolean
-  reserveSleepSpace: boolean
   copyKind: CloseTerminalDialogCopyKind
   allowDontAskAgain: boolean
   workspaceName?: string
-  onSleepInstead?: () => void
-  sleepPending: boolean
   checkboxId: string
   dontAskAgain: boolean
   setDontAskAgain: (value: boolean) => void
@@ -147,25 +120,6 @@ function CloseTerminalDialogBody({
   onConfirm: (dontAskAgain: boolean) => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const cancelButton = useRef<HTMLButtonElement>(null)
-  const wasSleepPending = useRef(false)
-  const sleepAvailable = Boolean(onSleepInstead)
-  const hasSleepLayout = sleepAvailable || reserveSleepSpace
-  useEffect(() => {
-    if (open && wasSleepPending.current && !sleepPending && !sleepAvailable) {
-      cancelButton.current?.focus()
-    }
-    wasSleepPending.current = sleepPending
-  }, [open, sleepPending, sleepAvailable])
-  const [showSleepSpinner, setShowSleepSpinner] = useState(false)
-  useEffect(() => {
-    if (!sleepPending) {
-      setShowSleepSpinner(false)
-      return
-    }
-    const timer = setTimeout(() => setShowSleepSpinner(true), 200)
-    return () => clearTimeout(timer)
-  }, [sleepPending])
   const isAgent = copyKind !== 'command'
   const title =
     copyKind === 'chat-agent'
@@ -213,42 +167,8 @@ function CloseTerminalDialogBody({
           </DialogDescription>
         ) : null}
       </DialogHeader>
-      {hasSleepLayout && allowDontAskAgain ? optOut : null}
-      <DialogFooter
-        start={
-          hasSleepLayout ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              disabled={sleepPending || !onSleepInstead}
-              className={onSleepInstead ? undefined : 'invisible'}
-              aria-hidden={!onSleepInstead}
-              tabIndex={onSleepInstead ? undefined : -1}
-              aria-busy={sleepPending}
-              onClick={onSleepInstead}
-            >
-              <span className="relative">
-                <span className={showSleepSpinner ? 'opacity-0' : undefined}>
-                  {t(
-                    'components.terminal.pane.CloseTerminalDialog.sleepWorkspaceInstead',
-                    'Sleep workspace'
-                  )}
-                </span>
-                {showSleepSpinner ? (
-                  <span className="absolute inset-0 flex items-center justify-center">
-                    <LoadingSpinner className="size-4" />
-                  </span>
-                ) : null}
-              </span>
-            </Button>
-          ) : allowDontAskAgain ? (
-            optOut
-          ) : null
-        }
-      >
+      <DialogFooter start={allowDontAskAgain ? optOut : null}>
         <DialogCancel
-          ref={cancelButton}
           onClick={(event) => {
             event.preventDefault()
             onCancel()

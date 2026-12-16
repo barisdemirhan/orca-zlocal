@@ -315,7 +315,22 @@ export function AgentHubAlertStack({
       onOpenInbox={() => onOpenInbox?.()}
     />
   )
-  if (ordered.length === 0 && chipEntries.length === 0) {
+  const shown = ordered.length > 0 || chipEntries.length > 0
+  // Why: a card that grows in place (Read more, late markdown) must move to stay on screen.
+  useEffect(() => {
+    const stack = stackRef.current
+    if (!shown || !stack) {
+      return
+    }
+    const observer = new ResizeObserver(() => {
+      if (anchorRef.current) {
+        placeBesideAnchor(stack, anchorRef.current, side)
+      }
+    })
+    observer.observe(stack)
+    return () => observer.disconnect()
+  }, [shown, anchorRef, side])
+  if (!shown) {
     return null
   }
   return (

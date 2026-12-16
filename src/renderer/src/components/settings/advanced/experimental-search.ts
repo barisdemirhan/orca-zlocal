@@ -194,7 +194,7 @@ export const getExperimentalSearchEntry = createLocalizedCatalog(
 
 /** Experiments new users no longer see. Their rows and search entries stay only for people who
  *  already turned them on, so nobody loses a feature they use. */
-export type OptInOnlyExperimentKey = 'agentDashboard'
+export type OptInOnlyExperimentKey = 'agentDashboard' | 'bunAotRuntime'
 
 export type OptInOnlyExperimentVisibility = Record<OptInOnlyExperimentKey, boolean>
 
@@ -203,7 +203,9 @@ export function getOptInOnlyExperimentVisibility(
     | Partial<
         Pick<
           GlobalSettings,
-          'experimentalAgentDashboardPopout' | 'experimentalAgentDashboardEverEnabled'
+          | 'experimentalAgentDashboardPopout'
+          | 'experimentalAgentDashboardEverEnabled'
+          | 'experimentalBunAotRuntime'
         >
       >
     | null
@@ -212,12 +214,13 @@ export function getOptInOnlyExperimentVisibility(
   return {
     agentDashboard:
       settings?.experimentalAgentDashboardPopout === true ||
-      settings?.experimentalAgentDashboardEverEnabled === true
+      settings?.experimentalAgentDashboardEverEnabled === true,
+    bunAotRuntime: settings?.experimentalBunAotRuntime === true
   }
 }
 
 function isOptInOnlyExperimentKey(key: string): key is OptInOnlyExperimentKey {
-  return key === 'agentDashboard'
+  return key === 'agentDashboard' || key === 'bunAotRuntime'
 }
 
 const getAvailableExperimentalSearchEntries = createLocalizedCatalog(

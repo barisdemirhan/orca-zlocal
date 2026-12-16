@@ -136,7 +136,7 @@ function SingleAgentMessageCard({
   const dispatchId = message.agentStartDispatchId ?? worker?.dispatchId
   const { shown, more } = agentMessageSendersShown(from)
   // Mail from several senders resolves each by its own address, as the sender names do.
-  const senderDispatchId = shown.length > 1 ? undefined : dispatchId
+  const senderDispatchId = shown.length > 1 ? undefined : message.agentStartDispatchId
   const canCopy = agentMessageCanCopy(text)
   const unfoldedForFind = useContext(NativeChatBotFindUnfoldedContext)
   const merged = message.mergedEvents ?? []
@@ -190,7 +190,7 @@ function SingleAgentMessageCard({
         ) : (
           <AgentMessageAvatar
             sender={sender}
-            dispatchId={dispatchId}
+            dispatchId={senderDispatchId}
             agentType={worker?.agent ?? view.agentType}
             worktreeId={worktreeId}
             target={target}
@@ -386,7 +386,7 @@ export function NativeChatAgentMessageMark({
   return (
     <AgentMessageAvatar
       sender={sender}
-      dispatchId={dispatchId}
+      dispatchId={message.agentStartDispatchId}
       agentType={worker?.agent ?? view.agentType}
       worktreeId={worktreeId}
       target={owner?.target}

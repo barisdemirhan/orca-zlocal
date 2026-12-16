@@ -1,8 +1,7 @@
-import { useAppStore } from '@/store'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { withShortcutHint } from '@/lib/keyboard/with-shortcut-hint'
 import { PanelsTopLeft } from 'lucide-react'
 import React from 'react'
-import { useTranslation } from 'react-i18next'
 import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
@@ -53,10 +52,11 @@ export function StatusBarSurface({
   floatingTerminalOpen
 }: StatusBarProps): React.JSX.Element | null {
   const t = useTranslate()
-  // Memoized labels still need to follow language changes.
-  useTranslation()
   const controller = useStatusBarController(floatingTerminalOpen)
-  const agentHubEnabled = useAppStore((s) => s.settings?.experimentalAgentHub === true)
+  const agentHubEnabled = useAppStoreKey(
+    'settings',
+    (settings) => settings?.experimentalAgentHub === true
+  )
   if (!controller) {
     return null
   }

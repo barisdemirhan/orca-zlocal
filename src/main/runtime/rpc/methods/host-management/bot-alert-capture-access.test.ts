@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { RpcContext } from '../../core'
-import { DIAGNOSTICS_METHODS } from './diagnostics'
+import { BOT_ALERTS_METHOD } from './diagnostics'
 import { registerBotAlertCaptureHost } from '../../../../diagnostics/bot-alert-capture-host'
 import { BotAlertCaptureSession } from '../../../../diagnostics/bot-alert-capture-session'
 
@@ -27,7 +27,7 @@ test('only the authenticated local owner CLI can control or read the Mac capture
         ? capture.read(request.captureId)
         : capture.stop(request.captureId)
   )
-  const method = DIAGNOSTICS_METHODS[0]
+  const method = BOT_ALERTS_METHOD
   const owner: CallerContext = { caller: { kind: 'local-cli' }, callerScope: { kind: 'owner' } }
   const params = method.params!.parse({
     action: 'start',

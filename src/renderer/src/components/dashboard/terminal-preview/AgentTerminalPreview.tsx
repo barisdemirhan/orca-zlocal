@@ -24,7 +24,7 @@ import {
 } from '@/lib/terminal/appearance/terminal-theme'
 import { useForcedColorsPalette } from '@/hooks/theme/use-forced-colors-palette'
 import { cn } from '@/lib/class-names'
-import { useAppStore } from '@/store/index'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { usePluginFontLoadKey } from '@/store/plugins/appearance/plugin-fonts'
 import { createPreviewGridClaim } from './geometry/preview-grid-claim'
 import { createPreviewBoxFit } from './geometry/preview-terminal-box-fit'
@@ -70,10 +70,12 @@ export function AgentTerminalPreview({
   const containerRef = useRef<HTMLDivElement>(null)
   const terminalRef = useRef<Terminal | null>(null)
   const { presentationRef, activateRef } = usePreviewPresentation(visible, focusOnActivate)
+  const boxFitRef = useRef<ReturnType<typeof createPreviewBoxFit> | null>(null)
+  const gridClaimRef = useRef<ReturnType<typeof createPreviewGridClaim> | null>(null)
   const [linkRequest, setLinkRequest] = useState<LinkActionRequest | null>(null)
   const linkSourceRef = useRef(linkSource)
   const browserForegroundRef = useRef(onBrowserForeground)
-  const settings = useAppStore((state) => state.settings)
+  const settings = useAppStoreKey('settings')
   const terminalFontLoadKey = usePluginFontLoadKey(settings?.terminalFontFamily)
   const systemPrefersDark = useSystemPrefersDark()
   const macOptionAsAlt = useEffectiveMacOptionAsAlt(settings?.terminalMacOptionAsAlt)
@@ -131,7 +133,7 @@ export function AgentTerminalPreview({
     terminalForcedColors
   ])
 
-  // Font changes retain the replay-driven fit, grid claim and input-owner reset.
+  // Mount once per PTY; appearance and font/ligature changes apply live below without reconnecting.
   useEffect(() => {
     setPtyGone(false)
     const container = containerRef.current
@@ -179,6 +181,7 @@ export function AgentTerminalPreview({
     const pendingLivePayloads: Extract<TerminalPreviewDataPayload, { type: 'data' }>[] = []
 
     const boxFit = createPreviewBoxFit({ container, getTerminal: () => terminal })
+    boxFitRef.current = boxFit
 
     const gridClaim = createPreviewGridClaim({
       ptyId,
@@ -186,6 +189,7 @@ export function AgentTerminalPreview({
       getTerminal: () => terminal,
       isVisible: () => presentationRef.current.visible
     })
+    gridClaimRef.current = gridClaim
     const boxResizeObserver = observePreviewBox(container, boxFit, gridClaim)
 
     const writeReplayed = (chunk: string, onDone?: () => void, live = false): void => {
@@ -359,6 +363,8 @@ export function AgentTerminalPreview({
     return () => {
       disposed = true
       activateRef.current = null
+      boxFitRef.current = null
+      gridClaimRef.current = null
       boxFit.dispose()
       if (retryTimer) {
         clearTimeout(retryTimer)
@@ -367,23 +373,14 @@ export function AgentTerminalPreview({
       boxResizeObserver?.disconnect()
       releaseTerminal()
     }
-  }, [
-    ptyId,
-    activateRef,
-    presentationRef,
-    settings?.terminalFontSize,
-    settings?.terminalFontFamily,
-    settings?.terminalFontWeight,
-    settings?.terminalFontWeightBold,
-    settings?.terminalLineHeight,
-    settings?.terminalLigatures
-  ])
+  }, [ptyId, activateRef, presentationRef])
 
-  // Apply appearance, theme and OS Option-as-Alt changes without reconnecting the PTY or repainting its snapshot.
+  // Apply appearance, font, ligature, theme and OS Option-as-Alt changes without reconnecting the PTY or repainting its snapshot.
   usePreviewAppearance(terminalRef, settings, macOptionAsAlt === 'true', terminalFontLoadKey, {
     theme: terminalTheme,
     mode: terminalMode,
-    forcedColors: terminalForcedColors
+    forcedColors: terminalForcedColors,
+    refits: [boxFitRef, gridClaimRef]
   })
 
   return (
