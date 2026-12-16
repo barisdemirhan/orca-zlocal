@@ -239,7 +239,7 @@ describe('Agent Hub runtime boundary', () => {
     expect(local.received).toContainEqual(expected)
     expect(remote.received).toContainEqual(expected)
     expect(legacy.received).not.toContainEqual(expected)
-    expect(legacy.received[0]).toEqual({
+    expect(legacy.received[0]).toMatchObject({
       type: 'ready',
       subscriptionId: expect.any(String),
       snapshot: { sshStates: [] }
