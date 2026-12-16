@@ -9,9 +9,11 @@ import type { ProviderProcessCloseOptions } from '../../../provider-process/prov
 import type { NativeCopyCoverage } from '../../agent-session-journal/context-epochs/journal-history-origin'
 import type { StructuredAgentSessionConversationCopyInput } from './structured-agent-session-conversation-copy-input'
 import type { CodexAccountUsageRead } from '../../../rate-limits/providers/codex/codex-rpc-rate-limit-mapper'
+import type { AgentSessionLaunchAccountProof } from '../../../runtime/agent-session/ownership/agent-session-owner-proof'
 import type { StructuredAgentSessionDispatchInput } from './structured-agent-session-dispatch-input'
 import type { AiVaultConversationCopy } from '../../../../shared/ai-vault/resume/ai-vault-resume-preparation'
 import type { StructuredAgentSessionAdapterControls as AdapterControls } from './structured-agent-session-adapter-account'
+import type { AgentSessionProviderHandleLink } from '../../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle'
 import type {
   AgentSessionRewindFork,
   AgentSessionRewindSupport
@@ -59,8 +61,17 @@ import type {
   StructuredAgentSessionOptionProjection
 } from '../options/structured-agent-session-option-models'
 
-import type { AgentSessionAcquisition } from './agent-session-acquisition'
-export type { AgentSessionAcquisition } from './agent-session-acquisition'
+export type AgentSessionAcquisition = {
+  process: AgentSessionProcessIdentity
+  /** Spawn-time handles only; protocol handles come from open. */
+  link?: AgentSessionProviderHandleLink
+  /** Exact host-local child identity, even when acquisitions reuse a durable fence. */
+  acquisitionGeneration: string
+  /** Required discriminated account proof from the winning connection or reattach. */
+  launchAccount: AgentSessionLaunchAccountProof
+  /** Operational saved-account key when the home alone can't say (see `launchAccountKey`). */
+  accountKey?: string
+}
 
 /** The host creates the command’s running turn; the child translator ends it and writes its result. */
 export type StructuredAgentSessionCommandRun = {
@@ -253,6 +264,13 @@ export type StructuredAgentSessionAdapter = AdapterControls & {
     fence: number
     executionOptions?: AgentSessionExecutionOptions
   }): boolean
+  /** The live child runs an older CLI binary or version than the currently installed one;
+   *  `'pending'` means a reattached replay must finish acking before replacement. */
+  requiresCliUpgradeRestart?(
+    sessionId: string,
+    fence: number,
+    owesWork: () => Promise<boolean>
+  ): Promise<boolean | 'pending'> | boolean
   /** Captures only this input's pending answer/output in the supplied live acquisition. */
   capturePendingOutput?(input: {
     sessionId: string
@@ -324,7 +342,7 @@ export type StructuredAgentSessionAdapter = AdapterControls & {
     input: StructuredAgentSessionConversationCopyInput
   ): Promise<AiVaultConversationCopy & { resumeCursor?: string; coverage?: NativeCopyCoverage }>
   /** Before a gone run is settled: import its agent's own history (no child), ending a turn it finished. */
-  catchUpGoneRun?(input: StructuredAgentSessionGoneRun): Promise<void>
+  catchUpGoneRun?(input: StructuredAgentSessionGoneRun): Promise<'incomplete' | void>
   /** Give the agent's own conversation the user's chat name, as the agent's own rename would:
    *  through the live child holding that conversation, otherwise at rest. Best effort. */
   renameProviderSession?(input: {
