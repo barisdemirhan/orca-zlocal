@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { useAppStore } from '@/store'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { getCrossHostProjectGroupMerge } from '../../../../../../shared/sidebar-list/sections/cross-host-project-group-merge'
 import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
 import {
@@ -15,7 +15,7 @@ export function useProjectGroupHeaderDragLookups(args: {
   headerProjectGroups: readonly ProjectGroup[]
 }) {
   const { groupBy, hasProjectGroups, projectGroups, headerProjectGroups } = args
-  const repos = useAppStore((s) => s.repos)
+  const repos = useAppStoreKey('repos')
   // Why: with one computer a project has no other group to reach by dragging, and a lone header must stay click-only.
   const canDropProjectsOnGroupHeaders = useMemo(
     () =>
