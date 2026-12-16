@@ -1,5 +1,5 @@
 import { closeSync, openSync, readSync } from 'node:fs'
-
+import type { SkippedLineRecovery } from './codex-rollout-skipped-line-recovery'
 import { readJsonlCursor } from './codex-rollout-jsonl-cursor'
 import {
   record,
@@ -146,6 +146,12 @@ export function resolveCodexApprovalsReviewer(
   reviewer ??= knownReviewer
   reviewerCacheByCursor.set(cursor, { filePath: cursor.filePath, offset, reviewer })
   return reviewer
+}
+
+/** Keeps a capped rollout read from losing the reviewer set further back than it reads (#70374). */
+export const SKIPPED_REVIEWER_RECOVERY: SkippedLineRecovery = {
+  marker: '"approvals_reviewer"',
+  accepts: (value) => readApprovalsReviewer([value]) !== undefined
 }
 
 /** Whether the transcript's own review agent resolves this permission request. */

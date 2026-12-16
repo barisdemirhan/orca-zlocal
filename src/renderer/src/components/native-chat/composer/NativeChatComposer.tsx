@@ -17,7 +17,7 @@ export const NativeChatComposer = forwardRef<NativeChatComposerHandle, NativeCha
       return <AgentHubOrbReadOnlyBar tabId={orbTabId} />
     }
     return (
-      <NativeChatTextAttachmentScope enabled>
+      <NativeChatTextAttachmentScope enabled draftScopeKey={props.draftScopeKey ?? props.paneKey}>
         <NativeChatComposerPane {...props} ref={ref} />
       </NativeChatTextAttachmentScope>
     )

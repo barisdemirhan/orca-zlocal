@@ -1,7 +1,9 @@
+/* eslint-disable max-lines -- Why: the personal Agent Hub mirror mount retention sits on top of upstream's file, already near the limit. */
 import { isStructuredTab } from '../../../../../shared/agent-session/view/structured-agent-session-tab'
 import { readRecordChanges } from '@/store/record-transitions/keyed-record-change-reads'
 import { carryActivationAdmissionDrained } from './activation-deferred-tab-admission'
 import { BackgroundMountTabOwners, EMPTY_WORKTREE_IDS } from './background-mount-tab-owners'
+import { preserveParkedWatcherOnEviction } from '../../terminal-pane/parking/output-watchers/parked-watcher-eviction-preservation'
 
 export { BackgroundMountTabOwners } from './background-mount-tab-owners'
 
@@ -111,7 +113,9 @@ function pruneWorktreeBackgroundMountTabs(
   }
   const liveTabIds = new Set((worktreeTabs ?? []).map((tab) => tab.id))
   for (const tab of unifiedTabs ?? []) {
-    if (isStructuredTab(tab)) liveTabIds.add(tab.id)
+    if (isStructuredTab(tab)) {
+      liveTabIds.add(tab.id)
+    }
   }
   let allAllowedLive = true
   for (const tabId of tabIds) {
@@ -174,6 +178,9 @@ function pruneWorktreeBackgroundMountTabs(
       })
     } else {
       restrictions.delete(worktreeId)
+      if (liveTabIds.size > 0 && mountedWorktreeIds.has(worktreeId)) {
+        preserveParkedWatcherOnEviction(worktreeId)
+      }
       mountedWorktreeIds.delete(worktreeId)
       byWorktree.delete(worktreeId)
     }

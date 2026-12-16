@@ -1,4 +1,5 @@
 import { Activity, Blocks, GitCommitHorizontal, Plug, Server } from 'lucide-react'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import React from 'react'
 import {
   DropdownMenu,
@@ -12,8 +13,8 @@ import {
 import { ShortcutKeyCombo } from '@/components/ui/ShortcutKeyCombo'
 import { useShortcutKeyComboDetails } from '@/lib/keyboard/useShortcutLabel'
 import { togglePluginsSettings } from '@/components/settings/navigation/open-plugins-settings'
-import { shouldShowPluginsStatusSegment } from '@/components/app-rail/plugins-rail-page-visibility'
-import { useAppStore } from '@/store/index'
+import { isAppRailOn } from '@/components/app-rail/app-rail-layout'
+import { useAppStoreFields } from '@/store/use-app-store-keys'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
 import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
 import { AgentHubStatusBarMenuItem } from '../../agent-hub/AgentHubStatusBarMenuItem'
@@ -32,7 +33,10 @@ export function StatusBarVisibilityMenu({
   controller: StatusBarController
 }): React.JSX.Element {
   const t = useTranslate()
-  const agentHubEnabled = useAppStore((s) => s.settings?.experimentalAgentHub === true)
+  const agentHubEnabled = useAppStoreKey(
+    'settings',
+    (settings) => settings?.experimentalAgentHub === true
+  )
   const {
     detectedAgentIds,
     menuOpen,
@@ -45,7 +49,7 @@ export function StatusBarVisibilityMenu({
   } = controller
   // Plugins moved here from its status bar icon; with the app rail on it lives on the rail instead.
   const showPlugins =
-    useAppStore((s) => shouldShowPluginsStatusSegment(s.settings)) && !isPairedWebClientWindow()
+    !useAppStoreFields(['settings', 'appRailIntroStage'], isAppRailOn) && !isPairedWebClientWindow()
   const pluginsShortcut = useShortcutKeyComboDetails('view.plugins')
 
   return (

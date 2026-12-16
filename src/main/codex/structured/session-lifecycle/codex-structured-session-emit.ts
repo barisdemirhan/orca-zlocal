@@ -3,6 +3,7 @@ import type { CodexComposerPredictions } from '../turns/codex-composer-predictio
 import type { CodexJournalTranslationAdmission } from '../journal/codex-structured-journal-contracts'
 import { runCodexBackgroundWorkProbes } from '../background-work/codex-background-terminals'
 import { CODEX_SKILLS_CHANGED_METHOD } from '../catalog/codex-skill-list'
+import * as cliFreshness from '../launch/codex-launched-cli-freshness'
 import * as requestEndWait from '../turns/codex-request-end-wait'
 import * as turnEnd from '../turns/codex-structured-turn-end-settlement'
 import type {
@@ -29,6 +30,7 @@ export function emitCodexStructuredSessionEvent(input: {
     if (event.method === CODEX_SKILLS_CHANGED_METHOD) {
       session.skillReport?.refresh(true)
     }
+    cliFreshness.observeCodexNotificationModelNotFound(session, event.method, event.params)
   }
   const admission = session.translator?.handle(event) ?? { accepted: true }
   if (!admission.accepted) {

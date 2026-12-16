@@ -98,6 +98,7 @@ beforeEach(async () => {
   appendVoiceText.mockReset().mockResolvedValue(true)
   acquire.mockReset().mockImplementation(async ({ fence, spawnToken }) => ({
     acquisitionGeneration: 'provider-generation',
+    launchAccount: { kind: 'untracked' as const },
     process: { hostId: 'local', pid: 4242, processStartTimeMs: 1_700_000_000_000, spawnToken },
     link: {
       linkId: `link-${fence}`,

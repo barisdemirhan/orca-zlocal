@@ -29,7 +29,7 @@ export async function changePosixPtySuspension(
       )
     }
     const table = await readPosixPtyProcessTable(pid)
-    if (!isCurrent() || !getPosixPtyProcessGroups(table, pid)?.length) {
+    if (!isCurrent() || !getPosixPtyProcessGroups(table, pid)?.groups.length) {
       return 'unverifiable'
     }
     const stopped = isPosixPtyRootStopped(table, pid)

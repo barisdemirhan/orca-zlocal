@@ -11,6 +11,7 @@ import { useTerminalMountRetentionMembership } from '../../terminal-mount-retent
 import { useShallow } from '@/store/shallow'
 import type { TerminalTab } from '../../../../../../shared/workspace-layout/terminal-tab-types'
 import { useAppStore } from '../../../../store/index'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import {
   findActivityTerminalPortal,
   type ActivityTerminalPortalTarget
@@ -96,11 +97,13 @@ export function useTerminalTabColdParking(args: {
     ? parkingInputRevision
     : assignments
   const pendingStartupByTabId = usePendingStartupParkPresence(terminalTabs)
-  const terminalParkingEnabled = useAppStore(
-    (state) => state.settings?.terminalHiddenViewParking !== false
+  const terminalParkingEnabled = useAppStoreKey(
+    'settings',
+    (settings) => settings?.terminalHiddenViewParking !== false
   )
-  const terminalSshParkingEnabled = useAppStore(
-    (state) => state.settings?.terminalSshViewParking !== false
+  const terminalSshParkingEnabled = useAppStoreKey(
+    'settings',
+    (settings) => settings?.terminalSshViewParking !== false
   )
   const terminalPaneSplitMountLeaseTabIds = useSyncExternalStore(
     subscribeTerminalPaneSplitMountLeases,

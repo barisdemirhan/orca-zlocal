@@ -2,7 +2,7 @@ import { memo, Suspense, useCallback, useId, useLayoutEffect, useMemo } from 're
 import { useShallow } from '@/store/shallow'
 import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
 import type { Tab, TabGroup } from '../../../../../../shared/workspace-layout/tab-groups/tab-types'
-import { useAppStore } from '@/store'
+import { useAppStoreFields } from '@/store/use-app-store-keys'
 import { PaneCard } from '../../../tab-group/panel/PaneCard'
 import { RetainedPaneHost } from '../../../tab-group/retained-pane/RetainedPaneHost'
 import { isStructuredTab } from '../../../../../../shared/agent-session/view/structured-agent-session-tab'
@@ -10,6 +10,7 @@ import { forgetChatLayer, reportChatLayerTabs } from './native-chat-closed-tab-r
 import { appStoreActions } from '@/store/actions'
 
 import { NativeChatSurfaceMount } from './NativeChatSurfaceMount'
+import { NativeChatViewTabContext } from '../ownership/native-chat-view-memory'
 import { useAgentHubRetainedChatIds } from '../../../agent-hub/agent-hub-chat-destinations'
 
 const BotGroupChat = lazy(() =>
@@ -25,7 +26,7 @@ const EMPTY_UNIFIED_TABS: readonly Tab[] = []
 const EMPTY_GROUPS: readonly TabGroup[] = []
 const EMPTY_STRUCTURED_TABS: readonly StructuredAgentSessionTab[] = []
 
-/** A bot group's room: retained like a chat so switching tabs never remounts it. */
+/** A bot group's room: mounted only while visible, with transcript LRU + tab view memory keeping tab switches instant. */
 const RoomOverlaySlot = memo(function RoomOverlaySlot({
   tab,
   isActive,
@@ -39,6 +40,10 @@ const RoomOverlaySlot = memo(function RoomOverlaySlot({
   hasSplitGroups: boolean
   onFocusOwningGroup: (groupId: string) => void
 }): React.JSX.Element {
+  const viewTab = useMemo(
+    () => ({ tabId: tab.id, worktreeId: tab.worktreeId, conversation: `room:${tab.entityId}` }),
+    [tab.id, tab.worktreeId, tab.entityId]
+  )
   return (
     <RetainedPaneHost
       worktreeId={tab.worktreeId}
@@ -49,14 +54,16 @@ const RoomOverlaySlot = memo(function RoomOverlaySlot({
       onFocusOwningGroup={onFocusOwningGroup}
     >
       <PaneCard>
-        <Suspense fallback={null}>
-          <BotGroupChat
-            roomId={tab.entityId}
-            tabId={tab.id}
-            isVisible={isActive}
-            isFocusedGroup={isFocusedGroup}
-          />
-        </Suspense>
+        <NativeChatViewTabContext value={viewTab}>
+          <Suspense fallback={null}>
+            <BotGroupChat
+              roomId={tab.entityId}
+              tabId={tab.id}
+              isVisible={isActive}
+              isFocusedGroup={isFocusedGroup}
+            />
+          </Suspense>
+        </NativeChatViewTabContext>
       </PaneCard>
     </RetainedPaneHost>
   )
@@ -73,7 +80,15 @@ const StructuredAgentSessionPaneOverlayLayer = memo(
     /** When true, window-level NativeChatSurfaceHost mounts structured chats; this layer only tracks closed tabs and rooms. */
     useWindowChatSurface?: boolean
   }): React.JSX.Element {
-    const { unifiedTabs, groups, activeGroupId, preparingHandoff } = useAppStore(
+    const { unifiedTabs, groups, activeGroupId, preparingHandoff } = useAppStoreFields(
+      [
+        'unifiedTabsByWorktree',
+        'groupsByWorktree',
+        'activeGroupIdByWorktree',
+        'activeView',
+        'activePendingCreationId',
+        'pendingWorktreeCreations'
+      ],
       useShallow((state) => ({
         unifiedTabs: state.unifiedTabsByWorktree[worktreeId] ?? EMPTY_UNIFIED_TABS,
         groups: state.groupsByWorktree[worktreeId] ?? EMPTY_GROUPS,
@@ -108,7 +123,7 @@ const StructuredAgentSessionPaneOverlayLayer = memo(
       Boolean(isWorktreeActive && groupActiveTabById.get(tab.groupId) === tab.id)
     const layerId = useId()
     // Keyed by the ids, so a tab's title or status change doesn't resubscribe every owned tab.
-    const ownedKey = structuredTabs.map((tab) => tab.id).join('\n')
+    const ownedKey = [...structuredTabs, ...roomTabs].map((tab) => tab.id).join('\n')
     const ownedTabIds = useMemo(() => new Set(ownedKey ? ownedKey.split('\n') : []), [ownedKey])
     useLayoutEffect(() => {
       reportChatLayerTabs(layerId, worktreeId, ownedTabIds)
@@ -135,6 +150,13 @@ const StructuredAgentSessionPaneOverlayLayer = memo(
         groupActiveTabById
       ]
     )
+    const visibleRoomTabs = useMemo(
+      () =>
+        !isWorktreeActive
+          ? EMPTY_UNIFIED_TABS
+          : roomTabs.filter((tab) => groupActiveTabById.get(tab.groupId) === tab.id),
+      [isWorktreeActive, roomTabs, groupActiveTabById]
+    )
 
     return (
       <>
@@ -154,7 +176,7 @@ const StructuredAgentSessionPaneOverlayLayer = memo(
             onFocusOwningGroup={focusOwningGroup}
           />
         ))}
-        {roomTabs.map((tab) => (
+        {visibleRoomTabs.map((tab) => (
           <RoomOverlaySlot
             key={tab.id}
             tab={tab}

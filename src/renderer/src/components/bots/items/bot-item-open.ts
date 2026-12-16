@@ -8,7 +8,7 @@ import { withBotThreadOpenNavigation } from '@/lib/agent-session/open/bot-thread
 import { readHostBots } from '@/lib/bot-catalog-snapshot'
 import { routeBotOpen, runFromOwnerRouting } from '@/lib/workspace/ownership/route-bot-open'
 import { RuntimeRpcCallError } from '@/runtime/rpc/calls/runtime-rpc-result'
-import { openBotHome, openBotHomeTab } from '@/lib/bot-catalog'
+import { openBotHome, openBotHomeTab, refreshBotHost } from '@/lib/bot-catalog'
 import { useAppStore } from '@/store'
 import { closeAgentHubCanvas } from '../../agent-hub/agent-hub-canvas-store'
 import type { Bot } from '../../../../../shared/bot-types'
@@ -81,8 +81,18 @@ export async function openBotItemNumber(
   if (shown === undefined) {
     return 'unreachable'
   }
-  const target = shown && botItemPanel(home, shown.item.owner.botId, readHostBots(home.bot.hostId))
-  if (!shown || !target) {
+  if (!shown) {
+    return 'missing'
+  }
+  let target = botItemPanel(home, shown.item.owner.botId, readHostBots(home.bot.hostId))
+  if (!target) {
+    await refreshBotHost(home.bot.hostId)
+    if (options.signal?.aborted) {
+      return 'cancelled'
+    }
+    target = botItemPanel(home, shown.item.owner.botId, readHostBots(home.bot.hostId))
+  }
+  if (!target) {
     return 'missing'
   }
   const isSameHomeBot = target.panel.hostId === home.bot.hostId && target.panel.id === home.bot.id
@@ -111,12 +121,16 @@ export async function openBotItemNumber(
  *  back. `openPage` shows a bot's page as the link's own navigation, which doesn't cancel it. */
 export function runBotItemLinkOpen(
   key: readonly (string | number)[],
-  open: (signal: AbortSignal, openPage: (bot: Bot) => boolean) => Promise<void>
+  open: (signal: AbortSignal, openPage: (bot: Bot) => boolean) => Promise<void>,
+  options?: { supersede?: boolean }
 ): Promise<void> {
-  return runBotThreadOpen(JSON.stringify(key), (signal) =>
-    withBotThreadOpenNavigation(signal, (navigate) =>
-      open(signal, (bot) => navigate(() => openBotHome(bot)))
-    )
+  return runBotThreadOpen(
+    JSON.stringify(key),
+    (signal) =>
+      withBotThreadOpenNavigation(signal, (navigate) =>
+        open(signal, (bot) => navigate(() => openBotHome(bot)))
+      ),
+    options
   )
 }
 
