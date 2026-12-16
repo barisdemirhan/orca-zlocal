@@ -5,7 +5,7 @@ import * as z from 'zod'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
 import { salvagedOptional } from '../../validation/zod-salvage'
 import { botItemOwnerSchema } from '../../bots/bot-item-owner'
-import { BotItemNoteAskSchema } from '../../bots/bot-item-note'
+import { BotItemNoteAskSchema } from '../../bots/bot-item-note-ask-schema'
 
 const AutomationRef = lazyZodSchema(() => z.object({ id: z.string().min(1), name: z.string() }))
 

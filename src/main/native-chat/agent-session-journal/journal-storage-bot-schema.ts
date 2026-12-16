@@ -1,5 +1,5 @@
 import { BotMemoryUpdatedNoteSchema } from '../../../shared/bots/bot-memory-updated-note'
-import { BotItemNoteAskSchema } from '../../../shared/bots/bot-item-note'
+import { BotItemNoteAskSchema } from '../../../shared/bots/bot-item-note-ask-schema'
 import { BotLaunchSchema } from '../../../shared/bots/bot-launch'
 // What a bot's chat adds to a saved journal, declared so strict storage keeps it.
 import { z } from 'zod'

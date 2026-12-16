@@ -9,15 +9,9 @@ import {
   type BotItemStatus
 } from './bot-items'
 import { botItemLinkNames } from './bot-item-link-names'
-import * as z from 'zod'
-import { lazyZodSchema } from '../schema/lazy-zod-schema'
-import { BotItemAskSchema, botItemAskOf, type BotItemAsk } from './bot-item-ask'
+import { botItemAskOf, type BotItemAsk } from './bot-item-ask'
 import type { BotItemOwner } from './bot-item-owner'
 import type { AgentJournalPosition } from '../agent-session/journal/agent-session-journal-types'
-
-export const BotItemNoteAskSchema = lazyZodSchema(() =>
-  BotItemAskSchema.pick({ questions: true }).extend({ id: z.string().min(1) })
-)
 
 export type BotItemNoteItem = { uid: string; number: number; title: string; status: BotItemStatus }
 
