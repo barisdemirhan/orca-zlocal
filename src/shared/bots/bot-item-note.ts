@@ -3,11 +3,13 @@
 import {
   BOT_ITEM_STATUSES,
   botItemCommentImages,
+  botItemEventId,
   type BotItemCommentImage,
   type BotItemLinkView,
   type BotItemStatus
 } from './bot-items'
 import { botItemLinkNames } from './bot-item-link-names'
+import { botItemAskOf, type BotItemAsk } from './bot-item-ask'
 import type { BotItemOwner } from './bot-item-owner'
 import type { AgentJournalPosition } from '../agent-session/journal/agent-session-journal-types'
 
@@ -21,6 +23,9 @@ export type BotItemNoteChange =
       event: 'commented'
       text: string
       images?: BotItemCommentImage[]
+      ask?: { id: string; questions: BotItemAsk['questions'] }
+      /** Null for an ordinary comment, absent on older journal rows. */
+      answerTo?: string | null
       question?: { id: string; text: string }
     }
   /** `names`: each new link's short name, read against the item's links when the note was made. */
@@ -96,7 +101,7 @@ function changedTo(change: unknown): string | null {
 /** The note entry for a stored item event; null for one a chat doesn't show. `links`: the item's
  *  links, which name the new ones. */
 export function botItemNoteEntry(
-  event: { kind: string; data: Record<string, unknown> },
+  event: { id: number; kind: string; data: Record<string, unknown> },
   item: BotItemNoteItem,
   links?: readonly BotItemLinkView[]
 ): BotItemNoteEntry | null {
@@ -134,11 +139,14 @@ export function botItemNoteEntry(
     }
     case 'commented': {
       const images = botItemCommentImages(event.data)
+      const ask = event.data.ask ? botItemAskOf(event.data) : null
       return {
         ...base,
         status: item.status,
         event: 'commented',
         text: text(event.data.text) ?? '',
+        ...(ask ? { ask: { id: botItemEventId(event.id), questions: ask.questions } } : {}),
+        answerTo: text(event.data.answers),
         ...(images.length > 0 ? { images } : {})
       }
     }
