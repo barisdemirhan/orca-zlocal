@@ -1,4 +1,5 @@
 import { Activity, Blocks, GitCommitHorizontal, Plug, Server } from 'lucide-react'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import React from 'react'
 import {
   DropdownMenu,
@@ -13,9 +14,10 @@ import { ShortcutKeyCombo } from '@/components/ui/ShortcutKeyCombo'
 import { useShortcutKeyComboDetails } from '@/lib/keyboard/useShortcutLabel'
 import { togglePluginsSettings } from '@/components/settings/navigation/open-plugins-settings'
 import { isAppRailOn } from '@/components/app-rail/app-rail-layout'
-import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
 import { useAppStoreFields } from '@/store/use-app-store-keys'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
+import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
+import { AgentHubStatusBarMenuItem } from '../../agent-hub/AgentHubStatusBarMenuItem'
 import { ClaudeIcon, MiniMaxIcon, OpenAIIcon, OpenCodeGoIcon } from '../accounts/provider-icons'
 import { useTranslate } from '@/i18n/use-translate'
 import {
@@ -31,6 +33,10 @@ export function StatusBarVisibilityMenu({
   controller: StatusBarController
 }): React.JSX.Element {
   const t = useTranslate()
+  const agentHubEnabled = useAppStoreKey(
+    'settings',
+    (settings) => settings?.experimentalAgentHub === true
+  )
   const {
     detectedAgentIds,
     menuOpen,
@@ -248,6 +254,7 @@ export function StatusBarVisibilityMenu({
           <GitCommitHorizontal className="size-3.5" />
           {t('editor.gitBlame.statusBarItem', 'Git Blame')}
         </DropdownMenuCheckboxItem>
+        {agentHubEnabled && !isPairedWebClientWindow() ? <AgentHubStatusBarMenuItem /> : null}
         {showPlugins ? (
           <>
             <DropdownMenuSeparator />

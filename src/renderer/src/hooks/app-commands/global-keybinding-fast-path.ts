@@ -1,3 +1,4 @@
+import { withAgentHubActionIds } from '@/components/agent-hub/agent-hub-command-handlers'
 import type { ActivePluginCommand } from '@/store/plugins/catalog/plugin-contribution-catalog'
 import { pluginCommandKeybindingDefinition } from '@/lib/plugins/commands/plugin-command-keybindings'
 import { keybindingMatchesInput } from '../../../../shared/keybindings/matching'
@@ -13,12 +14,12 @@ import type { ShortcutDispatchInput } from '../../lib/app-commands/app-command-h
 export const DEFERRED_APP_ACTIONS_WITH_PLUGINS: readonly KeybindingActionId[] = [
   'sidebar.childWorkspaces.toggle',
   'view.plugins',
-  ...PLUGIN_COMMAND_ALIAS_ACTION_IDS
+  ...withAgentHubActionIds(PLUGIN_COMMAND_ALIAS_ACTION_IDS)
 ]
 
 export const DEFERRED_APP_ACTIONS_NO_PLUGINS: readonly KeybindingActionId[] = [
   'sidebar.childWorkspaces.toggle',
-  ...PLUGIN_COMMAND_ALIAS_ACTION_IDS
+  ...withAgentHubActionIds(PLUGIN_COMMAND_ALIAS_ACTION_IDS)
 ]
 
 const GLOBAL_DISPATCH_ACTION_IDS: readonly KeybindingActionId[] = [

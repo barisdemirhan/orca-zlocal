@@ -64,13 +64,13 @@ export function reorderProjectedTabOrder(
 
 /** `leadTabId`, when the order holds it, goes first whatever its pin (a bot's Home). */
 export function partitionPinnedTabOrder(
-  tabOrder: string[],
+  tabOrder: readonly string[],
   tabs: readonly PinnedTab[],
   movingTabId: string,
   leadTabId?: string
 ): string[] {
   const tabById = new Map(tabs.map((tab) => [tab.id, tab]))
-  const withoutMoving = dedupeTabOrder(tabOrder).filter((id) => id !== movingTabId)
+  const withoutMoving = dedupeTabOrder([...tabOrder]).filter((id) => id !== movingTabId)
   const pinnedIds = withoutMoving.filter((id) => tabById.get(id)?.isPinned)
   const unpinnedIds = withoutMoving.filter((id) => !tabById.get(id)?.isPinned)
   const order = [...pinnedIds, movingTabId, ...unpinnedIds]

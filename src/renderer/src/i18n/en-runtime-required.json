@@ -75,6 +75,151 @@
     "updateAllCount_one": "Update all ({{count}})",
     "updateAllCount_other": "Update all ({{count}})"
   },
+  "agentHub": {
+    "alert": {
+      "more": "+{{value0}} more in the hub"
+    },
+    "bots": {
+      "openItem": "Open"
+    },
+    "dock": {
+      "mute": "Mute alerts for 2 hours"
+    },
+    "groupMenu": {
+      "sleepSkipped_one": "{{count}} agent could not sleep",
+      "sleepSkipped_other": "{{count}} agents could not sleep"
+    },
+    "inbox": {
+      "agentsFirst": "Agents first",
+      "agentsOnly": "Agents only",
+      "botsFirst": "Bots first",
+      "botsOnly": "Bots only",
+      "earlierResults": "Earlier results",
+      "failedPrefix": "Failed · ",
+      "finishedCount": "{{count}} finished",
+      "hostOffline": "{{host}} offline",
+      "onlySuggestions": "Only suggestions, folded below",
+      "openChat": "Open chat",
+      "showAll": "Show all",
+      "side": {
+        "keyHint": "{{label}} (B)"
+      },
+      "suggestionMany": "{{count}} suggestions",
+      "suggestionOne": "1 suggestion",
+      "waitingCount": "{{count}} waiting"
+    },
+    "list": {
+      "results_one": "{{count}} result",
+      "results_other": "{{count}} results",
+      "showMore_one": "Show {{count}} more",
+      "showMore_other": "Show {{count}} more",
+      "workers_one": "Workers {{count}}",
+      "workers_other": "Workers {{count}}"
+    },
+    "mic": {
+      "dictate": "Dictate",
+      "dictateAndImprove": "Dictate and improve",
+      "improve": "Dictate and improve",
+      "mode": "Microphone action",
+      "modeCopy": "Click a mirror’s microphone to start this mode. Shift-click starts the other mode when available."
+    },
+    "mirror": {
+      "drawer": {
+        "checksPassed_one": "{{count}} check passed",
+        "checksPassed_other": "{{count}} checks passed",
+        "checksPending_one": "{{count}} check running",
+        "checksPending_other": "{{count}} checks running"
+      },
+      "newAgentInWorkspace": "New {{agent}} agent in {{workspace}}",
+      "strip": {
+        "commands_one": "{{count}} command",
+        "commands_other": "{{count}} commands",
+        "subagents_one": "{{count}} subagent",
+        "subagents_other": "{{count}} subagents",
+        "workers_one": "{{count}} worker",
+        "workers_other": "{{count}} workers"
+      },
+      "tabCount": "{{value0}} tabs",
+      "tabCount_one": "{{value0}} tab",
+      "tabCount_other": "{{value0}} tabs",
+      "workerCount": "{{value0}} workers"
+    },
+    "orb": {
+      "bot": {
+        "briefFinished_one": "{{count}} automation finished overnight",
+        "briefFinished_other": "{{count}} automations finished overnight",
+        "briefQuestions_one": "{{count}} question waiting",
+        "briefQuestions_other": "{{count}} questions waiting"
+      }
+    },
+    "quick": {
+      "answerWith": "Answer: {{value0}}",
+      "escHint": "terminal",
+      "recommended": "Recommended"
+    },
+    "requests": {
+      "pairedPeekUnavailable": "Peek cannot open URLs or files from this paired host yet."
+    },
+    "row": {
+      "sendToHub": "Send to the hub",
+      "workers_one": "{{count}} worker",
+      "workers_other": "{{count}} workers"
+    },
+    "running": {
+      "automations": "{{count}} automations",
+      "automations_one": "{{count}} automation",
+      "automations_other": "{{count}} automations",
+      "chats": "{{count}} chats",
+      "chats_one": "{{count}} chat",
+      "chats_other": "{{count}} chats",
+      "extraSubagents": "+{{count}} subagents",
+      "extraSubagents_one": "+{{count}} subagent",
+      "extraSubagents_other": "+{{count}} subagents",
+      "subagents": "{{count}} subagents",
+      "subagents_one": "{{count}} subagent",
+      "subagents_other": "{{count}} subagents",
+      "waitingOnSubagents": "waiting on {{count}} subagents",
+      "waitingOnSubagents_one": "waiting on {{count}} subagent",
+      "waitingOnSubagents_other": "waiting on {{count}} subagents",
+      "waitingOnWorkers": "waiting on {{count}} workers",
+      "waitingOnWorkers_one": "waiting on {{count}} worker",
+      "waitingOnWorkers_other": "waiting on {{count}} workers"
+    },
+    "settings": {
+      "agentsFirst": "Agents first",
+      "botsFirst": "Bots first",
+      "inboxOrder": "Inbox order"
+    },
+    "shortcuts": {
+      "arrangeMirrors": "Arrange mirrors",
+      "canvas": "Canvas",
+      "dictation": "Dictation",
+      "dockMirrors": "Park or restore mirrors",
+      "focusMirror": "Focus or unfocus the active canvas mirror",
+      "hub": "Hub",
+      "jumpToMirror": "Jump to the active mirror’s workspace",
+      "mirrors": "Mirrors",
+      "nextWaiting": "Jump to the next waiting agent",
+      "notSet": "Not set",
+      "popOut": "Pop out the active agent",
+      "set": "Set shortcut",
+      "setAction": "Set shortcut for {{action}}",
+      "toggle": "Open or close the hub",
+      "toggleCanvas": "Open or leave the canvas"
+    },
+    "tabToggle": {
+      "off": "Pop this terminal out when you leave the tab",
+      "on": "Pops out when you leave this tab (click to stop)"
+    },
+    "terminals": {
+      "botChatsCount_one": "{{count}} chat",
+      "botChatsCount_other": "{{count}} chats",
+      "botHit_one": "{{name}} · {{count}} chat in Bots",
+      "botHit_other": "{{name}} · {{count}} chats in Bots",
+      "botsCount_one": "{{count}} bot",
+      "botsCount_other": "{{count}} bots"
+    }
+  },
   "agentLaunch": {
     "opencode": {
       "invalidConfig": "OpenCode could not apply this model choice to the launch configuration. Check the OpenCode launch configuration and try again, or omit the model choice.",
@@ -120,6 +265,22 @@
     }
   },
   "auto": {
+    "agentHub": {
+      "orb": {
+        "answerReceived": "Answer received",
+        "awayAnswerReceived": "Answered by your away settings",
+        "comingLater": "Coming later",
+        "dismissReceipt": "Dismiss",
+        "dismissRequestOutcome": "Dismiss request outcome",
+        "requestClosed": "Request closed",
+        "requestDenied": "Request denied",
+        "requestExpired": "Request expired",
+        "requestNoLongerAvailable": "This request was answered elsewhere or is no longer available.",
+        "speakReplies": "Speak replies",
+        "stopSpeaking": "Stop speaking",
+        "talkShortcut": "Talk shortcut"
+      }
+    },
     "components": {
       "GitHubItemDialog": {
         "filesViewed_one": "{{viewed}} / {{count}} file viewed",
@@ -749,6 +910,20 @@
           "0c9a33f468": "Capture app windows so agents can inspect visual state.",
           "4d03dec2d0": "Read app interface trees and perform requested actions.",
           "6b5a2cd3a5": "Accessibility"
+        },
+        "ExperimentalPane": {
+          "agentHub": {
+            "clearFinished": "Clear finished agents from the Inbox after",
+            "clearFinishedCopy": "They stay unread in the Agents view; Never keeps them in the hub until you read them.",
+            "clearHour": "1 h",
+            "clearMinutes": "{{value0}} min",
+            "clearNever": "Never",
+            "editShortcuts": "Edit",
+            "shortcutNotSet": "not set",
+            "shortcutTaken": "{{value0}} is already used by {{value1}}. Pick other keys in Keyboard Shortcuts.",
+            "shortcutsSet": "Open the hub: {{value0}} · Next agent waiting: {{value1}} · Mirrors to the hub: {{value2}} · Arrange the mirrors: {{value3}}",
+            "shortcutsUnset": "Not set. Suggested: {{value0}} (open the hub, jump to the next agent waiting, send the mirrors to the hub, arrange the mirrors)."
+          }
         },
         "McpConfigSection": {
           "detectedServers_one": "{{detected}} detected · {{count}} server",
@@ -2108,6 +2283,10 @@
     }
   },
   "browser": {
+    "clientHosted": {
+      "statusUnavailable": "This page streams from {{value0}}",
+      "statusUnavailableDetail": "Orca couldn't confirm {{value0}} can lend its network to this device. Use the address bar icon to reopen the page here."
+    },
     "cookieImport": {
       "errors": {
         "allCookiesExpired": "All {{browser}} cookies are expired.",
@@ -2292,6 +2471,9 @@
       "remoteRefMissing": "Remote ref {{ref}} does not exist after fetch.",
       "repoNotFound": "Repo not found"
     }
+  },
+  "common": {
+    "open": "Open"
   },
   "components": {
     "native-chat": {
@@ -2834,15 +3016,18 @@
         "byteCount_other": "{{count}} bytes"
       },
       "queuedMessages": {
+        "collapse": "Collapse",
         "editChanged": "This message changed while you were editing. Your edit is in the chat box.",
         "editChangedNotSaved": "This message changed while you were editing. Your edit wasn't saved.",
         "editChangedPrompt": "This message changed while you were editing. Your edit will be in the chat box after you answer the agent.",
         "editFailed": "This message can't be edited.",
         "editGone": "This message was already sent or removed. Your edit is in the chat box.",
         "editGonePrompt": "This message was already sent or removed. Your edit will be in the chat box after you answer the agent.",
+        "expand": "Expand",
         "imageCount": "{{count}} images",
         "imageCount_one": "{{count}} image",
         "imageCount_other": "{{count}} images",
+        "moreActions": "More actions",
         "queuedCount_one": "{{count}} queued",
         "queuedCount_other": "{{count}} queued"
       },
@@ -3099,6 +3284,7 @@
         "notDoneStop": "The agent wasn't stopped.",
         "notDoneStopTask": "The background task wasn't stopped.",
         "notDoneStopTasks": "The background tasks weren't stopped.",
+        "notDoneVoice": "Live voice could not start.",
         "openCurrentConversation": "Open the current conversation to continue.",
         "optionRejected": "The agent didn't accept this setting.",
         "outcomeUnknown": "Orca couldn't confirm what happened. Check the chat.",
@@ -3460,6 +3646,11 @@
     "memberBaseBranches": {
       "selected_one": "{{count}} of {{total}}",
       "selected_other": "{{count}} of {{total}}"
+    }
+  },
+  "notifications": {
+    "agentTaskComplete": {
+      "fallbackBody": "{{agentLabel}} {{statusText}}."
     }
   },
   "perfNotices": {

@@ -16,7 +16,7 @@ import {
   BOT_ITEM_OWNER_VIEWER,
   botItemAuthorViewer
 } from './bot-item-author'
-import { BotItemsWrites } from './bot-items-writes'
+import { BotItemsOwnerChat } from './bot-items-owner-chat'
 import {
   assertBotItemText,
   botItemWaitText,
@@ -45,7 +45,7 @@ export type BotItemOwnerSnoozeInput = {
 
 export type { BotItemSlackAnswerGuard }
 
-export class BotItemsOwner extends BotItemsWrites {
+export class BotItemsOwner extends BotItemsOwnerChat {
   /** `images` were admitted and claimed on the host first; attachments alone make a comment.
    *  `requestId`: the sender's id for this comment; sent again (a retry after a lost answer), it
    *  returns the comment it already made instead of a second one. */

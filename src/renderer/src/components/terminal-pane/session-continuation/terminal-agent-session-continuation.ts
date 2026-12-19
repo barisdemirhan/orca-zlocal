@@ -12,6 +12,7 @@ import { isTuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent
 import type { TuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent'
 import type { AgentStatusEntry } from '../../../../../shared/agent-status/contracts/agent-status-types'
 import { translate } from '@/i18n/i18n'
+import { agentHubMirrorWindowIdOf } from '@/components/agent-hub/agent-hub-mirror-element'
 import { getKnownExecutionHostIdForWorktree } from '@/lib/workspace/ownership/worktree-runtime-owner'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../../shared/execution-host/execution-host'
 import { withTimeout } from '../../../../../shared/concurrency/promise-timeout-fallback'
@@ -120,10 +121,13 @@ export async function prepareAgentSessionContinuationFromPane({
     return null
   }
 
+  const mirrorWindowId = agentHubMirrorWindowIdOf(pane.container)
   return {
     source,
     worktreeId,
     groupId,
+    // Why: where the new session opens is a mirror question; the workspace keeps jumping to it.
+    ...(mirrorWindowId ? { mirrorSource: { windowId: mirrorWindowId, tabId } } : {}),
     workspacePath,
     initialCwd: initialCwd || workspacePath,
     launchSource: 'terminal_context_menu'

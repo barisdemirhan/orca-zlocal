@@ -37,6 +37,7 @@ import { FOLD_TOGGLE_CLASS } from './BotChatRowControls'
 import { botRowLineAge, BotRowLineView } from './BotRowActivityLine'
 import { BotRowMenuFooter, BotRowMenuItems, BotRowWindowMenuItems } from './BotRowContextMenu'
 import { BotSidebarRow, type BotSidebarRowSelection } from './BotSidebarRow'
+import { AgentHubBotRowPopout } from '../agent-hub/AgentHubSidebarBotPopout'
 import { revealBotHome } from './BotHoverNeedsYou'
 import { BotHoverDetails, useBotRowDetails } from './BotHoverDetails'
 import { usageLimitStopBadgeTip } from './BotUsageLimitMark'
@@ -185,6 +186,7 @@ export function BotRow({
             />
           ) : null
         }
+        popOut={<AgentHubBotRowPopout bot={bot} offline={offline} />}
         trailing={
           fold ? (
             <BotRowFoldToggle

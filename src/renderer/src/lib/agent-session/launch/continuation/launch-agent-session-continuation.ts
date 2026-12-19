@@ -11,6 +11,9 @@ import {
 } from '../inventory/host-chat-program-acquisition'
 import { agentChoicePending } from '../inventory/host-chat-program'
 import { worktreeLaunchWorkspace } from '../routing/agent-launch-route-input'
+import { joinLaunchedSessionToAgentHubMirror } from '@/components/agent-hub/agent-hub-mirror-continuation'
+import type { AgentSessionContinuationPlacement } from '@/lib/agent-session-continuation-placement'
+import type { AgentSessionContinuationMirrorSource } from '../../../../../../shared/agent-session/conversation-context/agent-session-continuation'
 import { isTuiAgentEnabled } from '../../../../../../shared/agent-launch/catalog/tui-agent-selection'
 import type { LaunchSource } from '../../../../../../shared/telemetry/schemas/telemetry-property-schemas'
 import type { TuiAgent } from '../../../../../../shared/agent-launch/catalog/tui-agent'
@@ -39,6 +42,8 @@ type LaunchAgentSessionContinuationArgs = {
   launchChoice?: AgentLaunchChoice
   launchSource: LaunchSource
   signal?: AbortSignal
+  /** Started from a mirror pane; omitted keeps the legacy jump to a new tab in the group. */
+  mirror?: AgentSessionContinuationMirrorSource & { placement: AgentSessionContinuationPlacement }
   sessionOptions?: Readonly<Record<string, string>>
   chatSessionOptions?: Readonly<Record<string, string>>
   agentArgs?: string | null
@@ -120,12 +125,16 @@ export async function launchAgentSessionContinuation({
   launchChoice,
   launchSource,
   signal,
+  mirror,
   sessionOptions,
   chatSessionOptions,
   agentArgs,
   replacedSessionId
 }: LaunchAgentSessionContinuationArgs): Promise<boolean> {
   const label = getAgentLabel(agent)
+  // Why: a mirror shows one pane, so the new session joins it as a mirror tab and the user stays
+  // put; "jump" leaves the mirror for the workspace as before.
+  const mirrorWindowId = mirror && mirror.placement !== 'jump' ? mirror.windowId : null
   // Blind PTY writes do not prove prompt delivery; claiming success can hide a lost handoff (#22479).
   let deliveryUnconfirmed = false
   const delivery = {
@@ -135,6 +144,7 @@ export async function launchAgentSessionContinuation({
     ...(chatSessionOptions !== undefined ? { chatSessionOptions: { ...chatSessionOptions } } : {}),
     ...(agentArgs !== undefined ? { agentArgs } : {}),
     ...(groupId ? { groupId } : {}),
+    ...(mirrorWindowId ? { activate: false, keepTabType: true } : {}),
     prompt,
     // A chat the host declines reopens as a terminal with these arguments, so they keep its delivery.
     promptDelivery: resolveContinuationPromptDelivery(agent, 'terminal-tui'),
@@ -194,8 +204,22 @@ export async function launchAgentSessionContinuation({
   const workspace = state.getKnownWorktreeById(worktreeId, executionHostId)
   const workspaceName =
     (workspace && resolveWorktreeDisplayName(workspace)) || initialCwd || worktreeId
-  const result = launchAgentInNewTabWithOutcome({ ...delivery, agentSessionLaunchPlan: plan })
+  // Why: the split opens only once the agent is confirmed, so a cancelled pick leaves no empty pane.
+  const splitGroupId =
+    mirror?.placement === 'pane' && groupId
+      ? (useAppStore.getState().createEmptySplitGroup(worktreeId, groupId, 'right', {
+          activate: false
+        }) ?? null)
+      : null
+  const result = launchAgentInNewTabWithOutcome({
+    ...delivery,
+    ...(splitGroupId ? { groupId: splitGroupId } : {}),
+    agentSessionLaunchPlan: plan
+  })
   if (!result || 'refused' in result) {
+    if (splitGroupId) {
+      useAppStore.getState().closeEmptyGroup(worktreeId, splitGroupId)
+    }
     return false
   }
   const adoptContinuedHome = (nextSessionId: string): void => {
@@ -219,6 +243,9 @@ export async function launchAgentSessionContinuation({
   if (result.surface.kind === 'host-published' && result.structuredSettlement) {
     const settled = await result.structuredSettlement
     if (settled.kind === 'cancelled' || settled.kind === 'failed') {
+      if (splitGroupId) {
+        useAppStore.getState().closeEmptyGroup(worktreeId, splitGroupId)
+      }
       return false
     }
     if (settled.kind === 'structured') {
@@ -235,6 +262,15 @@ export async function launchAgentSessionContinuation({
       .catch((error) => {
         console.warn('[bots] Failed to settle continued Home Chat:', error)
       })
+  }
+  if (mirror && mirrorWindowId && result.surface.kind === 'local-terminal') {
+    joinLaunchedSessionToAgentHubMirror({
+      windowId: mirrorWindowId,
+      worktreeId,
+      sourceTabId: mirror.tabId,
+      newTabId: result.surface.tabId,
+      agent
+    })
   }
 
   if (result.promptDeliveryResult) {

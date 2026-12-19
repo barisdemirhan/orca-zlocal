@@ -66,6 +66,18 @@ afterEach(() => {
 })
 
 describe('assignNativeChatSurfaceSlots', () => {
+  it('keeps the mirrored conversation in its original slot while its group opens another chat and brings it back', () => {
+    const chat = makeEntry('a', { groupId: 'same' })
+    const other = makeEntry('b', { groupId: 'same' })
+    const opened = assignNativeChatSurfaceSlots(EMPTY_NATIVE_CHAT_SURFACE_SLOT_STATE, [chat])
+    const mirrored = assignNativeChatSurfaceSlots(opened, [other, { ...chat, external: true }])
+    expect(mirrored.slots.map((slot) => [slot.entry.tab.id, slot.slotId])).toEqual([
+      ['tab-b', 'split-1'],
+      ['tab-a', 'primary']
+    ])
+    expect(assignNativeChatSurfaceSlots(mirrored, [chat]).slots[0]?.slotId).toBe('primary')
+  })
+
   it('never mounts more slots than visible chat panes and reuses slots across workspaces and bot switches', () => {
     let state = EMPTY_NATIVE_CHAT_SURFACE_SLOT_STATE
     const seenSlotIds = new Set<string>()

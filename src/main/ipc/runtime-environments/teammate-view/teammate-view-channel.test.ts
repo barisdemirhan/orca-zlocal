@@ -11,10 +11,8 @@ import { join } from 'node:path'
 import type { WebContents } from 'electron'
 import { afterEach, expect, it, vi } from 'vitest'
 import { z } from 'zod'
-import {
-  registerRuntimeEnvironmentConnectivityHandlers,
-  registerRuntimeEnvironmentPassiveHandlers
-} from '../connectivity/runtime-environment-connectivity-handlers'
+import { registerRuntimeEnvironmentConnectivityHandlers } from '../connectivity/runtime-environment-connectivity-handlers'
+import { registerRuntimeEnvironmentPassiveHandlers } from '../connectivity/runtime-environment-passive-handlers'
 import { registerRuntimeEnvironmentSubscriptionHandlers } from '../subscriptions/runtime-environment-subscription-handlers'
 import { setTeammateViewHost } from './teammate-view-channel'
 import { subscribeRuntimeEnvironmentFromPreload } from '../../../../preload/runtime/runtime-environment-subscriptions'

@@ -1,5 +1,6 @@
 import type { Store } from '../../persistence/loading-store/store'
 import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
+import type { RuntimeStoreAgentHubSettings } from './runtime-store-agent-hub-settings'
 import type { VoiceSettings } from '../../../shared/speech/speech-types'
 
 export type RuntimeStore = {
@@ -291,7 +292,7 @@ export type RuntimeStore = {
     aiVaultSearch?: GlobalSettings['aiVaultSearch']
     sourceControlAi?: GlobalSettings['sourceControlAi']
     commitMessageAi?: GlobalSettings['commitMessageAi']
-  }
+  } & RuntimeStoreAgentHubSettings
   // Unknown return lets mocks return void; runtime reads persisted settings on next access, never this return.
   updateSettings?: (
     updates: Partial<GlobalSettings>,

@@ -26,6 +26,7 @@ import {
 } from '@/runtime/browser/client-hosting/use-client-host-viewer'
 import type { Translate } from '@/i18n/use-translate'
 import { appStoreActions } from '@/store/actions'
+import { RemoteBrowserChannelControls } from './remote-browser-channel-controls'
 
 function runtimeHostLabel(
   settings: Pick<GlobalSettings, 'hostSettingOverrides'>,
@@ -47,7 +48,8 @@ function EgressIndicatorButton({
   detail,
   statusNote,
   quickAction,
-  settingsSectionId
+  settingsSectionId,
+  renderControls
 }: {
   icon: React.ReactNode
   egress: 'ssh' | 'local' | 'remote'
@@ -56,6 +58,7 @@ function EgressIndicatorButton({
   statusNote?: string
   quickAction?: { label: string; onClick: () => void }
   settingsSectionId: string
+  renderControls?: (close: () => void) => React.ReactNode
 }): React.JSX.Element {
   const t = useTranslate()
   const [open, setOpen] = useState(false)
@@ -105,6 +108,7 @@ function EgressIndicatorButton({
             <span>{statusNote}</span>
           </div>
         ) : null}
+        {renderControls?.(() => setOpen(false))}
         <div
           className={cn(
             'flex items-center justify-between gap-2',
@@ -314,10 +318,13 @@ export function remoteRuntimeEgressCopy(
 /** Remote-runtime browser pages: client-hosted (renders here) or streamed from the host. */
 export function RemoteRuntimeEgressIndicator({
   runtimeEnvironmentId,
-  presentation
+  presentation,
+  page
 }: {
   runtimeEnvironmentId: string
   presentation: 'client-hosted' | 'streamed'
+  /** The page this address bar belongs to, so the popover can move it to the other channel. */
+  page?: { id: string; worktreeId: string; url: string | null }
 }): React.JSX.Element {
   const t = useTranslate()
   const hostSettingOverrides = useAppStoreKey(
@@ -348,6 +355,15 @@ export function RemoteRuntimeEgressIndicator({
       description={copy.description}
       detail={copy.detail}
       settingsSectionId={BROWSER_CLIENT_HOSTED_REMOTE_SETTINGS_TARGET_ID}
+      renderControls={(close) => (
+        <RemoteBrowserChannelControls
+          runtimeEnvironmentId={runtimeEnvironmentId}
+          hostLabel={hostLabel}
+          pageChannel={clientHosted ? 'device' : 'server'}
+          page={page}
+          onMoved={close}
+        />
+      )}
     />
   )
 }

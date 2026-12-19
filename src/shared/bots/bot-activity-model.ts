@@ -25,6 +25,8 @@ import { handedAgentRows, type BotHandedAgentObservation } from './bot-activity-
 import type { BotUpNext } from './bot-look-around'
 import { pendingWaits, waitDueAt } from '../automation-once'
 import { chatPaneKey } from '../agent-session/view/structured-agent-session-projection'
+import { quietScheduledBotRun, type BotRunRow } from './bot-activity-run'
+export type { BotRunRow } from './bot-activity-run'
 
 /** Completed work kept on screen; older rows live in the Automations page and Session History. */
 export const BOT_ACTIVITY_COMPLETED_LIMIT = 20
@@ -56,21 +58,6 @@ export type BotWorkerRow = {
 }
 
 export type BotWorkerTool = { name: string; input: string | null }
-
-/** Only what the row shows and opens; prompts, output and logs stay behind the run's own detail reads. */
-export type BotRunRow = {
-  kind: 'run'
-  key: string
-  automationId: string
-  automationName: string
-  runId: string
-  status: AutomationRunStatus
-  /** The run's own chat, which a click opens; null for a run in a terminal. */
-  sessionId: string | null
-  /** A finished run's own status; a running run's live chat status (an approval it waits on, say), else null. */
-  dot: AgentDotState | null
-  at: number
-}
 
 /** An outside thread's own chat; it has no tab until someone opens it from here. */
 export type BotThreadRow = {
@@ -320,6 +307,7 @@ export function buildBotActivity(input: BotActivityInput): BotActivity {
       runId: run.id,
       status: run.status,
       sessionId,
+      quiet: quietScheduledBotRun(run),
       dot,
       at: getAutomationRunLastRunAt(run)
     }

@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- Why: the personal wake-on-request pane filter (6 lines) sits on top of upstream's file, already at the limit. */
 import { sleepingAgentRecordIndex } from '@/store/terminals/sleep/sleeping-agent-record-index'
 import { useAppStore } from '@/store/index'
 import {
@@ -252,6 +253,12 @@ export function resumeSleepingAgentSessionsForWorktree(
 
   let launched = 0
   for (const record of worktreeRecords) {
+    if (
+      (options?.paneKeys && !options.paneKeys.has(record.paneKey)) ||
+      (record.wakeOnRequestOnly && !options?.paneKeys?.has(record.paneKey))
+    ) {
+      continue
+    }
     const currentState = useAppStore.getState()
     if (currentState.sleepingAgentSessionsByPaneKey[record.paneKey] !== record) {
       continue

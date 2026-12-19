@@ -3,7 +3,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { BotItemStatusIcon } from '@/components/bots/items/BotItemStatusIcon'
 import { botItemStatusName } from '@/components/bots/items/bot-item-status-name'
-import { openBotItemInHome } from '@/components/bots/items/bot-item-open'
+import { useOpenChipItem } from './use-bot-item-chip-navigation'
 import {
   botItemNoteStatusItems,
   type BotItemNoteView
@@ -18,6 +18,7 @@ import {
 export function NativeChatBotItemStatusRow({ note }: { note: BotItemNoteView }): React.JSX.Element {
   const t = useTranslate()
   const items = botItemNoteStatusItems(note)
+  const openItem = useOpenChipItem()
   return (
     <div className="flex flex-col gap-0.5">
       {items.map((item) => {
@@ -36,7 +37,7 @@ export function NativeChatBotItemStatusRow({ note }: { note: BotItemNoteView }):
               NATIVE_CHAT_TIMELINE_ROW_INTERACTIVE_CLASS,
               'cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring'
             )}
-            onClick={() => openBotItemInHome(item.uid, note.owner?.botId)}
+            onClick={() => openItem(item.uid, note.owner?.botId)}
           >
             <span aria-hidden className={NATIVE_CHAT_TIMELINE_ICON_SLOT_CLASS}>
               <BotItemStatusIcon status={item.status} />

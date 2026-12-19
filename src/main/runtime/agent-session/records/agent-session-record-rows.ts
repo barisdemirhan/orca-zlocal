@@ -17,6 +17,7 @@ import type {
   LoadedAgentSessionStoreState
 } from './agent-session-store-state'
 import { collectClearPredecessors } from './agent-session-record-lineage'
+import { readAgentSessionOperationKeyRows } from './agent-session-operation-key-rows'
 import type { AgentSessionStoreRowWrites } from '../../../native-chat/agent-session-journal/journal-writer-store-row-changes'
 import { agentSessionRefusalError } from '../../../../shared/agent-session/failures/agent-session-wire-refusals'
 import {
@@ -150,11 +151,8 @@ export function loadAgentSessionStoreRows(
     loadAgentSessionStoreRecordRow(state, sessionId, text(row, 'record_json'), unreconciled)
     clearPredecessors.add(state, sessionId)
   }
-  for (const row of db
-    .prepare('SELECT operation_key, row_json FROM agent_session_operations ORDER BY rowid')
-    .all()) {
-    const key = text(row, 'operation_key')
-    const parsed = parseJson(text(row, 'row_json'))
+  for (const { key, rowJson } of readAgentSessionOperationKeyRows(db)) {
+    const parsed = parseJson(rowJson)
     if (key !== null && parsed.ok && isReadableAgentSessionStoreOperation(key, parsed.value)) {
       state.operations.set(key, parsed.value)
     }

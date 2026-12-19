@@ -6,6 +6,10 @@ import {
   waitForAgentPasteEnterDelay
 } from '@/lib/agent-session/messaging/paste/agent-paste-enter-delay'
 import type { PtyTransport } from '../../pty-transport/pty-transport-types'
+import {
+  acquireTerminalInputMountLease,
+  hasTerminalMountRetentionLease
+} from '../../terminal-mount-retention-leases'
 import { remotePtyOwnerMachineForPtyId } from '../../pty-transport/host-ownership/pty-owner-machine-platform'
 import { handleTerminalProgrammaticTextPaste } from './terminal-programmatic-text-paste'
 
@@ -14,28 +18,39 @@ export function useTerminalDictationInsertEvent({
   managerRef,
   paneTransportsRef,
   tabId,
-  worktreeId
+  worktreeId,
+  worktreeIdRef
 }: {
   isActiveRef: React.RefObject<boolean>
   managerRef: React.RefObject<PaneManager | null>
   paneTransportsRef: React.RefObject<Map<number, PtyTransport>>
   tabId: string
   worktreeId?: string
+  worktreeIdRef: React.RefObject<string>
 }): void {
   // Dictation finishes into the pane it started in, even if this tab was switched away meanwhile.
   useEffect(
     () =>
       registerDictationTerminalTarget(tabId, {
-        insert: (text, paneId) =>
-          handleTerminalProgrammaticTextPaste({
-            detail: { tabId, text, paneId },
-            tabId,
-            worktreeId,
-            getManager: () => managerRef.current,
-            getPaneTransports: () => paneTransportsRef.current,
-            // A hidden tab's terminal must not take focus from where the user went.
-            focusAfterPaste: () => isActiveRef.current
-          }),
+        insert: async (text, paneId) => {
+          // A retained (hidden) tab keeps its terminal mounted until the insertion lands.
+          const releaseLease = hasTerminalMountRetentionLease(worktreeIdRef.current, tabId)
+            ? acquireTerminalInputMountLease({ worktreeId: worktreeIdRef.current, tabId })
+            : undefined
+          try {
+            return await handleTerminalProgrammaticTextPaste({
+              detail: { tabId, text, paneId },
+              tabId,
+              worktreeId,
+              getManager: () => managerRef.current,
+              getPaneTransports: () => paneTransportsRef.current,
+              // A hidden tab's terminal must not take focus from where the user went.
+              focusAfterPaste: () => isActiveRef.current
+            })
+          } finally {
+            releaseLease?.()
+          }
+        },
         pressEnter: async (paneId, stillQueued, pasteBytes) => {
           const transport = paneTransportsRef.current.get(paneId)
           const ptyId = transport?.getPtyId()
@@ -59,6 +74,6 @@ export function useTerminalDictationInsertEvent({
             ?.terminal.input('\r')
         }
       }),
-    [isActiveRef, managerRef, paneTransportsRef, tabId, worktreeId]
+    [isActiveRef, managerRef, paneTransportsRef, tabId, worktreeId, worktreeIdRef]
   )
 }

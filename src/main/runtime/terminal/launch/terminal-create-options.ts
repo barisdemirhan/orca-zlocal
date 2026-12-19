@@ -19,6 +19,7 @@ import type { SpawnIntent } from '../../../../shared/terminal/pty/admission/spaw
 import type { PtyHistorySeed } from '../../../providers/pty/provider-contract'
 
 export type TerminalCreateOptions = {
+  callerTerminalHandle?: string
   command?: string
   /** Spawn Windows shell as the PTY process; selecting it through command creates only a child and later returns to the unwanted default shell. */
   shellOverride?: string

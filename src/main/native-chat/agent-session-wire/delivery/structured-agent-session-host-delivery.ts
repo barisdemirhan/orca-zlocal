@@ -22,11 +22,7 @@ import {
   type StructuredAgentSessionDeliveryLoopDeps
 } from './structured-agent-session-delivery-loop-deps'
 import type { StructuredAgentSessionStartReadiness } from '../startup/structured-agent-session-start-readiness'
-import type {
-  StructuredAgentSessionHostDeps,
-  StructuredAgentSessionHostSession,
-  StructuredAgentSessionProviderChildIdentity
-} from '../host/structured-agent-session-host-types'
+import type * as HostTypes from '../host/structured-agent-session-host-types'
 import { structuredAgentSessionConversationFence } from '../host/structured-agent-session-provider-child'
 import { readStructuredAgentSessionFailureWordsContext } from '../operations/structured-agent-session-send-preparation'
 import { settleInterruptedStructuredAgentSessionCommands } from '../rewind/structured-rewind-recovery'
@@ -55,20 +51,20 @@ export type StructuredAgentSessionConversationDelivery = ReturnType<
 >
 
 export function createStructuredAgentSessionConversationDelivery(input: {
-  deps: StructuredAgentSessionHostDeps
+  deps: HostTypes.StructuredAgentSessionHostDeps
   runtimeState: {
     acquireAborts: Pick<StructuredAgentSessionAcquireAborts, 'begin'>
     deliveryOrder: StructuredAgentSessionDeliveryOrder
     startFlights?: StructuredAgentSessionDeliveryLoopDeps['startFlights']
     reconcileLeases?: (sessionId?: string) => Promise<unknown>
   }
-  sessions: Map<string, StructuredAgentSessionHostSession>
+  sessions: Map<string, HostTypes.StructuredAgentSessionHostSession>
   serialize: <T>(sessionId: string, task: () => Promise<T>) => Promise<T>
   trackStart: <T>(start: Promise<T>) => Promise<T>
   startProviderChild: StructuredAgentSessionDeliveryLoopDeps['startProviderChild']
   readiness: (
     sessionId: string,
-    child: StructuredAgentSessionProviderChildIdentity
+    child: HostTypes.StructuredAgentSessionProviderChildIdentity
   ) => StructuredAgentSessionStartReadiness | null
   /** Stops a chat's child as its lifetime does, for one the chat outgrew (a new login, account or
    *  permission mode) or one a permission change replaces. */

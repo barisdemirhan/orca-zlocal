@@ -128,6 +128,7 @@ export function projectStructuredSessionSummaryFields(
     status: summary.status ?? 'idle',
     childWork: children ?? summary.backgroundTasks,
     turnOutcome: summary.turnOutcome,
+    automationTurn: summary.automationTurn,
     ...(summary.stopping ? { stopping: summary.stopping } : {}),
     ...(summary.awaitsAnswer ? { awaitsAnswer: summary.awaitsAnswer } : {}),
     ...(summary.attentionAsksOnlyQuestions

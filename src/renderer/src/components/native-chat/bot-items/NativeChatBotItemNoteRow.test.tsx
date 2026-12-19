@@ -2,12 +2,16 @@
 import { cleanup, fireEvent, render } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import { openBotItemInHome } from '@/components/bots/items/bot-item-open'
 import { NativeChatMentionNamesContext } from '../native-chat-markdown-mentions'
 import { NativeChatBotItemNoteRow } from './NativeChatBotItemNoteRow'
 import { NativeChatBotItemStatusRow } from './NativeChatBotItemStatusRow'
+import type * as ChipNavigation from './use-bot-item-chip-navigation'
 
-vi.mock('@/components/bots/items/bot-item-open', () => ({ openBotItemInHome: vi.fn() }))
+const openItem = vi.hoisted(() => vi.fn())
+vi.mock('./use-bot-item-chip-navigation', async (importOriginal) => ({
+  ...(await importOriginal<typeof ChipNavigation>()),
+  useOpenChipItem: () => openItem
+}))
 
 afterEach(() => {
   cleanup()
@@ -78,5 +82,5 @@ it("renders the agent's own status move as a quiet full-row clickable status lin
     row?.querySelector('[data-timeline-right-slot="open"]')?.getAttribute('data-reveal-on-hover')
   ).toBe('true')
   fireEvent.click(row!)
-  expect(openBotItemInHome).toHaveBeenCalledWith('item-41', undefined)
+  expect(openItem).toHaveBeenCalledWith('item-41', undefined)
 })

@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useEffect, useMemo, useState } from 'react'
+import { Suspense, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
 import type { RuntimeClientTarget } from '../../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { useNativeChatPinnedWorkerApprovals } from '../../worker-approvals/native-chat-worker-approval-feed'
@@ -8,7 +8,14 @@ import type {
   WorkerDockElsewhereEntry,
   WorkerDockSnapshot
 } from '../../../../../../shared/orchestration/dock/worker-dock'
-import { openWorkerDockElsewhere, useWorkerDockExpandedDetail } from './dock/worker-dock-open'
+import {
+  openWorkerDockElsewhere,
+  openWorkerDockRow,
+  useWorkerDockExpandedDetail
+} from './dock/worker-dock-open'
+import { AgentHubWorkerOpenInMainContext } from '../../../agent-hub/AgentHubWorkerOpenInMainButton'
+import { useAgentHubMirrorWorkerOpen } from '../../../agent-hub/agent-hub-mirror-worker-open'
+import { NativeChatViewTabContext } from '../../pane/ownership/native-chat-view-memory'
 import { useWorkerDockOwnerActions } from './dock/use-worker-dock-owner-actions'
 import { WorkerDockFeedLossesContext, workerDockStopBlock } from './dock/worker-dock-stop-check'
 import {
@@ -172,6 +179,11 @@ export function NativeChatStructuredSessionStatus(props: {
     setProviderDetails(null)
   }
   const shownDetails = providerDetails?.owner === detailsOwner ? providerDetails : null
+  const workerOpenInMain = useCallback(
+    (row: WorkerDockRowView) => openWorkerDockRow(row, target),
+    [target]
+  )
+  const showInMirror = useAgentHubMirrorWorkerOpen(useContext(NativeChatViewTabContext)?.tabId)
   // Other chats rows are read-only counts; with the feed lost they could be stale, so none show.
   const elsewhere = feed.available ? feed.snapshot?.elsewhere : undefined
   const elsewhereOpen = useCallback(
@@ -204,6 +216,14 @@ export function NativeChatStructuredSessionStatus(props: {
         : undefined
     }
   })
+  const workerOpen = useCallback(
+    (row: WorkerDockRowView, opener?: HTMLElement) => {
+      if (!showInMirror?.(row.dispatchId)) {
+        expandedDetail.openOrToggle(row, opener)
+      }
+    },
+    [showInMirror, expandedDetail]
+  )
   // An attempt that ends with no failure line (it succeeded, or was dismissed) hands focus to no
   // line: a later, unrelated failure must not take it.
   const attemptOpen = Boolean(failure) || owner.pending.size > 0
@@ -214,49 +234,51 @@ export function NativeChatStructuredSessionStatus(props: {
   }, [attemptOpen, failureFocus])
   return (
     <WorkerDockFeedLossesContext.Provider value={feed.readLosses}>
-      <NativeChatBackgroundTasksStatus
-        isVisible={props.isVisible}
-        sessionId={props.sessionId}
-        workerRows={controlledWorkerRows}
-        workerIdentities={controlledWorkerIdentities}
-        onOpenWorker={expandedDetail.openOrToggle}
-        expandedWorkerDetail={expandedDetail.active}
-        onWorkerAction={owner.action}
-        onClearAll={owner.clearAll}
-        loadWindow={feed.loadWindow}
-        elsewhere={elsewhere}
-        onOpenElsewhere={elsewhereOpen}
-        incomplete={backgroundTasks.incomplete}
-        unavailable={!feed.available}
-        tasks={backgroundTasks.tasks}
-        settledTasks={backgroundTasks.settledTasks}
-        {...(backgroundTasks.children
-          ? { childViews: backgroundTasks.children, childRowContext }
-          : {})}
-        indicatorActive={backgroundTasks.isMonitoring}
-        supportsTaskStop={backgroundTasks.supportsStop}
-        offersStopAll={backgroundTasks.offersStopAll}
-        stoppingTaskIds={new Set([...stop.stoppingTaskIds, ...owner.pending])}
-        stoppingAll={stop.stoppingAll}
-        expanded={expandedHere}
-        onExpandedChange={(value) => {
-          if (!value) {
-            expandedDetail.clear()
+      <AgentHubWorkerOpenInMainContext.Provider value={showInMirror ? workerOpenInMain : null}>
+        <NativeChatBackgroundTasksStatus
+          isVisible={props.isVisible}
+          sessionId={props.sessionId}
+          workerRows={controlledWorkerRows}
+          workerIdentities={controlledWorkerIdentities}
+          onOpenWorker={workerOpen}
+          expandedWorkerDetail={expandedDetail.active}
+          onWorkerAction={owner.action}
+          onClearAll={owner.clearAll}
+          loadWindow={feed.loadWindow}
+          elsewhere={elsewhere}
+          onOpenElsewhere={elsewhereOpen}
+          incomplete={backgroundTasks.incomplete}
+          unavailable={!feed.available}
+          tasks={backgroundTasks.tasks}
+          settledTasks={backgroundTasks.settledTasks}
+          {...(backgroundTasks.children
+            ? { childViews: backgroundTasks.children, childRowContext }
+            : {})}
+          indicatorActive={backgroundTasks.isMonitoring}
+          supportsTaskStop={backgroundTasks.supportsStop}
+          offersStopAll={backgroundTasks.offersStopAll}
+          stoppingTaskIds={new Set([...stop.stoppingTaskIds, ...owner.pending])}
+          stoppingAll={stop.stoppingAll}
+          expanded={expandedHere}
+          onExpandedChange={(value) => {
+            if (!value) {
+              expandedDetail.clear()
+            }
+            setExpanded({ sessionId: props.sessionId, expanded: value })
+          }}
+          onStop={stop.onStop}
+          currentAgentId={props.currentAgentId ?? null}
+          onShowAgent={(providerId) => openNativeChatSubagent(props.paneKey, providerId)}
+          onShowProviderDetails={(row, opener) =>
+            setProviderDetails({
+              row,
+              opener,
+              owner: detailsOwner,
+              pane: workerDockOpenerPane(opener)
+            })
           }
-          setExpanded({ sessionId: props.sessionId, expanded: value })
-        }}
-        onStop={stop.onStop}
-        currentAgentId={props.currentAgentId ?? null}
-        onShowAgent={(providerId) => openNativeChatSubagent(props.paneKey, providerId)}
-        onShowProviderDetails={(row, opener) =>
-          setProviderDetails({
-            row,
-            opener,
-            owner: detailsOwner,
-            pane: workerDockOpenerPane(opener)
-          })
-        }
-      />
+        />
+      </AgentHubWorkerOpenInMainContext.Provider>
       {shownDetails ? (
         <Suspense fallback={null}>
           <WorkerDockProviderDetailsDialog

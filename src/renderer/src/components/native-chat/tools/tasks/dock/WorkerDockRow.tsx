@@ -7,6 +7,7 @@ import {
 } from './worker-dock-labels'
 import { memo, useId, useState } from 'react'
 import { cn } from '@/lib/class-names'
+import { AgentHubWorkerOpenInMainButton } from '../../../../agent-hub/AgentHubWorkerOpenInMainButton'
 import { WorkerDockRowAction } from './WorkerDockRowAction'
 import { WorkerDockRowDetail } from './WorkerDockRowDetail'
 import type { WorkerDockExpandedDetail } from './worker-dock-open'
@@ -241,7 +242,10 @@ export const WorkerDockRow = memo(function WorkerDockRow({
           )}
         >
           {row && !expandedDetail ? (
-            <WorkerDockRowAction row={row} pending={pending} onAction={onAction} />
+            <>
+              <AgentHubWorkerOpenInMainButton row={row} />
+              <WorkerDockRowAction row={row} pending={pending} onAction={onAction} />
+            </>
           ) : null}
         </div>
       </div>

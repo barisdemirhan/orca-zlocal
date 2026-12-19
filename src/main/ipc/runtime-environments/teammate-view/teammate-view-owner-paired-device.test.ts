@@ -8,10 +8,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, expect, it, vi } from 'vitest'
 import { z } from 'zod'
-import {
-  registerRuntimeEnvironmentConnectivityHandlers,
-  registerRuntimeEnvironmentPassiveHandlers
-} from '../connectivity/runtime-environment-connectivity-handlers'
+import { registerRuntimeEnvironmentConnectivityHandlers } from '../connectivity/runtime-environment-connectivity-handlers'
+import { registerRuntimeEnvironmentPassiveHandlers } from '../connectivity/runtime-environment-passive-handlers'
 import { closeRemoteRuntimeRequestConnection } from '../connections/runtime-environment-request-connections'
 import { setTeammateViewHost } from './teammate-view-channel'
 import { addEnvironmentFromPairingCode } from '../../../../shared/remote-runtime/host-store/runtime-environment-store'

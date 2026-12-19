@@ -9,6 +9,7 @@ import { createBotLookupIndex } from '../../shared/bots/bot-lookup-index'
 import { physicalWorkspaceOf } from '../../shared/workspace/identity/person-workspace-key'
 import { botLinkedSkillsFolder } from '../bots/bot-skill-projects'
 import { mergeBotEffectiveSkillRepoIds } from '../bots/bot-project-runtime-env'
+import { moveChatNeedsYouItems } from '../bots/bot-items-owner-chat'
 import type { botStructuredSessionWiring, WiredBot } from '../bots/bot-structured-session-wiring'
 import { botChatJournal } from '../bots/bot-chat-reads'
 import { noteBotHomePermissionPicked } from '../bots/bot-home-permission-sync'
@@ -70,33 +71,54 @@ export abstract class OrcaRuntimeWithBotSessionHost extends OrcaRuntimeWithBots 
     return this.store?.getBots?.() ?? []
   }
 
+  /** A person's words in a chat send its Needs you items back to the bot; Orca's own deliveries and
+   *  other agents' messages don't. */
+  private ownerChatTurn(sessionId: string, message: { origin?: string; from?: unknown }): void {
+    if (message.origin !== undefined || message.from !== undefined) {
+      return
+    }
+    const botIds = this.wiredBots().map((bot) => bot.id)
+    void moveChatNeedsYouItems(this.botItems, botIds, sessionId).catch((error: unknown) =>
+      console.warn('[bots] items: a chat turn could not move its Needs you items', error)
+    )
+  }
+
   /** The structured host's bot side: their sessions' tools and memory, Look around, and the queued-message gate.
    *  The lazily loaded host bootstrap passes `wire`, keeping the bot wiring off the boot bundle. */
   protected botStructuredSessionHostDeps(
     store: () => RuntimeStore,
     wire: typeof botStructuredSessionWiring
   ) {
+    const wiring = wire({
+      store,
+      botsAtInstall: this.store?.getBots?.() ?? [],
+      bots: this.bots,
+      rootOfSession: (sessionId) => createChatOrcaSessionIdResolver()(sessionId),
+      chats: botChatJournal(),
+      work: this.botWork,
+      lookAround: this.lookAround,
+      requestTurnEnded: (sessionId, turnId, ended) =>
+        this.botSessions.turnEnded(sessionId, turnId, ended),
+      turnReplied: (sessionId, turnId) => this.botSessions.turnReplied(sessionId, turnId),
+      recentChats: (botId, sessionId) => this.botSessions.recentChats(botId, sessionId),
+      unansweredQuestionNote: (...args) => this.botSessions.unansweredQuestionNote(...args),
+      botChats: (bot, sessionId) => this.botSessions.chatsOf(bot, sessionId),
+      pairedBotRosters: this.pairedBotRosters.read,
+      clientName: (installationId) => listeningClients(this, installationId)[0]?.name ?? null,
+      scrubToolSecrets: (bot, agent) => this.scrubBotToolSecrets(bot, agent)
+    })
+    const handedOver = wiring.turnContext.handedOver
     return {
       owedItemAttachmentUploads: (stateDirectory: string, root: string) =>
         this.botItems.owedCommentAttachmentUploads(stateDirectory, root),
-      ...wire({
-        store,
-        botsAtInstall: this.store?.getBots?.() ?? [],
-        bots: this.bots,
-        rootOfSession: (sessionId) => createChatOrcaSessionIdResolver()(sessionId),
-        chats: botChatJournal(),
-        work: this.botWork,
-        lookAround: this.lookAround,
-        requestTurnEnded: (sessionId, turnId, ended) =>
-          this.botSessions.turnEnded(sessionId, turnId, ended),
-        turnReplied: (sessionId, turnId) => this.botSessions.turnReplied(sessionId, turnId),
-        recentChats: (botId, sessionId) => this.botSessions.recentChats(botId, sessionId),
-        unansweredQuestionNote: (...args) => this.botSessions.unansweredQuestionNote(...args),
-        botChats: (bot, sessionId) => this.botSessions.chatsOf(bot, sessionId),
-        pairedBotRosters: this.pairedBotRosters.read,
-        clientName: (installationId) => listeningClients(this, installationId)[0]?.name ?? null,
-        scrubToolSecrets: (bot, agent) => this.scrubBotToolSecrets(bot, agent)
-      }),
+      ...wiring,
+      turnContext: {
+        ...wiring.turnContext,
+        handedOver: (...args: Parameters<NonNullable<typeof handedOver>>) => {
+          handedOver?.(...args)
+          this.ownerChatTurn(...args)
+        }
+      },
       assertQueuedMessageAllowed: (sessionId: string, messageId: string) =>
         this.assertStructuredQueuedMessageAllowed(sessionId, messageId),
       onMessageAdmitted: (message: AdmittedMessage) => this.onChatMessageAdmitted(message),

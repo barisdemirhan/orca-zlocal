@@ -6,6 +6,7 @@ import {
   type BotSidebarEntry
 } from '../../../../shared/bots/bot-sidebar-entries'
 import type { FolderWorkspace } from '../../../../shared/folder-workspaces/folder-workspace-types'
+import { withoutOtherComputersOrbs } from '@/lib/bot-hosts'
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
 import type { WindowOwnershipLookup } from '../../../../shared/window-ownership/window-ownership-lookup'
 import { getSidebarWorkspaceMarkerWindowKey } from '@/lib/workspace/ownership/window-ownership-index'
@@ -16,15 +17,16 @@ export function botSidebarEntryKey(owner: { hostId: ExecutionHostId; id: string 
   return `${owner.hostId}/${owner.id}`
 }
 
-/** The Bots section's entries with `id` keyed by host and id, for ordering, drag and Cmd+J. A shared
- *  agent accepted here sorts as a bot made at its Accept, so it keeps the invite's place. */
+/** The Bots section's entries with `id` keyed by host and id, for ordering, drag and Cmd+J; no other
+ *  computer's Orb. A shared agent accepted here sorts as a bot made at its Accept, so it keeps the
+ *  invite's place. */
 export function getHostKeyedBotSidebarEntries(
   bots: readonly Bot[],
   groups: readonly BotGroup[],
   workspaces: readonly FolderWorkspace[]
 ): BotSidebarEntry<Bot, BotGroup, FolderWorkspace>[] {
   return getBotSidebarEntries(
-    bots,
+    withoutOtherComputersOrbs(bots),
     groups,
     workspaces,
     (owner) => sharedBotHostOf(owner.hostId)?.placedAt

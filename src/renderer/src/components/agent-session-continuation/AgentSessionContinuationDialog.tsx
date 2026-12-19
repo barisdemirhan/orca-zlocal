@@ -1,7 +1,7 @@
 import { useAgentPickerDraftScope } from '../agent/AgentLaunchSetupButton'
 import { agentsOfferedForLaunch } from '@/lib/agent-session/launch/inventory/host-chat-program'
 import { worktreeLaunchWorkspace } from '@/lib/agent-session/launch/routing/agent-launch-route-input'
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { AgentLaunchPicker } from '@/components/agent/AgentLaunchPicker'
 import {
@@ -22,13 +22,6 @@ import {
   DialogTitle
 } from '@/components/ui/dialog'
 import { DialogCancel, DialogError } from '@/components/ui/dialog-parts'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue
-} from '@/components/ui/select'
 import { useTranslate } from '@/i18n/use-translate'
 import { getAgentCatalog, getAgentLabel } from '@/lib/agent-catalog/agent-catalog'
 import {
@@ -43,6 +36,12 @@ import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { buildDefaultAgentSettingsUpdate } from '../../../../shared/agent-launch/choices/default-agent-settings'
 import { isTuiAgentEnabled } from '../../../../shared/agent-launch/catalog/tui-agent-selection'
 import type { TuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent'
+import {
+  DEFAULT_AGENT_SESSION_CONTINUATION_PLACEMENT,
+  type AgentSessionContinuationPlacement
+} from '@/lib/agent-session-continuation-placement'
+import { AgentSessionContinuationContextField } from './AgentSessionContinuationContextField'
+import { AgentSessionContinuationPlacementField } from './AgentSessionContinuationPlacementField'
 import {
   chooseInitialContinuationAgent,
   isContinuationAgentAllowed
@@ -69,7 +68,6 @@ export function AgentSessionContinuationDialog({
   const workspace = request ? worktreeLaunchWorkspace(request.worktreeId) : null
   const abortRef = useRef<AbortController | null>(null)
   const agentFieldRef = useRef<HTMLDivElement>(null)
-  const contextLabelId = useId()
   const settings = useAppStoreKey('settings')
   const updateSettings = appStoreActions.updateSettings
   const handleSetDefaultAgent = useCallback(
@@ -90,6 +88,10 @@ export function AgentSessionContinuationDialog({
     request: AgentSessionContinuationRequest | null
     mode: AgentSessionContinuationContextMode
   } | null>(null)
+  const [placementPick, setPlacementPick] = useState<{
+    request: AgentSessionContinuationRequest | null
+    placement: AgentSessionContinuationPlacement
+  } | null>(null)
   // One start's own token: a closed or reopened dialog no longer waits on a start it left behind.
   const [startingFor, setStartingFor] = useState<{
     request: AgentSessionContinuationRequest
@@ -101,11 +103,18 @@ export function AgentSessionContinuationDialog({
     if (contextPick) {
       setContextPick(null)
     }
+    if (placementPick) {
+      setPlacementPick(null)
+    }
     if (startingFor) {
       setStartingFor(null)
     }
   }
   const contextMode = contextPick?.request === request ? contextPick.mode : 'focused'
+  const placement =
+    placementPick?.request === request
+      ? placementPick.placement
+      : DEFAULT_AGENT_SESSION_CONTINUATION_PLACEMENT
   const starting = open && startingFor?.request === request
   const [showStarting, setShowStarting] = useState(false)
   const disabledAgents = settings?.disabledTuiAgents ?? EMPTY_DISABLED_AGENTS
@@ -236,7 +245,9 @@ export function AgentSessionContinuationDialog({
         : {}),
       launchSource: request.launchSource,
       ...(request.replacedSessionId ? { replacedSessionId: request.replacedSessionId } : {}),
-      signal
+      signal,
+      // Why: only a request from a mirror pane offers a placement; everywhere else keeps jumping.
+      ...(request.mirrorSource ? { mirror: { ...request.mirrorSource, placement } } : {})
     })
     setStartingFor((current) => (current === start ? null : current))
     // A late finish is reported by the launch's own owners, never by a dialog it no longer holds.
@@ -343,41 +354,18 @@ export function AgentSessionContinuationDialog({
         </div>
 
         <div className="grid min-w-0 gap-1.5">
-          <label id={contextLabelId} className="text-[13px] font-medium">
-            {t('components.agentSessionContinuation.context', 'Context')}
-          </label>
-          <Select
+          <AgentSessionContinuationContextField
             disabled={controlsDisabled}
-            value={contextMode}
-            onValueChange={(value) => {
-              if (value === 'focused' || value === 'full') {
-                setContextPick({ request, mode: value })
-              }
-            }}
-          >
-            <SelectTrigger aria-labelledby={contextLabelId} className="min-w-0 w-full" size="sm">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="focused">
-                {t(
-                  'components.agentSessionContinuation.modeLatestStatus',
-                  'Latest status (recommended)'
-                )}
-              </SelectItem>
-              <SelectItem value="full" disabled={!hasFullContext}>
-                {t('components.agentSessionContinuation.modeFullTranscript', 'Full transcript')}
-              </SelectItem>
-            </SelectContent>
-          </Select>
-          {contextMode === 'full' ? (
-            // Why only here: the cost warning is the one thing this choice needs to say.
-            <p className="text-xs text-muted-foreground">
-              {t(
-                'components.agentSessionContinuation.modeFullCost',
-                'Slower, and uses more of your plan or API credits.'
-              )}
-            </p>
+            mode={contextMode}
+            hasFullContext={hasFullContext}
+            onPick={(mode) => setContextPick({ request, mode })}
+          />
+          {request?.mirrorSource ? (
+            <AgentSessionContinuationPlacementField
+              disabled={controlsDisabled}
+              placement={placement}
+              onPick={(next) => setPlacementPick({ request, placement: next })}
+            />
           ) : null}
         </div>
 

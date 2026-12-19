@@ -37,6 +37,7 @@ export type StructuredAgentSessionIdleSweepDeps = {
   /** Bounded wait for provider writes already admitted; never rejects. */
   drainProviderEvidence: (sessionId: string) => Promise<unknown>
   store: StructuredAgentSessionCurrentWorkHost['store']
+  providerHoldsVoice?: (sessionId: string) => boolean
   /** Already inside nonreentrant session serialization; decide again at the point of close. */
   stopAgent: (sessionId: string, onlyIf?: () => boolean) => Promise<void>
   stopStartingAgent: (sessionId: string) => Promise<void>
@@ -63,6 +64,7 @@ export type StructuredAgentSessionChildWorkReads = {
   /** Orchestration dispatch custody; omitted when only live child-process work blocks eviction. */
   hasOpenDispatch?: () => boolean
   providerHoldsDispatch: () => boolean
+  providerHoldsVoice?: () => boolean
 }
 
 /** Check turn, child, dispatch, held-send and prompt work without building a snapshot. */
@@ -75,7 +77,8 @@ export function structuredAgentSessionChildHasOpenWork(
     reads.childWorkOpen() ||
     reads.hasOpenDispatch?.() === true ||
     reads.providerHoldsDispatch() ||
-    work?.actionablePrompt === true
+    work?.actionablePrompt === true ||
+    reads.providerHoldsVoice?.() === true
   )
 }
 
@@ -280,7 +283,8 @@ export class StructuredAgentSessionIdleSweep {
     return {
       childWorkOpen: () => this.deps.childWorkOpen(sessionId),
       hasOpenDispatch: () => this.deps.hasOpenDispatch(sessionId),
-      providerHoldsDispatch: () => this.deps.providerHoldsDispatch(sessionId)
+      providerHoldsDispatch: () => this.deps.providerHoldsDispatch(sessionId),
+      providerHoldsVoice: () => this.deps.providerHoldsVoice?.(sessionId) === true
     }
   }
 

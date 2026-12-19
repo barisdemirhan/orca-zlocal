@@ -6,6 +6,7 @@ export type StructuredAgentSessionTab = Tab & {
 }
 
 export type ShownNativeChatSurfaceEntry = {
+  external?: boolean
   worktreeId: string
   tab: StructuredAgentSessionTab
   groupId: string
@@ -110,11 +111,20 @@ export function assignNativeChatSurfaceSlots(
   const nonHandoffByGroupId = new Map<string, PreviousSlotBucket>()
   const nonHandoffSlots: IndexedPreviousSlot[] = []
   const prevOwnerByTabId = new Map<string, string | typeof MULTIPLE_OWNERS>()
+  const retainedIds = new Set(
+    entries.filter((entry) => entry.external).map((entry) => entry.tab.id)
+  )
+  const retainedSlots = new Map<string, Map<string, IndexedPreviousSlot>>()
   const prevSlots = previous.slots
   for (let index = 0; index < prevSlots.length; index += 1) {
     const slot = prevSlots[index]!
     const indexed: IndexedPreviousSlot = { index, slot }
     const tabId = slot.entry.tab.id
+    if (slot.entry.external || retainedIds.has(tabId)) {
+      const owners = retainedSlots.get(tabId) ?? new Map<string, IndexedPreviousSlot>()
+      owners.set(slot.entry.owner, indexed)
+      retainedSlots.set(tabId, owners)
+    }
     const seenOwner = prevOwnerByTabId.get(tabId)
     if (seenOwner === undefined) {
       prevOwnerByTabId.set(tabId, slot.entry.owner)
@@ -164,6 +174,17 @@ export function assignNativeChatSurfaceSlots(
     }
   }
 
+  // A retained mirror or Orb keeps its pane through workspace switches and Bring back.
+  if (retainedSlots.size > 0) {
+    for (const [i, entry] of entries.entries()) {
+      const prior = retainedSlots.get(entry.tab.id)?.get(entry.owner)
+      if (assigned[i] || !prior || claimedPrevIndexes.has(prior.index)) continue
+      claimedPrevIndexes.add(prior.index)
+      usedSlotIds.add(prior.slot.slotId)
+      assigned[i] = { ...prior.slot, entry }
+      assignedCount++
+    }
+  }
   // 2. Keep split-pane affinity by groupId so sibling splits never flicker or remount.
   if (assignedCount < entries.length && nonHandoffByGroupId.size > 0) {
     for (let i = 0; i < entries.length; i += 1) {

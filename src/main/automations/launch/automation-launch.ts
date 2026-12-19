@@ -13,8 +13,6 @@ import type { AutomationRepoRunTarget } from '../ownership/run-target-resolution
 import type { AutomationLaunchGate } from './automation-launch-gate'
 import type { AutomationRunFailureCodeFields } from '../../../shared/automations/history/automation-run-failure-copy'
 
-const MAX_HEADLESS_OUTPUT_SNAPSHOT_CHARS = 256 * 1024
-
 /** An event run meant for its thread that got none: no thread on the event, or an older cloud. */
 export function missedItsThread(
   automation: Pick<Automation, 'bot'>,
@@ -80,56 +78,12 @@ export class AutomationRunLaunchError extends Error {
   }
 }
 
+export { createAutomationOutputSnapshotBuffer } from '../../../shared/automations/automation-output-snapshot-buffer'
+
 /** Transient pre-start failure (e.g. unreachable kept relay) that a one-time wait may retry with backoff. */
 export class AutomationRetryableStartError extends Error {
   constructor(message: string) {
     super(message)
     this.name = 'AutomationRetryableStartError'
-  }
-}
-
-export function createAutomationOutputSnapshotBuffer(): {
-  append: (chunk: string) => void
-  snapshot: () => AutomationRunOutputSnapshot | null
-} {
-  const chunks: string[] = []
-  let totalChars = 0
-  let truncated = false
-
-  return {
-    append(chunk): void {
-      if (!chunk) {
-        return
-      }
-      chunks.push(chunk)
-      totalChars += chunk.length
-      let overflowChars = totalChars - MAX_HEADLESS_OUTPUT_SNAPSHOT_CHARS
-      while (overflowChars > 0 && chunks.length > 0) {
-        const firstChunk = chunks[0]!
-        if (firstChunk.length <= overflowChars) {
-          chunks.shift()
-          totalChars -= firstChunk.length
-          overflowChars -= firstChunk.length
-          truncated = true
-          continue
-        }
-        chunks[0] = firstChunk.slice(overflowChars)
-        totalChars -= overflowChars
-        truncated = true
-        overflowChars = 0
-      }
-    },
-    snapshot(): AutomationRunOutputSnapshot | null {
-      const content = chunks.join('').trim()
-      if (!content) {
-        return null
-      }
-      return {
-        format: 'plain_text',
-        content,
-        capturedAt: Date.now(),
-        truncated
-      }
-    }
   }
 }

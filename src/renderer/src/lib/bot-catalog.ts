@@ -54,6 +54,7 @@ export {
   openBotHome,
   openBotHomeTab,
   openBotHomeTabById,
+  openBotHomeWithOutcome,
   openBotWorkspace
 } from './bot-home-open'
 
@@ -103,15 +104,17 @@ export function useHasListedBot(enabled: boolean): boolean {
 }
 
 /** The bots' and groups' homes: the store's, and each away server's kept homes. Other folder
- * workspaces' writes (activity, unread) keep this identity. */
+ * workspaces' writes (activity, unread) keep this identity. `enabled: false` loads nothing, as in `useBots`. */
 export function useBotHomeWorkspaces(
   bots: readonly Bot[],
-  groups: readonly BotHomeOwner[]
+  groups: readonly BotHomeOwner[],
+  enabled = true
 ): readonly FolderWorkspace[] {
   const selectHomes = useMemo(() => createBotHomesSelector([...bots, ...groups]), [bots, groups])
   const homes = useAppStore(useShallow(selectHomes))
   // The listed hosts change when a server is first listed from its kept read.
-  const hostIds = useSyncExternalStore(subscribe, readBotHostIds, readBotHostIds)
+  const subscribeHosts = enabled ? subscribe : subscribeToNothing
+  const hostIds = useSyncExternalStore(subscribeHosts, readBotHostIds, readBotHostIds)
   return useMemo(() => withKeptBotHomes(homes, hostIds, bots), [homes, hostIds, bots])
 }
 
@@ -155,11 +158,8 @@ export function useCardBot(botId: string): { bot: Bot | null; ref: BotRef } {
 
 /** `readHasBot`, or null while `enabled` is false. */
 export function useHasBot(enabled: boolean): boolean | null {
-  return useSyncExternalStore(
-    enabled ? subscribe : subscribeToNothing,
-    enabled ? readHasBot : readNoBot,
-    enabled ? readHasBot : readNoBot
-  )
+  const read = enabled ? readHasBot : readNoBot
+  return useSyncExternalStore(enabled ? subscribe : subscribeToNothing, read, read)
 }
 
 /** The bot's waits still waiting, from the last list read; none from an older host. */

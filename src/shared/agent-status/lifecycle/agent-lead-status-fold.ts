@@ -87,6 +87,7 @@ export function continueMainAgentStatus(
   next: {
     state: AgentStatusState
     outcome?: AgentMainAgentStatus['outcome']
+    automationTurn?: AgentMainAgentStatus['automationTurn']
     failure?: AgentMainAgentStatus['failure']
     stopping?: true
     stateStartedAt?: number
@@ -99,6 +100,9 @@ export function continueMainAgentStatus(
   return {
     state: next.state,
     ...(next.state === 'done' && next.outcome ? { outcome: next.outcome } : {}),
+    ...(next.state === 'done' && next.automationTurn
+      ? { automationTurn: next.automationTurn }
+      : {}),
     ...(next.state === 'done' && next.outcome === 'failure' && next.failure
       ? { failure: next.failure }
       : {}),

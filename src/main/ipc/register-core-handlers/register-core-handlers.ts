@@ -41,6 +41,7 @@ import {
 import { registerLazyWorkspacePortHandlers } from '../ports/lazy-workspace-ports-handlers'
 import { registerLazyAutomationHandlers } from '../lazy-automations-handlers'
 import { registerLazyKeybindingHandlers } from '../lazy-keybindings-handlers'
+import { registerHostNameLookupHandlers } from '../host-name-lookup'
 import { registerTelemetryHandlers } from '../telemetry'
 import { registerLazyPluginHandlers } from '../plugins/lazy-plugins-ipc'
 import { registerUIHandlers } from '../ui'
@@ -71,6 +72,7 @@ import { registerLazyRareIpcHandlers } from './lazy-rare-ipc-handlers'
 import { registerLazyAccountAndDiagnosticIpcHandlers } from './lazy-account-and-diagnostic-ipc-handlers'
 import { registerLazySecondaryIpcHandlers } from './lazy-secondary-ipc-handlers'
 import { registerLazySetupIpcHandlers } from './lazy-setup-ipc-handlers'
+import { registerAgentHubOrbIdentityHandlers } from '../agent-hub-orb-identity'
 
 let registration: Promise<void> | null = null
 
@@ -112,6 +114,7 @@ export async function registerCoreHandlers(
         }
       }
     })
+    registerAgentHubOrbIdentityHandlers(store, runtime.bots)
     registerBunAotRuntimeHandlers(store)
     registerWslDistroUnregisteredHandler()
     registerLazyRareIpcHandlers(store)
@@ -190,6 +193,7 @@ export async function registerCoreHandlers(
       () => store.getSettings().mobileEmulatorAndroidClipboardSync !== false
     )
     registerLazyWorkspacePortHandlers(store)
+    registerHostNameLookupHandlers()
     registerFilesystemHandlers(store, commitMessageAgentEnv, (path) =>
       runtime.beforeEditorSave(path)
     )

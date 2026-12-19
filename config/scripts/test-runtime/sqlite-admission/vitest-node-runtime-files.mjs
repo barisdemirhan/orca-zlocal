@@ -2,6 +2,7 @@ import { findSqliteRuntimeTests } from './vitest-sqlite-runtime-scan.mjs'
 
 // SQLite publication, native bindings, worker IPC, socket liveness, and V8 retention use Node.
 const NODE_RUNTIME_INCLUDE = [
+  'src/main/runtime/agent-hub/agent-hub-paired-consumer.test.ts',
   // Oxlint's RuleTester requires Node's native AST transfer.
   'config/oxlint-plugins/host-env-bootstrap-guard.test.mjs',
   // Counts Node filesystem calls through live ESM builtins, matching Electron main.

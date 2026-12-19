@@ -16,6 +16,7 @@ import AccountSwitchDialog from './components/provider-accounts/account-switch/A
 import { UnreadDockBadgeSync } from './attention/unread/UnreadDockBadgeSync'
 import { isWebClientLocation } from './app-shell/platform/web-client-location'
 import { AppBackgroundServices } from './app-shell/AppBackgroundServices'
+import { AgentHubRootSurfaces } from './app-shell/AgentHubRootSurfaces'
 import { AppRootSurfaces } from './app-shell/AppRootSurfaces'
 import { AppWorkspaceShell } from './app-shell/AppWorkspaceShell'
 import { CollapsedSidebarHeaderWidthContext } from './app-shell/chrome/CollapsedSidebarHeaderSpacer'
@@ -194,6 +195,7 @@ function App(): React.JSX.Element {
                 >
                   <AppWorkspaceShell layout={layout} floatingWorkspace={floatingWorkspace} />
                 </CollapsedSidebarHeaderWidthContext.Provider>
+                <AgentHubRootSurfaces />
                 {nativeControls.active && (
                   <TitleBarOverlaySync layout={layout} nativeControls={nativeControls} />
                 )}

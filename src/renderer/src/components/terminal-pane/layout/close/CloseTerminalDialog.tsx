@@ -19,6 +19,7 @@ export type CloseTerminalDialogCopyKind = 'command' | 'agent' | 'chat-agent'
 export default function CloseTerminalDialog({
   open,
   copyKind = 'command',
+  allowDontAskAgain = true,
   subjectKey,
   workspaceName,
   onCancel,
@@ -26,6 +27,7 @@ export default function CloseTerminalDialog({
 }: {
   open: boolean
   copyKind?: CloseTerminalDialogCopyKind
+  allowDontAskAgain?: boolean
   /** Names the workspace in a terminal agent's title. */
   workspaceName?: string
   /** Changing queued subject clears the previous tab’s opt-out without reopening the dialog. */
@@ -71,9 +73,17 @@ export default function CloseTerminalDialog({
         }
       }}
     >
-      <DialogContent size="confirm" initialFocus="cancel" onOpenAutoFocus={captureReturnFocus}>
+      {/* Why above popovers: the Agent Hub panel can ask for this, and it must not hide it. */}
+      <DialogContent
+        size="confirm"
+        initialFocus="cancel"
+        onOpenAutoFocus={captureReturnFocus}
+        className="z-[65]"
+        overlayClassName="z-[65]"
+      >
         <CloseTerminalDialogBody
           copyKind={copyKind}
+          allowDontAskAgain={allowDontAskAgain}
           workspaceName={workspaceName}
           checkboxId={checkboxId}
           dontAskAgain={dontAskAgain}
@@ -92,6 +102,7 @@ export default function CloseTerminalDialog({
 // Keep translation and element construction behind the dialog portal's mount boundary.
 function CloseTerminalDialogBody({
   copyKind,
+  allowDontAskAgain,
   workspaceName,
   checkboxId,
   dontAskAgain,
@@ -100,6 +111,7 @@ function CloseTerminalDialogBody({
   onConfirm
 }: {
   copyKind: CloseTerminalDialogCopyKind
+  allowDontAskAgain: boolean
   workspaceName?: string
   checkboxId: string
   dontAskAgain: boolean
@@ -155,7 +167,7 @@ function CloseTerminalDialogBody({
           </DialogDescription>
         ) : null}
       </DialogHeader>
-      <DialogFooter start={optOut}>
+      <DialogFooter start={allowDontAskAgain ? optOut : null}>
         <DialogCancel
           onClick={(event) => {
             event.preventDefault()
@@ -168,7 +180,7 @@ function CloseTerminalDialogBody({
           type="button"
           variant="destructive"
           size="sm"
-          onClick={() => onConfirm(dontAskAgain)}
+          onClick={() => onConfirm(allowDontAskAgain && dontAskAgain)}
         >
           {isAgent
             ? t('components.terminal.pane.CloseTerminalDialog.stopAgentSentence', 'Stop agent')

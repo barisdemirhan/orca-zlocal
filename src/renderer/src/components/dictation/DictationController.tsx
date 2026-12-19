@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- Why: the personal mirror dictation hooks sit on top of upstream's file, already at the limit. */
 import { useRef, useCallback, useState } from 'react'
 import { useAppStore } from '@/store'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
@@ -30,6 +31,8 @@ import {
 } from './dictation-toasts'
 import { useHoldDictationGesture } from './use-hold-dictation-gesture'
 import { publishDictationMeter } from './dictation-meter-store'
+import { useDictationTerminalMountLease } from './use-dictation-terminal-mount-lease'
+import { useDictationCancelCapability } from './use-dictation-cancel-capability'
 import { useDictationSilenceStop } from './use-dictation-silence-stop'
 import { stopAfterSilenceSeconds } from '../../../../shared/speech/dictation/dictation-silence-stop'
 import { useDictationSpeechEvents } from './use-dictation-speech-events'
@@ -67,6 +70,8 @@ export function DictationController() {
   } = useAudioCapture(publishDictationMeter)
 
   const sessionRef = useRef<DictationSession>(initialDictationSession)
+  const insertionTargetRef = useDictationTerminalMountLease(dictationState)
+  useDictationCancelCapability()
   // Inserts the current session's finals where dictation started.
   const deliverRef = useRef<((text: string) => void) | null>(null)
   const [stoppedSessions] = useState(createDictationStoppedSessions)
@@ -239,6 +244,7 @@ export function DictationController() {
       return
     }
     const isCurrent = (): boolean => sessionRef.current.run === run
+    insertionTargetRef.current = insertionTarget
     const deliver = createDictationTranscriptDelivery(shouldHoldForCleanup())
     const kept = createDictationKeptRecording(insertionTarget, deliver, context)
     deliverRef.current = (text) => deliver(text, kept.target)
@@ -327,6 +333,7 @@ export function DictationController() {
   }, [
     voice,
     dispatch,
+    insertionTargetRef,
     startCapture,
     flushBufferedAudio,
     stopCapture,

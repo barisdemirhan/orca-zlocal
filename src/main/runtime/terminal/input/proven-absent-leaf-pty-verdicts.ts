@@ -14,3 +14,12 @@ export function pruneExpiredProvenAbsentLeafPtyVerdicts(
     }
   }
 }
+
+/** Per-key expiry stays exact; throttle whole-cache scans on the keystroke path. */
+export function isProvenAbsentVerdictPruneThrottled(
+  lastPruneAt: number | undefined,
+  nowMs: number,
+  ttlMs: number
+): boolean {
+  return lastPruneAt !== undefined && nowMs >= lastPruneAt && nowMs - lastPruneAt < ttlMs
+}

@@ -1,3 +1,4 @@
+import * as hubCommands from '@/components/agent-hub/agent-hub-command-handlers'
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
@@ -231,6 +232,11 @@ export function useGlobalKeybindings(args: {
         )
       const matchAppShortcut = (actionId: KeybindingActionId): boolean =>
         matchShortcut(actionId) && !targetYields(actionId)
+
+      const hubHandlers = () => createAppCommandHandlers(state, input, context)
+      if (hubCommands.runAgentHubOrbVoiceChord(input, targetYields(), matchShortcut, hubHandlers)) {
+        return
+      }
 
       // Reviewed plugin chords beat built-in defaults; in a terminal they follow the terminal shortcut policy like built-ins.
       if (!targetYields()) {

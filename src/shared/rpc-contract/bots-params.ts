@@ -174,6 +174,7 @@ export type BotHostUpdates = BotUpdateParams['updates'] &
     | 'itemsSeen'
     | 'itemsCleared'
     | 'itemActivityMarks'
+    | 'role'
     | 'shares'
   > & {
     /** Host-only: a wait of this bot's was cancelled. */

@@ -1,5 +1,5 @@
 import { ImeTextarea } from '@/lib/text-input/ime/ime-text-field'
-import { useId, type RefObject } from 'react'
+import { useId, type ReactNode, type RefObject } from 'react'
 import { Check, Pencil } from 'lucide-react'
 import { cn } from '@/lib/class-names'
 import { NativeChatQuestionAttachButton } from './NativeChatQuestionAttachments'
@@ -21,6 +21,7 @@ export function NativeChatQuestionAnswerField({
   takesFocus,
   placeholder,
   inputRef,
+  accessory,
   onChange,
   onPointerChoose,
   onEnter,
@@ -38,6 +39,8 @@ export function NativeChatQuestionAnswerField({
   takesFocus: boolean
   placeholder: string
   inputRef?: RefObject<HTMLTextAreaElement | null>
+  /** A control beside the field, e.g. the hub's dictation mic. */
+  accessory?: ReactNode
   onChange: (value: string) => void
   onPointerChoose: () => void
   onEnter: () => void
@@ -137,6 +140,7 @@ export function NativeChatQuestionAnswerField({
             }}
           />
         ) : null}
+        {accessory}
       </div>
       <NativeChatComposerNotices notices={notice ? [notice] : []} className="mx-3.5 mt-2" />
     </>

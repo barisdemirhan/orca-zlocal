@@ -32,6 +32,8 @@ function row(
     managedBrowserCreationEnabled: true,
     mobileEmulatorCreationEnabled: true,
     agentDashboardEnabled,
+    agentHubEnabled: false,
+    agentHubCanvasEnabled: false,
     settingsSearchQuery: '',
     shortcutQuery: '',
     shortcutFilter: 'all'

@@ -1,4 +1,5 @@
-import type { RefObject } from 'react'
+import { useContext, type RefObject } from 'react'
+import { NativeChatPresentationContext } from '../native-chat-presentation-context'
 import {
   KEPT_PROMPT_VIEWS,
   useNativeChatViewState
@@ -53,6 +54,8 @@ export function NativeChatStructuredPromptCard({
     false,
     KEPT_PROMPT_VIEWS
   )
+  // The Orb's slot has room for a multi-line answer.
+  const multiline = useContext(NativeChatPresentationContext) === 'orb'
   if (prompt?.body.kind === 'approval') {
     const busy = awaitingAuthority || promptResponse.holds(prompt)
     return (
@@ -88,6 +91,7 @@ export function NativeChatStructuredPromptCard({
           className="contents"
         >
           <NativeChatStructuredQuestionCard
+            multiline={multiline}
             questions={questions}
             memoryKey={promptKey}
             onAnswer={(response) =>

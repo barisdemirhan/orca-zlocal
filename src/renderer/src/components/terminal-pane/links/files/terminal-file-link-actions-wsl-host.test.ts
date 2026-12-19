@@ -15,6 +15,7 @@ function rowLabels(runtimeEnvironmentId: string): string[] {
     null,
     { worktreeId: 'wt-1', worktreePath: '/home/me/repo', runtimeEnvironmentId },
     { kind: 'runtime', runtimeEnvironmentId },
+    undefined,
     (_key, fallback) => fallback
   )
   return [
