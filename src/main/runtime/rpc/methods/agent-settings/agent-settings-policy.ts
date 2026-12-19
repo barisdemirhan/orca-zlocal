@@ -110,6 +110,34 @@ const WIRE_KEY_GROUPS: ReadonlyMap<string, AgentSettingEntry['group']> = new Map
   })
 )
 
+const DESKTOP_ONLY_AGENT_SETTING = 'Change this from the Orca desktop app.'
+
+const DESKTOP_ONLY_AGENT_KEYS = ['agentDefaultArgs', 'agentDefaultEnv', 'nativeChatPermissionMode']
+
+/** Default arguments, environment and permissions widen what every launched agent may do. */
+export function humanOnly<T>(caller: RpcContext['caller'], params: T): T {
+  if (isAgentRpcCaller(caller)) {
+    throw new InvalidArgumentError(DESKTOP_ONLY_AGENT_SETTING)
+  }
+  return params
+}
+
+/** Agent callers: launch arguments, environment and permissions stay desktop-only; the rest follows Agent access. */
+export function agentChecked<T extends Record<string, unknown>>(
+  runtime: PolicyContext['runtime'],
+  caller: RpcContext['caller'],
+  params: T
+): T {
+  if (!isAgentRpcCaller(caller)) {
+    return params
+  }
+  if (DESKTOP_ONLY_AGENT_KEYS.some((key) => params[key] !== undefined)) {
+    humanOnly(caller, params)
+  }
+  assertAgentSettingsUpdateAllowed(runtime, params)
+  return params
+}
+
 /** A direct settings.update from an agent may touch registry keys only where its group is Free. */
 export function assertAgentSettingsUpdateAllowed(
   runtime: PolicyContext['runtime'],

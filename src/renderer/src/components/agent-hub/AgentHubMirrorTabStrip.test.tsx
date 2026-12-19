@@ -126,7 +126,7 @@ it('keeps a pinned inactive tab when Jump opens its workspace', async () => {
   fireEvent.click(
     await screen.findByRole('menuitem', { name: 'Jump to this terminal in its workspace' })
   )
-  expect(reveal).toHaveBeenCalledWith(tab.target, null)
+  await waitFor(() => expect(reveal).toHaveBeenCalledWith(tab.target, null))
   expect(readAgentHubMirrors().windows[0]?.tabs).toHaveLength(2)
   expect(
     readAgentHubMirrors().windows[0]?.tabs.find((entry) => entry.id === tab.id)?.isPinned

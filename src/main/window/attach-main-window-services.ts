@@ -1,4 +1,4 @@
-import { nativeTheme, type BrowserWindow } from 'electron'
+import { ipcMain, nativeTheme, type BrowserWindow } from 'electron'
 
 // oxlint-disable-next-line no-restricted-imports -- application handlers installed here move with the IPC registry, not the native window
 import type { Store } from '../persistence/loading-store/store'
@@ -7,7 +7,7 @@ import { registerTccPromptNoticeHandlers } from './register-tcc-prompt-notice-ha
 import { registerRepoHandlers } from '../ipc/repos'
 import { setRepoRemoteClientNotifier } from '../ipc/repos/repos-changed-notification'
 import { setWorktreeCatalogRemoteClientNotifier } from '../ipc/worktrees/listing/watched-worktree-catalog-notification'
-import { registerWorktreeHandlers } from '../ipc/worktrees'
+import { registerWorktreeHandlers } from '../ipc/desktop-worktrees'
 import { registerWorkspaceCleanupHandlers } from '../ipc/workspace-cleanup/workspace-cleanup'
 import {
   attachMainPtyWindow,
@@ -21,7 +21,7 @@ import type {
 } from '../ipc/pty/host-env/types'
 import { registerLazyDaemonManagementHandlers } from '../ipc/pty/ipc/lazy-pty-management-ipc'
 import { registerSshHandlers } from '../ipc/ssh/ssh'
-import { browserManager } from '../browser/guest-lifecycle/manager/browser-manager'
+import { getLoadedBrowserHub } from '../browser/hub/browser-hub-loader'
 import {
   hasSystemMediaAccess,
   requestSystemMediaAccess
@@ -99,7 +99,12 @@ export async function attachMainWindowServices(
   scheduleWorktreeBaseDirectoryWatcherSync(store, mainWindow)
   // Folder projects have no watcher target; poll for external git init so they upgrade without restart (#11477).
   startLazyFolderRepoGitUpgradeWatch(store, mainWindow)
-  registerWorkspaceCleanupHandlers(store, () => runtime.getExistingOrchestrationDb(), runtime)
+  registerWorkspaceCleanupHandlers(
+    store,
+    () => runtime.getExistingOrchestrationDb(),
+    runtime,
+    ipcMain
+  )
   installPtyIpc({
     runtime,
     getSelectedCodexHomePath,
@@ -236,13 +241,17 @@ export async function attachMainWindowServices(
 
   const mainWebContentsId = mainWindow.webContents.id
   // A reloaded window starts with no tab muted; main's copy of its mutes follows.
-  mainWindow.webContents.on('did-navigate', () => browserManager.windowPageRows.clearTabMutes())
+  mainWindow.webContents.on('did-navigate', () =>
+    getLoadedBrowserHub()?.browserManager.windowPageRows.clearTabMutes()
+  )
   mainWindow.on('closed', () => {
+    // Without the hub no guest was ever registered.
+    const browserManager = getLoadedBrowserHub()?.browserManager
     // Drop only this window's guests while other full windows remain open; full reset when none remain.
     if (hasFullTrustWindow()) {
-      browserManager.unregisterGuestsForRenderer(mainWebContentsId)
+      browserManager?.unregisterGuestsForRenderer(mainWebContentsId)
     } else {
-      browserManager.unregisterAll()
+      browserManager?.unregisterAll()
     }
     detachMainPtyWindow(mainWindow)
   })

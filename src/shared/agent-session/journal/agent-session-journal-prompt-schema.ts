@@ -8,7 +8,8 @@ export const PromptOption = z.object({
   description: z.string().optional(),
   permissionKind: z.string().optional(),
   preview: z.string().optional(),
-  intent: z.enum(AGENT_JOURNAL_PROMPT_INTENTS).optional()
+  intent: z.enum(AGENT_JOURNAL_PROMPT_INTENTS).optional(),
+  sessionOnly: z.literal(true).optional()
 })
 
 export const Question = z.object({

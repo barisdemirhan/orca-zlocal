@@ -9,7 +9,7 @@ export function createPreviewGridClaim(args: {
   container: HTMLElement
   getTerminal: () => Terminal | null
   isVisible?: () => boolean
-}): { schedule: () => void; dispose: () => void } {
+}): { schedule: () => void; reset: () => void; dispose: () => void } {
   let lastRequestedFit: string | null = null
   let timer: ReturnType<typeof setTimeout> | null = null
   let disposed = false
@@ -67,6 +67,13 @@ export function createPreviewGridClaim(args: {
 
   return {
     schedule,
+    reset: () => {
+      lastRequestedFit = null
+      if (timer) {
+        clearTimeout(timer)
+        timer = null
+      }
+    },
     dispose: (): void => {
       disposed = true
       if (timer) {

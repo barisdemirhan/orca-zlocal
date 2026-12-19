@@ -62,6 +62,7 @@ import { createWebWorkspacePortsApi } from './preload-api/host-capabilities/web-
 import { createWebLinkPreviewApi } from './preload-api/browser/web-link-preview-api'
 import { createWebHostNamesApi } from './preload-api/web-host-names-api'
 import { createWorkspaceCleanupApi } from './preload-api/workspaces/web-workspace-cleanup-api'
+import { createWebWorkspaceSpaceApi } from './preload-api/workspaces/web-workspace-space-api'
 import { createWebWorkspaceSessionApi } from './preload-api/workspaces/web-workspace-session-api'
 import { createWorktreesApi } from './preload-api/workspaces/web-worktrees-api'
 import { readStoredWebRuntimeEnvironment } from './pairing/web-runtime-environment'
@@ -120,6 +121,7 @@ function createWebPreloadApi(): Omit<Partial<PreloadApi>, 'settings' | 'plugins'
     repos: createReposApi(),
     worktrees: createWorktreesApi(),
     workspaceCleanup: createWorkspaceCleanupApi(),
+    workspaceSpace: createWebWorkspaceSpaceApi(),
     fs: createFileApi(),
     git: createGitApi(),
     browser: createBrowserApi(),

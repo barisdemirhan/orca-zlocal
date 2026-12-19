@@ -18,12 +18,14 @@ export function useTerminalDictationInsertEvent({
   managerRef,
   paneTransportsRef,
   tabId,
+  worktreeId,
   worktreeIdRef
 }: {
   isActiveRef: React.RefObject<boolean>
   managerRef: React.RefObject<PaneManager | null>
   paneTransportsRef: React.RefObject<Map<number, PtyTransport>>
   tabId: string
+  worktreeId?: string
   worktreeIdRef: React.RefObject<string>
 }): void {
   // Dictation finishes into the pane it started in, even if this tab was switched away meanwhile.
@@ -39,6 +41,7 @@ export function useTerminalDictationInsertEvent({
             return await handleTerminalProgrammaticTextPaste({
               detail: { tabId, text, paneId },
               tabId,
+              worktreeId,
               getManager: () => managerRef.current,
               getPaneTransports: () => paneTransportsRef.current,
               // A hidden tab's terminal must not take focus from where the user went.
@@ -71,6 +74,6 @@ export function useTerminalDictationInsertEvent({
             ?.terminal.input('\r')
         }
       }),
-    [isActiveRef, managerRef, paneTransportsRef, tabId, worktreeIdRef]
+    [isActiveRef, managerRef, paneTransportsRef, tabId, worktreeId, worktreeIdRef]
   )
 }

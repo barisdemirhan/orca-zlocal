@@ -6,7 +6,7 @@ import {
 import { activateTabAndFocusPane } from '@/lib/workspace/tabs/activate-tab-and-focus-pane'
 import { revealFloatingWorkspacePanel } from '@/components/floating-terminal/workspace/floating-workspace-panel-reveal'
 import { activateStructuredAgentSessionTab } from '@/lib/agent-session/structured-agent-session-tab-activation'
-import { activateAiVaultStructuredSession } from '@/lib/agent-session/open/activate-ai-vault-structured-session'
+import { openAiVaultSessionLazily } from '@/lib/agent-session/open/open-ai-vault-session-lazily'
 import { cancelPendingChatOpen } from '@/lib/agent-session/open/chat-open-intent'
 import { cancelPendingBotThreadOpen } from '@/lib/agent-session/open/bot-thread-open-lifecycle'
 import { activateAndRevealWorkspace } from '@/lib/workspace/activation/worktree-activation'
@@ -116,9 +116,12 @@ export function activateWorkspacePaneTarget(
   if (!liveTabs.some((tab) => tab.id === target.tabId)) {
     // A chat with no tab here (a bot's background run, a closed chat) opens as its history row does.
     if (chatSessionId && !isFloatingTerminal) {
-      void activateAiVaultStructuredSession({
+      // Opening a tabless chat is rare; its opener stays out of the sidebar's startup code.
+      openAiVaultSessionLazily({
         structuredSession: { workspaceId: target.worktree.id, sessionId: chatSessionId },
         executionHostId
+      }).catch((error: unknown) => {
+        console.error('[activity] tabless chat open failed', error)
       })
     }
     // Retained threads outlive their tab; the workspace is still activated, but there is

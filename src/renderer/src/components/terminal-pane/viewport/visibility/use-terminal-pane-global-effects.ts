@@ -302,6 +302,7 @@ export function useTerminalPaneGlobalEffects({
     managerRef,
     paneTransportsRef,
     tabId,
+    worktreeId,
     worktreeIdRef
   })
 }

@@ -2,18 +2,11 @@ import { useState } from 'react'
 import { Globe, Monitor, Server } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store/index'
-import { toast } from 'sonner'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { Button } from '@/components/ui/button'
-import { SettingsSegmentedControl } from '@/components/settings/form-controls/SettingsFormControls'
-import {
-  getBrowserClientHostedRemoteOptions,
-  type BrowserClientHostedRemoteChoice
-} from '@/components/settings/browser/routing/browser-client-hosted-remote-copy'
-import { moveBrowserPageAcrossDevices } from '../../navigate/device-move/browser-page-device-move'
-import { browserPageMoveOutcomeText } from '../../navigate/device-move/browser-page-device-move-copy'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { cn } from '@/lib/class-names'
 import {
   BROWSER_CLIENT_HOSTED_REMOTE_SETTINGS_TARGET_ID,
   BROWSER_SSH_WORKSPACE_ROUTING_SETTINGS_TARGET_ID
@@ -33,6 +26,7 @@ import {
 } from '@/runtime/browser/client-hosting/use-client-host-viewer'
 import type { Translate } from '@/i18n/use-translate'
 import { appStoreActions } from '@/store/actions'
+import { RemoteBrowserChannelControls } from './remote-browser-channel-controls'
 
 function runtimeHostLabel(
   settings: Pick<GlobalSettings, 'hostSettingOverrides'>,
@@ -52,6 +46,8 @@ function EgressIndicatorButton({
   egress,
   description,
   detail,
+  statusNote,
+  quickAction,
   settingsSectionId,
   renderControls
 }: {
@@ -59,6 +55,8 @@ function EgressIndicatorButton({
   egress: 'ssh' | 'local' | 'remote'
   description: string
   detail: string
+  statusNote?: string
+  quickAction?: { label: string; onClick: () => void }
   settingsSectionId: string
   renderControls?: (close: () => void) => React.ReactNode
 }): React.JSX.Element {
@@ -96,27 +94,61 @@ function EgressIndicatorButton({
         className="w-72 p-3"
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="text-sm font-medium text-foreground">{description}</div>
-        <div className="mt-1 text-xs leading-5 text-muted-foreground">{detail}</div>
+        <div className="text-sm font-medium break-words text-foreground">{description}</div>
+        <div className="mt-1 text-xs leading-5 break-words text-muted-foreground">{detail}</div>
+        {statusNote ? (
+          <div
+            role="note"
+            className="mt-1.5 flex items-center gap-1.5 text-xs text-muted-foreground"
+          >
+            <span
+              aria-hidden="true"
+              className="size-1.5 shrink-0 rounded-full bg-muted-foreground"
+            />
+            <span>{statusNote}</span>
+          </div>
+        ) : null}
         {renderControls?.(() => setOpen(false))}
-        <Button
-          type="button"
-          variant="link"
-          size="xs"
-          className="mt-1.5 h-auto px-0"
-          data-testid="ssh-egress-indicator-settings"
-          onClick={() => {
-            setOpen(false)
-            openSettingsTarget({
-              pane: 'browser',
-              repoId: null,
-              sectionId: settingsSectionId
-            })
-            openSettingsPage()
-          }}
+        <div
+          className={cn(
+            'flex items-center justify-between gap-2',
+            statusNote || quickAction ? 'mt-2 border-t border-border/60 pt-2' : 'mt-1.5'
+          )}
         >
-          {t('browser.sshEgress.settingsLink', 'Routing settings')}
-        </Button>
+          <Button
+            type="button"
+            variant="link"
+            size="inlineText"
+            className="shrink-0"
+            data-testid="ssh-egress-indicator-settings"
+            onClick={() => {
+              setOpen(false)
+              openSettingsTarget({
+                pane: 'browser',
+                repoId: null,
+                sectionId: settingsSectionId
+              })
+              openSettingsPage()
+            }}
+          >
+            {t('browser.sshEgress.settingsLink', 'Routing settings')}
+          </Button>
+          {quickAction ? (
+            <Button
+              type="button"
+              variant="link"
+              size="inlineText"
+              className="min-w-0 shrink"
+              data-testid="ssh-egress-indicator-use-host"
+              onClick={() => {
+                setOpen(false)
+                quickAction.onClick()
+              }}
+            >
+              <span className="truncate">{quickAction.label}</span>
+            </Button>
+          ) : null}
+        </div>
       </PopoverContent>
     </Popover>
   )
@@ -171,6 +203,11 @@ export function SshEgressIndicator({
   if (hostLabel === null) {
     return <Globe className="size-3.5 shrink-0 text-muted-foreground" />
   }
+  const globalDisabled = browserSshWorkspaceRoutingEnabled === false
+  const hostDisabled =
+    targetId != null && browserSshWorkspaceRoutingDisabledTargetIds?.includes(targetId) === true
+  const showQuickUseHost =
+    !routed && routeEligibility != null && targetId != null && hostDisabled && !globalDisabled
   return (
     <EgressIndicatorButton
       icon={routed ? <Server className="size-3.5" /> : <Monitor className="size-3.5" />}
@@ -180,17 +217,46 @@ export function SshEgressIndicator({
           ? t('browser.sshEgress.routedTooltip', 'Browsing through {{value0}}', {
               value0: hostLabel
             })
-          : t('browser.sshEgress.localTooltip', 'Browsing from this device, not {{value0}}', {
-              value0: hostLabel
-            })
+          : routeEligibility
+            ? t('browser.sshEgress.localSshTitle', 'Browsing from this device')
+            : t('browser.sshEgress.localTooltip', 'Browsing from this device, not {{value0}}', {
+                value0: hostLabel
+              })
       }
       detail={
         routed
-          ? t(
-              'browser.sshEgress.routedDetail',
-              "Network traffic and DNS go through the workspace's SSH host."
-            )
-          : t('browser.sshEgress.localDetail', 'Pages load from this machine and its network.')
+          ? t('browser.sshEgress.routedDetail', 'Traffic and DNS route through {{value0}}.', {
+              value0: hostLabel
+            })
+          : routeEligibility
+            ? t('browser.sshEgress.localSshDetail', "Uses this device's network, not {{value0}}.", {
+                value0: hostLabel
+              })
+            : t('browser.sshEgress.localDetail', 'Pages load from this machine and its network.')
+      }
+      statusNote={
+        !routed && routeEligibility
+          ? t('browser.sshEgress.localSshAgentControlPaused', 'Agent browser control paused.')
+          : undefined
+      }
+      quickAction={
+        showQuickUseHost
+          ? {
+              label: t('browser.sshEgress.useHost', 'Use {{value0}}', { value0: hostLabel }),
+              onClick: () => {
+                const current =
+                  useAppStore.getState().settings?.browserSshWorkspaceRoutingDisabledTargetIds ?? []
+                if (!current.includes(targetId)) {
+                  return
+                }
+                void appStoreActions.updateSettings({
+                  browserSshWorkspaceRoutingDisabledTargetIds: current.filter(
+                    (id) => id !== targetId
+                  )
+                })
+              }
+            }
+          : undefined
       }
       settingsSectionId={
         routeEligibility
@@ -299,87 +365,5 @@ export function RemoteRuntimeEgressIndicator({
         />
       )}
     />
-  )
-}
-
-/** Where new pages render, and a way to move this page when it sits on the other side. */
-function RemoteBrowserChannelControls({
-  runtimeEnvironmentId,
-  hostLabel,
-  pageChannel,
-  page,
-  onMoved
-}: {
-  runtimeEnvironmentId: string
-  hostLabel: string
-  pageChannel: BrowserClientHostedRemoteChoice
-  page: { id: string; worktreeId: string; url: string | null } | undefined
-  onMoved: () => void
-}): React.JSX.Element {
-  const choice: BrowserClientHostedRemoteChoice = useAppStoreKey('settings', (settings) =>
-    settings?.browserClientHostedRemoteEnabled === false ? 'server' : 'device'
-  )
-  const updateSettings = appStoreActions.updateSettings
-  const t = useTranslate()
-  const [moving, setMoving] = useState(false)
-  const label = t('browser.remoteEgress.channelLabel', 'Open new pages on')
-  return (
-    <div className="mt-3 flex flex-col gap-2 border-t border-border pt-3">
-      <div className="text-xs text-muted-foreground">{label}</div>
-      <SettingsSegmentedControl
-        size="sm"
-        equalWidth
-        ariaLabel={label}
-        value={choice}
-        onChange={(value) => {
-          void updateSettings({ browserClientHostedRemoteEnabled: value === 'device' })
-        }}
-        options={getBrowserClientHostedRemoteOptions()}
-      />
-      {page && pageChannel !== choice ? (
-        <Button
-          type="button"
-          size="xs"
-          variant="secondary"
-          className="self-start"
-          disabled={moving}
-          data-testid="remote-egress-move-page"
-          title={t(
-            'browser.remoteEgress.moveCaveat',
-            'Opens a new page at this page’s last address and closes this one. Signed-in and other transient page state may differ.'
-          )}
-          onClick={() => {
-            setMoving(true)
-            const destination = choice === 'server' ? 'server' : 'client'
-            void moveBrowserPageAcrossDevices({
-              browserPageId: page.id,
-              worktreeId: page.worktreeId,
-              environmentId: runtimeEnvironmentId,
-              destination,
-              url: page.url
-            })
-              .then((outcome) => {
-                const text = browserPageMoveOutcomeText(outcome, destination)
-                if (text) {
-                  toast.error(text)
-                }
-                if (outcome !== 'failed') {
-                  onMoved()
-                }
-              })
-              .catch((error: unknown) => {
-                toast.error(error instanceof Error ? error.message : String(error))
-              })
-              .finally(() => setMoving(false))
-          }}
-        >
-          {choice === 'device'
-            ? t('browser.remoteEgress.moveHere', 'Reopen this page here')
-            : t('browser.remoteEgress.moveToHost', 'Reopen this page on {{value0}}', {
-                value0: hostLabel
-              })}
-        </Button>
-      ) : null}
-    </div>
   )
 }

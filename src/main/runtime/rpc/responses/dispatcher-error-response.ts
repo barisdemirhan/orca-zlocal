@@ -56,6 +56,13 @@ function mapErrorByKind(request: RpcRequest, meta: RpcEnvelopeMeta, error: unkno
       outcome: 'landed-with-warning'
     })
   }
+  if (
+    request.method === 'orchestration.workerStart' &&
+    error instanceof OrchestrationError &&
+    error.code === 'runtime_unavailable'
+  ) {
+    return errorResponse(request.id, meta, error.code, error.message, error.data)
+  }
   if (error instanceof ZodError) {
     return invalidArgumentResponse(request, meta, formatZodError(error))
   }
