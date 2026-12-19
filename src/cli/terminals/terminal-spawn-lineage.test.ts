@@ -11,7 +11,8 @@ describe('CLI terminal creator identity', () => {
   it.each(['terminal create', 'terminal split'] as const)(
     'sends the same environment caller for %s, and omits it outside an Orca terminal',
     async (command) => {
-      const call = vi.fn().mockResolvedValue({ ok: true, result: {}, _meta: {} })
+      const result = { terminal: { handle: 'term-new' } }
+      const call = vi.fn().mockResolvedValue({ ok: true, result, _meta: {} })
       vi.spyOn(console, 'log').mockImplementation(() => {})
       // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: Explicit worktree and terminal selectors only use call and isRemote on this fixture.
       const client = { call, isRemote: true } as unknown as RuntimeClient

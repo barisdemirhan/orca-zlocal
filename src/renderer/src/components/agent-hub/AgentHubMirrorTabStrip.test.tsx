@@ -46,7 +46,9 @@ vi.mock('./agent-hub-mirror-source', async (original) => ({
   ...(await original<typeof MirrorSource>()),
   resolveAgentHubMirrorTarget: (target: AgentHubPaneTarget) => target
 }))
-afterEach(() => {
+afterEach(async () => {
+  // A menu closed by the last click finishes on a timer that would close the next test's menu.
+  await act(() => new Promise((resolve) => setTimeout(resolve, 0)))
   cleanup()
   resetAgentHubMirrorsForTest()
   vi.restoreAllMocks()
