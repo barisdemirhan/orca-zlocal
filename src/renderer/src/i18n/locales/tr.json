@@ -31589,7 +31589,6 @@
       "botsOffByTeam": "Botlar ekibiniz tarafından kapatıldığı için Orca bu çalıştırmayı atladı.",
       "botMissing": "Bu otomasyonun adına çalıştığı bot artık yok.",
       "botFolderMissing": "Botun klasörü artık kullanılamıyor.",
-      "sessionBusy": "Oturum meşgul",
       "runCancelled": "Orca bitişini görmeden önce iptal edildi.",
       "agentDidNotReceiveQueuedPrompt": "{{agent}} kuyruktaki bu istemi almadı. Tekrar çalıştırmadan önce sohbeti açın.",
       "agentCouldNotConfirmPromptOpenChatRunningItAgain": "{{agent}} bu çalıştırmanın istemini onaylayamadı. Tekrar çalıştırmadan önce sohbeti açın.",
@@ -31616,6 +31615,7 @@
         "prompt": "Ajan, yanıtınızı gerektiren bir soruda durdu."
       },
       "earlierRunQueued": "Önceki zamanlanmış bir çalıştırma hâlâ başlamayı beklediğinden Orca bunu atladı.",
+      "sessionBusy": "Oturum meşgul",
       "precheckDidNotExit": "Ön kontrol {{seconds}} sn içinde bitmedi.",
       "newWorkspaceDidNotStart": "Yeni çalışma alanı ve ajanı {{seconds}} sn içinde başlamadı.",
       "chatDidNotTakeRun": "Ajanın sohbeti bu çalıştırmayı {{seconds}} sn içinde almadı.",
@@ -35304,8 +35304,8 @@
       "notYou": "Siz değil misiniz?",
       "signOut": {
         "twoBots": "{{first}} ve {{second}}",
-        "botsAndOneOther": "{{first}}, {{second}} ve 1 bot daha",
-        "botsAndOthers": "{{first}}, {{second}} ve {{others}} bot daha",
+        "botsAndOneOther": "{{first}}, {{second}} ve 1 kişi daha",
+        "botsAndOthers": "{{first}}, {{second}} ve {{others}} kişi daha",
         "action": "Oturumu kapat"
       }
     },
@@ -37243,9 +37243,11 @@
     }
   },
   "hostCopy": {
+    "transcriptUnavailable": "Döküm kullanılamıyor",
     "mcpServerRemoved": "Orca bu sunucuyu kaldırdı. Bir sonraki mesajınız sohbeti bu sunucu olmadan yeniden başlatacaktır.",
-    "skillSourceAntigravityPlugin": "Antigravity eklentisi {{plugin}}",
+    "skillSourceRepo": "Depo {{name}}",
     "skillSourceClaudePlugin": "Claude eklentisi {{plugin}}",
+    "skillSourceAntigravityPlugin": "Antigravity eklentisi {{plugin}}",
     "skillSourceClaudePlugins": "Claude eklentileri",
     "antigravitySigningInSelectLater": "Antigravity oturum açıyor. Tamamlandıktan sonra bir hesap seçin.",
     "antigravityIdentifyUnreachable": "Antigravity hesabını belirlemek için Google'a ulaşılamadı; hiçbir şey kaydedilmedi.",
@@ -37283,9 +37285,7 @@
     "googleReadinessUnreachable": "Google'a ulaşılamadı.",
     "claudeUnrenderableContent": "Claude, Orca'nın henüz görüntüleyemediği bir içerik gönderdi",
     "commandNotStarted": "Komut henüz başlatılmadı.",
-    "piDialogTooLarge": "Pi çok büyük veya açık iletişim kutusu sınırını aşan bir iletişim kutusu istedi, bu nedenle Orca bunu iptal etti.",
-    "skillSourceRepo": "Depo {{name}}",
-    "transcriptUnavailable": "Döküm kullanılamıyor"
+    "piDialogTooLarge": "Pi çok büyük veya açık iletişim kutusu sınırını aşan bir iletişim kutusu istedi, bu nedenle Orca bunu iptal etti."
   },
   "ports": {
     "relayedForwards": {
@@ -37312,6 +37312,108 @@
   "forms": {
     "required": "Bu alan zorunludur.",
     "port": "1 ile 65535 arasında bir bağlantı noktası girin."
+  },
+  "agentAccess": {
+    "locked": {
+      "title": "Her zaman kilitli",
+      "description": "Bunlar bir ajanın erişimini genişletir; hiçbir ajan veya bot değiştiremez. Yalnızca siz, bu masaüstü uygulamasından değiştirebilirsiniz.",
+      "items": {
+        "chatPermissionMode": "Sohbet izin modu",
+        "agentDefaultArgs": "Ajan varsayılan argümanları",
+        "agentDefaultEnv": "Ajan varsayılan ortamı",
+        "botPermissionMode": "Bot izin modu",
+        "botMembers": "Bota kimin sorabileceği",
+        "botShares": "Ekip paylaşımları",
+        "botSecrets": "Proje gizli bilgileri",
+        "botConnectors": "Slack, Linear, GitHub ve Discord bağlantıları",
+        "botRepos": "Bot depoları ve beceri projeleri",
+        "accounts": "Hesaplar ve hesap değiştirme",
+        "pairing": "Eşleştirme ve sunucular",
+        "accessPanel": "Bu erişim paneli"
+      }
+    },
+    "override": {
+      "same": "Botlarla aynı",
+      "empty": "Henüz bot yok. Bot ekleyince istisnalar burada görünür.",
+      "count": "{{value0}} istisna",
+      "none": "Botlarla aynı",
+      "title": "Bota özel istisnalar",
+      "description": "Bir bota Botlar sütunundan farklı seviyeler verin."
+    },
+    "matrix": {
+      "title": "Ajanlar ve botlar neyi değiştirebilir",
+      "description": "orca settings ve orca bot set komutlarıyla. Serbest hemen uygulanır, Bana sor önce size bir onay kartı gönderir, Kapalı reddeder."
+    },
+    "allowances": {
+      "title": "Hep izin verilenler",
+      "hint": "Bir botun onay kartında \"Onayla ve hep izin ver\" dediğiniz gruplar. Kaldırınca o bot yeniden sorar.",
+      "remove": "Kaldır",
+      "removeFailed": "İzin kaldırılamadı."
+    },
+    "log": {
+      "title": "Son değişiklikler",
+      "undoFailed": "Değişiklik geri alınamadı.",
+      "bot": "Bot",
+      "agent": "Ajan",
+      "approved": "onaylandı",
+      "undone": "Geri alındı",
+      "undo": "Geri al",
+      "unavailable": "Son değişiklikler şu an alınamıyor.",
+      "empty": "Henüz hiçbir şey değişmedi."
+    },
+    "column": {
+      "agents": "Ajanlar",
+      "bots": "Botlar"
+    },
+    "keys": {
+      "hide": "Anahtarları gizle",
+      "show": "Anahtarları göster"
+    },
+    "search": {
+      "title": "Ajan erişimi",
+      "description": "Ajanların ve botların hangi ayarları değiştirebileceğini seçin: serbest, bana sor veya kapalı.",
+      "keyword": {
+        "agents": "ajanlar",
+        "bots": "botlar",
+        "permissions": "izinler",
+        "cli": "cli"
+      }
+    },
+    "level": {
+      "free": "Serbest",
+      "ask": "Bana sor",
+      "off": "Kapalı"
+    },
+    "group": {
+      "look": {
+        "name": "Görünüm ve düzen",
+        "description": "Yalnızca Orca’nın görünüşünü değiştirir."
+      },
+      "chat": {
+        "name": "Sohbet davranışı",
+        "description": "Sizi etkiler, erişim açmaz."
+      },
+      "self": {
+        "name": "Botun kendi ayarları",
+        "description": "Botun modeli, eforu, adı ve duraklatma durumu."
+      },
+      "notify": {
+        "name": "Bildirimler",
+        "description": "Kapatılırsa sorular gözünüzden kaçabilir."
+      },
+      "flow": {
+        "name": "İş akışı",
+        "description": "Arka planda ne çalışacağını değiştirir."
+      },
+      "cleanup": {
+        "name": "Silen ayarlar",
+        "description": "Çalışma alanı temizliği worktree silebilir."
+      }
+    },
+    "settings": {
+      "title": "Ajan erişimi",
+      "description": "Ajanların ve botların CLI ile hangi ayarları değiştirebileceği."
+    }
   },
   "statusBar": {
     "attention": {

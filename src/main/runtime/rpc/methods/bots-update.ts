@@ -5,6 +5,8 @@ import { botShareScopedView } from '../../../bots/team-share/bot-share-scoped-vi
 import { dropUnreadBotRequests } from './orchestration/messaging/bot-request-outcome'
 import { releaseHeldBotMail } from '../../../bots/bot-paused-mail'
 import { InvalidArgumentError, type RpcContext } from '../core'
+import { isAgentRpcCaller } from '../callers/rpc-caller-identity'
+import { levelFor, resolveSettingsCaller } from './agent-settings/agent-settings-policy'
 import { botShareScopeOf } from '../../../bots/team-share/bot-share-chats'
 import { syncBotHomePermission } from '../../../bots/bot-home-permission-sync'
 import { relinkBotSkills } from '../../../bots/bot-skill-projects'
@@ -23,7 +25,46 @@ import type { Bot } from '../../../../shared/bot-types'
 import { BOT_TELEGRAM_OFF } from '../../../../shared/connector-bot-telegram-contract'
 import { telegramConnectorOn } from '../../../telegram/telegram-switch'
 
+const SELF_FIELDS = [
+  'name',
+  'agent',
+  'launch',
+  'avatar',
+  'avatarColor',
+  'avatarOutfit',
+  'paused'
+] as const
+
+/** An agent's CLI edits a bot's own fields only as far as the Settings access group `self` lets it. */
+function gateSelfFields(params: BotUpdateParams, context: RpcContext): void {
+  if (!isAgentRpcCaller(context.caller)) {
+    return
+  }
+  const touched = SELF_FIELDS.filter((field) => params.updates[field] !== undefined)
+  if (touched.length === 0) {
+    return
+  }
+  const caller = resolveSettingsCaller(context)
+  if (caller.kind === 'bot' && caller.bot.id !== params.botId) {
+    throw new InvalidArgumentError('A bot can change only itself.')
+  }
+  const level = caller.kind === 'other' ? 'off' : levelFor(context.runtime, caller, 'self')
+  if (level === 'off') {
+    throw new InvalidArgumentError('Changing a bot is turned off for agents. Change it in Orca.')
+  }
+  if (level === 'ask') {
+    throw new InvalidArgumentError(
+      'Changing a bot needs approval: use `orca settings set bot.<key> <value>`; it asks the user.'
+    )
+  }
+}
+
 export async function updateBot(params: BotUpdateParams, context: RpcContext) {
+  gateSelfFields(params, context)
+  return applyBotUpdate(params, context)
+}
+
+export async function applyBotUpdate(params: BotUpdateParams, context: RpcContext) {
   const u = params.updates
   const isTeammate = Boolean(botShareScopeOf(context))
   if (u.slackMirror !== undefined) {

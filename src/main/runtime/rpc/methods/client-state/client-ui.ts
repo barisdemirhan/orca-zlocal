@@ -1,4 +1,5 @@
 import { normalizeJiraQuickFilterState } from '../../../../../shared/jira/jira-quick-filters'
+import * as policy from '../agent-settings/agent-settings-policy'
 import { JiraQuickFilterStateParam } from '../../../../../shared/rpc-contract/jira/jira-quick-filter-params'
 import {
   normalizeJiraSavedFilterState,
@@ -105,8 +106,8 @@ export const CLIENT_UI_METHODS = [
     permission: 'settings-write',
     share: 'not-shared',
     params: AgentLaunchSettingsMutation,
-    handler: async (params, { runtime }) => ({
-      settings: await runtime.mutateClientAgentLaunchSettings(params)
+    handler: async (params, { runtime, caller }) => ({
+      settings: await runtime.mutateClientAgentLaunchSettings(policy.humanOnly(caller, params))
     })
   }),
   defineMethod({
@@ -158,7 +159,7 @@ export const CLIENT_UI_METHODS = [
         assertTeamAllowsBots()
       }
       return {
-        settings: await runtime.updateClientSettings(params),
+        settings: await runtime.updateClientSettings(policy.agentChecked(runtime, caller, params)),
         ...(botsBlockedByTeam() ? { botsBlockedByTeam: true } : {})
       }
     }

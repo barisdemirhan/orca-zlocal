@@ -41,6 +41,7 @@ const SETTINGS_NAV_TARGETS = [
   'stats',
   'ssh',
   'agentHub',
+  'agentAccess',
   'experimental',
   'plugins',
   'agents',
