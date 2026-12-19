@@ -13,7 +13,10 @@ import {
   PickerOptionButton,
   PickerStatus
 } from './NativeChatPickerParts'
-import { localizeSlashCommandDescription } from './native-chat-slash-command-descriptions'
+import {
+  localizeBuiltinSkillDescription,
+  localizeSlashCommandDescription
+} from './native-chat-slash-command-descriptions'
 import { nativeChatPickerEmptyText } from './native-chat-picker-empty-text'
 
 export const NativeChatPickerMenu = memo(function NativeChatPickerMenu({
@@ -158,12 +161,13 @@ function PickerOption({
 }): React.JSX.Element {
   const t = useTranslate()
   const annotation = getPickerAnnotation(item, t)
+  // Pass `t` into description lookups so React Compiler invalidates this memo block on UI language switch.
   const description =
     item.kind === 'command'
-      ? localizeSlashCommandDescription(item.name, item.description)
+      ? localizeSlashCommandDescription(item.name, item.description, t)
       : item.unavailableReason
         ? localizeSkillUnavailableReason(item.unavailableReason, t)
-        : item.description
+        : localizeBuiltinSkillDescription(item.name, item.description, t)
   const unavailable = item.kind === 'skill' && Boolean(item.unavailableReason)
   return (
     <PickerOptionButton
