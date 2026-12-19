@@ -50,6 +50,7 @@ export function NativeChatComposerField({
   imageAttachments,
   numberImages = false,
   attachmentEnvironmentId,
+  terminalHost,
   sendButtonDisabled,
   sendBlockedReason,
   sendPending = false,
@@ -293,6 +294,7 @@ export function NativeChatComposerField({
               <NativeChatComposerImageRow
                 attachments={imageAttachments}
                 hostEnvironmentId={attachmentEnvironmentId}
+                terminalHost={terminalHost}
                 notesScopeKey={draftScopeKey}
                 numbered={numberImages}
                 onRemove={onRemoveImageAttachment}

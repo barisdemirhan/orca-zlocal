@@ -5,21 +5,16 @@ import { useAppStoreWithHostStatuses } from '@/store/slices/runtime-status/views
 import { findBotByWorkspace } from '../bots/bot-workspace'
 import { botOfFolders, selectFolderAncestors } from '../bots/use-worktree-bot'
 import { useBotChatTree } from '../bots/use-bot-chat-tree'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
 import { isBotHomeTab } from '../../../../shared/bots/bot-home-tab'
 import type { Bot } from '../../../../shared/bot-types'
+import type { BotChatOrigin } from '../../../../shared/bots/bot-chat-tree'
 import type { FolderWorkspace } from '../../../../shared/folder-workspaces/folder-workspace-types'
 import type { Worktree } from '../../../../shared/worktree/types'
 import { findAgentHubChatTab } from './agent-hub-chat-tabs'
 
-export type AgentHubBotOrigin =
-  | 'home'
-  | 'github'
-  | 'slack'
-  | 'linear'
-  | 'automation'
-  | 'side'
-  | 'worker'
+export type AgentHubBotOrigin = BotChatOrigin | 'worker'
 
 export type AgentHubBotIdentity = { bot: Bot; origin: AgentHubBotOrigin }
 
@@ -34,7 +29,9 @@ const NO_FOLDERS: readonly FolderWorkspace[] = []
 /** Hub surfaces show bot identity only when the hub and bots are both on. */
 export function useAgentHubBotsActive(): boolean {
   const botsEnabled = useBotsEnabled()
-  return useAppStore((s) => s.settings?.experimentalAgentHub === true) && botsEnabled
+  return (
+    useAppStoreKey('settings', (settings) => settings?.experimentalAgentHub === true) && botsEnabled
+  )
 }
 
 /**

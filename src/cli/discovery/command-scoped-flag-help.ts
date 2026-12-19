@@ -1,4 +1,5 @@
 import { COMPUTER_WAIT_DEFAULT_TIMEOUT_MS } from '../../shared/computer/computer-wait-timeout'
+import { AGENT_HUB_FLAG_HELP } from './agent-hub-flag-help'
 
 // File focus differs from terminal create's shared --focus help.
 const FILE_OPEN_FOCUS_HELP =
@@ -90,14 +91,7 @@ const COMMAND_SCOPED_FLAG_HELP: Record<string, Record<string, string>> = {
     'include-archived': '--include-archived     Include archived workspaces',
     limit: '--limit <n>            Maximum matching workspaces (default 50)'
   },
-  'hub ask': {
-    timeout: '--timeout <duration>   Question lifetime on the host (default 30m)',
-    wait: '--wait <duration>      CLI blocking time (default 100s, maximum --timeout)',
-    resume: '--resume <requestId>   Wait again for the same question and its original deadline'
-  },
-  'hub mirror add': {
-    into: '--into <handle>        Add the tab to the card that shows this terminal'
-  },
+  ...AGENT_HUB_FLAG_HELP,
   'worktree create': {
     branch: '--branch <name>        Git branch name to use instead of the prefixed default',
     reference:
@@ -124,6 +118,13 @@ const COMMAND_SCOPED_FLAG_HELP: Record<string, Record<string, string>> = {
     publisher: '--publisher <name>     Repository owner; only for Orca older than 1.4.246',
     id: '--id <id>              Plugin id (default: the folder name)',
     name: '--name <display name>  Plugin name shown in Orca'
+  },
+  'host name': {
+    name: '--name <name>          Name reported to clients by the selected runtime'
+  },
+  'environment add': {
+    name: '--name <name>          Local name for this server, used with --environment',
+    'pairing-code': '--pairing-code <code>  Pairing code for the server you want to save'
   },
   'environment update': {
     force: '--force                Restart over running terminals instead of deferring the update',
@@ -215,7 +216,7 @@ const COMMAND_SCOPED_FLAG_HELP: Record<string, Record<string, string>> = {
   },
   'worktree rm': {
     force:
-      '--force                Remove anyway: discards uncommitted and untracked files and unpushed submodule work, deletes a folder Git no longer tracks, and skips proof that terminals and agent sessions stopped; does not force branch deletion',
+      '--force                Remove anyway: discards uncommitted and untracked files and unpushed submodule work, deletes a folder Git no longer tracks, and continues even if Orca cannot prove that stopped terminals and agent sessions exited; does not force branch deletion',
     'delete-branch':
       '--delete-branch        Also delete the local branch, only when Orca proves it is merged',
     'run-hooks': "--run-hooks            Run the repo's orca.yaml archive hook before removing",

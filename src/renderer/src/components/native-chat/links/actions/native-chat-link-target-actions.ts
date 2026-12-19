@@ -142,27 +142,26 @@ export function nativeChatLinkActions(
   if (route.kind !== 'web' || !/^https?:/i.test(route.url)) {
     return null
   }
-  const routing = resolveNativeChatHttpLinkRouting(
-    useAppStore.getState(),
-    context.worktreeId,
+  const state = useAppStore.getState()
+  const { worktreeId, sourceTabId, openWebInOwnerWindow } =
+    context.resolveWebLinkSource?.(state) ?? context
+  const { sourceOwner, destinations } = resolveNativeChatHttpLinkRouting(
+    state,
+    worktreeId,
     route.url
   )
+  const source = { worktreeId, sourceTabId, sourceOwner, openWebInOwnerWindow }
   return {
     destination: route.url,
     kind: 'url',
     ...nativeChatWebLinkActions(
       route.url,
       {
-        ...routing,
-        worktreeId: context.worktreeId,
-        sourceTabId: context.sourceTabId,
+        ...source,
+        destinations,
         peekSource: nativeChatWebPeekSource(
           route.url,
-          {
-            worktreeId: context.worktreeId,
-            sourceTabId: context.sourceTabId,
-            sourceOwner: routing.sourceOwner
-          },
+          { worktreeId, sourceTabId, sourceOwner },
           event
         )
       },

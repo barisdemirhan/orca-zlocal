@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, type ComponentType } from 'react'
 import {
   Clock,
   Cpu,
@@ -6,8 +6,7 @@ import {
   Home,
   ListTodo,
   MessageSquare,
-  MessagesSquare,
-  type LucideIcon
+  MessagesSquare
 } from 'lucide-react'
 import { translate } from '@/i18n/i18n'
 import { useBotHomeWorkspaces } from '@/lib/bot-catalog'
@@ -15,9 +14,12 @@ import { BotAvatar } from '../bots/BotAvatar'
 import { BotRowLineText, useBotRowLine } from '../bots/BotRowActivityLine'
 import type { Bot } from '../../../../shared/bot-types'
 import type { FolderWorkspace } from '../../../../shared/folder-workspaces/folder-workspace-types'
+import { CONNECTOR_SOURCE_NAMES } from '../../../../shared/connectors/external-conversation-link'
+import { CONNECTOR_SOURCE_ICONS } from '../native-chat/NativeChatConnectorAskerTag'
 import type { AgentHubBotIdentity, AgentHubBotOrigin } from './agent-hub-bot-identity'
 
-const ORIGIN_GLYPHS: Record<AgentHubBotOrigin, LucideIcon> = {
+const ORIGIN_GLYPHS: Record<AgentHubBotOrigin, ComponentType<{ className?: string }>> = {
+  ...CONNECTOR_SOURCE_ICONS,
   home: Home,
   github: GitPullRequest,
   slack: MessageSquare,
@@ -37,7 +39,11 @@ export function AgentHubBotOriginGlyph({
   className?: string
 }): React.JSX.Element {
   const Glyph = ORIGIN_GLYPHS[origin]
-  return <Glyph aria-hidden className={className} />
+  return (
+    <span aria-hidden className="contents">
+      <Glyph className={className} />
+    </span>
+  )
 }
 
 export function originLabel(origin: AgentHubBotOrigin): string {
@@ -56,6 +62,13 @@ export function originLabel(origin: AgentHubBotOrigin): string {
       return translate('agentHub.bots.origin.side', 'Side chat')
     case 'worker':
       return translate('agentHub.bots.origin.worker', 'Worker')
+    case 'discord':
+    case 'telegram':
+    case 'lark':
+    case 'imessage':
+      return translate('agentHub.bots.origin.connector', 'From {{source}}', {
+        source: CONNECTOR_SOURCE_NAMES[origin]
+      })
   }
 }
 

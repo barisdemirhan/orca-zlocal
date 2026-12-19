@@ -1,3 +1,5 @@
+import type { RestoredMailRedrive } from './orchestration/mailbox/notifications/restored-mail-redrive'
+import { restoredMailNeedsRunningAgent } from './orchestration/mailbox/structured-pointer/restored-mail-admission'
 import { botGroupSessionMembershipCurrent } from '../bots/bot-group-session-access'
 import type { BotAgent } from '../../shared/bot-types'
 import { createChatOrcaSessionIdResolver } from './orchestration/addressing/session-lineage/canonical-orca-session-id'
@@ -8,14 +10,14 @@ import { physicalWorkspaceOf } from '../../shared/workspace/identity/person-work
 import { botLinkedSkillsFolder } from '../bots/bot-skill-projects'
 import { mergeBotEffectiveSkillRepoIds } from '../bots/bot-project-runtime-env'
 import { moveChatNeedsYouItems } from '../bots/bot-items-owner-chat'
-import { botStructuredSessionWiring, type WiredBot } from '../bots/bot-structured-session-wiring'
+import type { botStructuredSessionWiring, WiredBot } from '../bots/bot-structured-session-wiring'
 import { botChatJournal } from '../bots/bot-chat-reads'
 import { noteBotHomePermissionPicked } from '../bots/bot-home-permission-sync'
 import type { RuntimeStore } from './construction/runtime-store-contract'
 import type { AdmittedMessage } from '../native-chat/agent-session-wire/host/structured-agent-session-host-types'
 import { isStructuredAttentionMuted } from './agent-session/lifecycle/structured-agent-session-mobile-attention'
 import { readHostBotWorkspacePlace } from '../bots/bot-workspace-place'
-import { loadedBotGroupHomeFolderIds } from '../bots/bot-group-runtime'
+import { loadedBotGroupHomeFolderIds } from '../bots/bot-group-runtime-registry'
 import {
   LOCAL_EXECUTION_HOST_ID,
   type ExecutionHostId
@@ -27,6 +29,24 @@ import { OrcaRuntimeWithBots } from './orca-runtime-bots'
 /** The bot side of the structured chat host and phone attention, layered on the bots it reads. */
 export abstract class OrcaRuntimeWithBotSessionHost extends OrcaRuntimeWithBots {
   protected abstract scrubBotToolSecrets(bot: WiredBot, agent?: BotAgent): Promise<void>
+
+  protected abstract readonly restoredMailRedrive: RestoredMailRedrive
+
+  redriveVerifiedGroupMail(sessionId: string, handles: ReadonlySet<string>): void {
+    const restored: string[] = []
+    const delivery = this.orchestrationStructuredMailboxPointerDelivery
+    for (const handle of handles) {
+      // An active pass owns its admission slot until all its queued reruns settle.
+      if (restoredMailNeedsRunningAgent(handle) && !delivery.handingOver(handle)) {
+        restored.push(handle)
+      } else if (this.resolveStructuredMailboxTarget(handle)?.sessionId === sessionId) {
+        void delivery.deliverRestoredForHandle(handle)
+      }
+    }
+    if (restored.length) {
+      this.restoredMailRedrive.start(restored)
+    }
+  }
 
   /** A bot session's gate on a queued message; the runtime overrides it. */
   protected assertStructuredQueuedMessageAllowed(_sessionId: string, _messageId: string): void {}
@@ -63,9 +83,13 @@ export abstract class OrcaRuntimeWithBotSessionHost extends OrcaRuntimeWithBots 
     )
   }
 
-  /** The structured host's bot side: their sessions' tools and memory, Look around, and the queued-message gate. */
-  protected botStructuredSessionHostDeps(store: () => RuntimeStore) {
-    const wiring = botStructuredSessionWiring({
+  /** The structured host's bot side: their sessions' tools and memory, Look around, and the queued-message gate.
+   *  The lazily loaded host bootstrap passes `wire`, keeping the bot wiring off the boot bundle. */
+  protected botStructuredSessionHostDeps(
+    store: () => RuntimeStore,
+    wire: typeof botStructuredSessionWiring
+  ) {
+    const wiring = wire({
       store,
       botsAtInstall: this.store?.getBots?.() ?? [],
       bots: this.bots,

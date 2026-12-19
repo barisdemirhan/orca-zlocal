@@ -1,6 +1,8 @@
 import { useState } from 'react'
+import { terminalViewMountTabIds } from '../workspace-mounting/terminal-provider-probe-holds'
 import { createPortal } from 'react-dom'
 import { useAppStore } from '../../../store'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { RetainedPaneHost } from '../../tab-group/retained-pane/RetainedPaneHost'
 import { useTerminalMountRetentionLeases } from '../../terminal-pane/terminal-mount-retention-leases'
 import TerminalPane from '../../terminal-pane/TerminalPane'
@@ -19,7 +21,7 @@ export function TerminalLegacyTerminalPanes({
   const [stableHosting] = useState(
     () => useAppStore.getState().settings?.experimentalAgentHub === true
   )
-  const pendingStartupByTabId = useAppStore((state) => state.pendingStartupByTabId)
+  const pendingStartupByTabId = useAppStoreKey('pendingStartupByTabId')
   const mountRetentionLeases = useTerminalMountRetentionLeases()
   const {
     activeTabId,
@@ -27,6 +29,7 @@ export function TerminalLegacyTerminalPanes({
     activeView,
     activityTerminalPortals,
     backgroundMountTabIdsByWorktreeRef,
+    probeHoldsByWorktreeRef,
     effectiveParkedTerminalWorktreeIds,
     evictionExemptTerminalTabIds,
     handleCloseTab,
@@ -52,6 +55,11 @@ export function TerminalLegacyTerminalPanes({
       {workspaceSurfaces
         .filter((workspace) => mountedWorktreeIdsRef.current.has(workspace.id))
         .map((workspace) => {
+          const mountTabIds = terminalViewMountTabIds(
+            probeHoldsByWorktreeRef.current,
+            backgroundMountTabIdsByWorktreeRef.current,
+            workspace.id
+          )
           const isVisible = activeView === 'terminal' && workspace.id === renderedActiveWorktreeId
           const shouldMeasureHiddenWorktree =
             !isVisible && measurableBackgroundWorktreeIdsRef.current.has(workspace.id)
@@ -77,13 +85,7 @@ export function TerminalLegacyTerminalPanes({
                 const retained = mountRetentionLeases.some(
                   (lease) => lease.worktreeId === workspace.id && lease.tabId === tab.id
                 )
-                if (
-                  !retained &&
-                  !shouldMountBackgroundWorktreeTab(
-                    backgroundMountTabIdsByWorktreeRef.current.get(workspace.id) ?? null,
-                    tab.id
-                  )
-                ) {
+                if (!retained && !shouldMountBackgroundWorktreeTab(mountTabIds, tab.id)) {
                   // Only startup-held tabs remain visibly deferred; reveal admits other visible tabs in this render.
                   return isActiveTerminalTab ? <TerminalRestoringPlaceholder key={tab.id} /> : null
                 }

@@ -2,7 +2,7 @@ import type { Bot } from '../../shared/bot-types'
 import type { FolderWorkspace } from '../../shared/folder-workspaces/folder-workspace-types'
 import type { RuntimeStore } from '../runtime/construction/runtime-store-contract'
 import type { BotHomeFilesystem } from './bot-home'
-import type { BotsHomeCreateInput } from './bot-home-workspace'
+import type { BotsHomeCreateInput } from './bot-home-allocation'
 
 export type BotControllerDependencies = {
   getStore: () => RuntimeStore | null

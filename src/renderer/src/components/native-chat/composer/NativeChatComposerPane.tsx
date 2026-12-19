@@ -4,7 +4,8 @@ import { agentHubComposerFooter } from '../../agent-hub/AgentHubOrbComposerFoote
 import { useNativeChatComposerEditSession } from '../queue/editing/use-native-chat-composer-edit-session'
 import { useNativeChatComposerNotice } from './controls/use-native-chat-composer-notice'
 import { useNativeChatMobileHoldNotice } from '../host-access/use-native-chat-mobile-hold-notice'
-import { forwardRef, useCallback, useLayoutEffect, useRef } from 'react'
+import { forwardRef, useCallback, useContext, useLayoutEffect, useRef } from 'react'
+import { NativeChatMarkdownImageOwnerContext } from '../media/images/native-chat-markdown-image-owner'
 import { useNativeChatComposerCaret } from './editor/use-native-chat-composer-caret'
 import { useNativeChatComposerInterrupt } from './submit/use-native-chat-composer-interrupt'
 import { useNativeChatContextUsageSummary } from '../usage/use-native-chat-context-usage-summary'
@@ -126,7 +127,7 @@ export const NativeChatComposerPane = forwardRef<
       mode: editSession ? 'edit' : launchPrompt || pending ? 'launch' : undefined,
       agent,
       terminalTabId,
-      draftScopeKey: paneKey,
+      draftScopeKey,
       draft,
       caret,
       recalledFromHistory: recall.active,
@@ -166,6 +167,7 @@ export const NativeChatComposerPane = forwardRef<
     setNotice
   })
   const { imageAttachments, attachResolvedPaths, clearImageAttachments } = attachments
+  const imageOwner = useContext(NativeChatMarkdownImageOwnerContext)
   const up = useUp(draftScopeKey, draft, attachments, mentions, textareaRef, structuredTransport)
 
   const fileDrops = useNativeChatFileDrops({
@@ -289,7 +291,7 @@ export const NativeChatComposerPane = forwardRef<
     editSession,
     isWorking,
     canStop: hasPty && onStop !== undefined,
-    orcaCommand: !pending && !launchPrompt && orcaCommands.matchesDraft(draft),
+    orcaCommand: submission.orcaCommand,
     goalMode: goalMode.active,
     ...mentions.sendHold,
     sideChatOpening: !pending && !launchPrompt && sideChatOpening(draft),
@@ -344,6 +346,7 @@ export const NativeChatComposerPane = forwardRef<
     hasAttachments: imageAttachments.length > 0,
     ...(!editSession && steerHead ? { steerHead } : {}),
     chordSteersHead: sendButton.chordSteersHead,
+    alternateSend: sendButton.alternateSend,
     setActiveSuggestion: picker.navigateSuggestion,
     setDraft,
     setCaret
@@ -394,6 +397,7 @@ export const NativeChatComposerPane = forwardRef<
           imageAttachments={imageAttachments}
           numberImages={Boolean(structuredTransport)}
           attachmentEnvironmentId={structuredTransport?.runtimeEnvironmentId ?? undefined}
+          terminalHost={structuredTransport ? undefined : imageOwner?.runtimeContext}
           {...sendButton}
           isWorking={isWorking}
           isStopping={isStopping}

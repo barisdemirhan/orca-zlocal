@@ -1,4 +1,5 @@
 import { readAutomationTurnResult } from '../../automations/automation-turn-result'
+import { readAgentSessionUsageLimit } from '../../agent-session/failures/agent-session-usage-limit'
 // Normalize explicit hook/OSC status; a guarded interrupt fallback supplies done when the cancellation hook is missing.
 
 import type { ProgramStatusFacet } from '../../program-status/facet'
@@ -22,6 +23,8 @@ import {
   normalizeTurnCompletedAtField,
   normalizeBackgroundCommandsField
 } from './agent-status-field-normalization'
+import { normalizeSleptPromptField, type AgentSleptPrompt } from './agent-slept-prompt'
+export type { AgentSleptPrompt } from './agent-slept-prompt'
 import { assertJsonTextStructureWithinLimits } from '../../json-stream/json-text-structure-limit'
 
 import {
@@ -237,38 +240,6 @@ export const AGENT_STATUS_ASSISTANT_MESSAGE_MAX_LENGTH = 8000
 /** Keep full question JSON/options, with a cap to bound cache; preview cuts would corrupt it. */
 export const AGENT_STATUS_INTERACTIVE_PROMPT_MAX_LENGTH = 16000
 
-/** The question or permission prompt a pane was showing when it was put to sleep. */
-export type AgentSleptPrompt = {
-  toolName?: string
-  toolInput?: string
-  interactivePrompt?: string
-  savedAt: number
-}
-
-function normalizeSleptPromptField(value: unknown): AgentSleptPrompt | undefined {
-  if (typeof value !== 'object' || value === null) {
-    return undefined
-  }
-  const obj = value as Record<string, unknown>
-  if (typeof obj.savedAt !== 'number' || !Number.isFinite(obj.savedAt) || obj.savedAt <= 0) {
-    return undefined
-  }
-  const toolName = normalizeOptionalField(obj.toolName, AGENT_STATUS_TOOL_NAME_MAX_LENGTH)
-  const toolInput = normalizeOptionalField(obj.toolInput, AGENT_STATUS_TOOL_INPUT_MAX_LENGTH)
-  const interactivePrompt = normalizeInteractivePromptField(
-    obj.interactivePrompt,
-    AGENT_STATUS_INTERACTIVE_PROMPT_MAX_LENGTH
-  )
-  if (!toolName && !toolInput && !interactivePrompt) {
-    return undefined
-  }
-  return {
-    ...(toolName ? { toolName } : {}),
-    ...(toolInput ? { toolInput } : {}),
-    ...(interactivePrompt ? { interactivePrompt } : {}),
-    savedAt: obj.savedAt
-  }
-}
 // Re-exported here because every consumer reaches for the entry type and its freshness gate
 // together; the clock rules themselves live in agent-status-freshness.ts.
 
@@ -306,15 +277,17 @@ function normalizeAgentTurnFailure(value: unknown): AgentTurnFailure | undefined
   if (typeof value !== 'object' || value === null) {
     return undefined
   }
-  const { error, message, resetsAt } = value as Record<string, unknown>
+  const { error, message, resetsAt, usageLimit } = value as Record<string, unknown>
   if (typeof error !== 'string' || !/^[a-z][a-z0-9_]{0,63}$/.test(error)) {
     return undefined
   }
   const text = normalizeOptionalMultilineField(message, MAX_PROVIDER_DIAGNOSTIC_CHARS)
   const reset =
     typeof resetsAt === 'number' && Number.isFinite(resetsAt) && resetsAt > 0 ? resetsAt : undefined
+  const limit = readAgentSessionUsageLimit(usageLimit)
   return {
     error,
+    ...(limit ? { usageLimit: limit } : {}),
     ...(text ? { message: text } : {}),
     ...(reset !== undefined ? { resetsAt: reset } : {})
   }
@@ -379,7 +352,10 @@ function normalizeAgentStatusObject(parsed: unknown): ParsedAgentStatusPayload |
       obj.interactivePrompt,
       AGENT_STATUS_INTERACTIVE_PROMPT_MAX_LENGTH
     ),
-    sleptPrompt: normalizeSleptPromptField(obj.sleptPrompt),
+    sleptPrompt: normalizeSleptPromptField(obj.sleptPrompt, {
+      toolName: AGENT_STATUS_TOOL_NAME_MAX_LENGTH,
+      interactivePrompt: AGENT_STATUS_INTERACTIVE_PROMPT_MAX_LENGTH
+    }),
     lastAssistantMessage: normalizeOptionalMultilineField(
       obj.lastAssistantMessage,
       AGENT_STATUS_ASSISTANT_MESSAGE_MAX_LENGTH

@@ -3,14 +3,14 @@ import type {
   TerminalSuspensionResult
 } from '../../../../shared/terminal-suspension'
 import type { DeveloperPermissionStatus } from '../../../../shared/app-lifecycle/permissions/developer-permissions-types'
-import {
-  AUTOMATIC_WORK_RESUME_UNSUPPORTED,
-  type AutomaticWorkResumeOutcome,
-  type AutomaticWorkResumeResult,
-  type AutomaticWorkStatus
+import type {
+  AutomaticWorkResumeOutcome,
+  AutomaticWorkResumeResult,
+  AutomaticWorkStatus,
+  AutomaticWorkStatusOutcome
 } from '../../../../shared/terminal/pty/admission/spawn-admission-contract'
 import { isUnknownRequestTypeError } from '../../endpoint/identity/daemon-endpoint-errors'
-import type { AutomaticWorkRequestType } from '../../admission/daemon-automatic-work-protocol'
+import { requestAutomaticWork } from '../../admission/daemon-automatic-work-protocol'
 import type {
   DaemonAsyncIoHealth,
   DaemonAsyncIoStatus
@@ -81,28 +81,18 @@ export abstract class DaemonPtyHostQueries extends DaemonPtyPreservedHostLoss {
     return 'unknown'
   }
 
-  async getAutomaticWorkStatus(): Promise<AutomaticWorkStatus | null> {
-    const status = await this.requestAutomaticWork<AutomaticWorkStatus>('automaticWorkStatus')
-    return status === AUTOMATIC_WORK_RESUME_UNSUPPORTED ? null : status
-  }
-
-  resumeAutomaticWork(): Promise<AutomaticWorkResumeOutcome> {
-    return this.requestAutomaticWork<AutomaticWorkResumeResult>('resumeAutomaticWork')
-  }
-
-  private async requestAutomaticWork<T>(
-    type: AutomaticWorkRequestType
-  ): Promise<T | typeof AUTOMATIC_WORK_RESUME_UNSUPPORTED> {
+  async getAutomaticWorkStatus(): Promise<AutomaticWorkStatusOutcome> {
     await this.ensureConnected()
-    try {
-      return await this.client.request<T>(type, undefined)
-    } catch (error) {
-      // Unsupported requests cannot prove a recorded pause is absent.
-      if (isUnknownRequestTypeError(error)) {
-        return AUTOMATIC_WORK_RESUME_UNSUPPORTED
-      }
-      throw error
-    }
+    return requestAutomaticWork<AutomaticWorkStatus>(this.client, 'automaticWorkStatus')
+  }
+
+  async resumeAutomaticWork(daemonNonce: string): Promise<AutomaticWorkResumeOutcome> {
+    await this.ensureConnected()
+    return requestAutomaticWork<AutomaticWorkResumeResult>(
+      this.client,
+      'resumeAutomaticWork',
+      daemonNonce
+    )
   }
 
   async closeStartupQueryAuthority(id: string): Promise<number> {

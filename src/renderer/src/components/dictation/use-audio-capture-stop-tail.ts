@@ -1,4 +1,4 @@
-import { useCallback, type MutableRefObject } from 'react'
+import { useCallback, useEffect, useRef, type MutableRefObject } from 'react'
 
 export type StopCaptureOptions = {
   preserveBufferedAudio?: boolean
@@ -31,5 +31,23 @@ export function useAudioCaptureStopTail(
       })
     },
     [isCapturingRef, startRequestRef, stop]
+  )
+}
+
+/** Releases the microphone when the owner unmounts mid-capture. */
+export function useAudioCaptureUnmount(
+  isCapturingRef: MutableRefObject<boolean>,
+  startRequestRef: MutableRefObject<number>,
+  release: () => void
+): void {
+  const releaseRef = useRef(release)
+  releaseRef.current = release
+  useEffect(
+    () => () => {
+      startRequestRef.current += 1
+      isCapturingRef.current = false
+      releaseRef.current()
+    },
+    [isCapturingRef, startRequestRef]
   )
 }
