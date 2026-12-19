@@ -2,13 +2,18 @@ import { recordCollapsedGroupChanges } from '@/store/slices/ui/collapsed-group-t
 import { getCrossHostProjectGroupMerge } from '../../../../../../shared/sidebar-list/sections/cross-host-project-group-merge'
 import {
   getProjectGroupHeaderKey,
+  isProjectGroupHeaderKey,
   isProjectOrPinnedSectionGroupKey
 } from '../../../../../../shared/sidebar-list/sections/group-keys'
 import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
 import type { HostSectionRow } from '../../../../../../shared/sidebar-list/hosts/host-section-rows'
+import { computeUnmountedSidebarRows } from './visible-worktrees'
 
-export function getRenderedProjectCollapseKeys(rows: readonly HostSectionRow[]): string[] {
-  const keys = new Set<string>()
+export function getRenderedProjectCollapseKeys(
+  rows: readonly HostSectionRow[],
+  visibleKeys?: readonly string[]
+): string[] {
+  const keys = new Set(visibleKeys)
   for (const row of rows) {
     if (row.type !== 'header') {
       continue
@@ -78,15 +83,17 @@ export function areAllProjectsCollapsed(
   return projectKeys.length > 0 && projectKeys.every((key) => collapsedGroups.has(key))
 }
 
-// Expanding clears pinned and every project key, including hidden nested projects.
 export function setAllProjectsCollapsed(
   collapsedGroups: ReadonlySet<string>,
   projectKeys: readonly string[],
   collapsed: boolean
 ): Set<string> {
-  const keys = collapsed
-    ? projectKeys
-    : [...collapsedGroups].filter(isProjectOrPinnedSectionGroupKey)
+  let keys = projectKeys
+  // Reveal nested headers without lifting host or workspace filters.
+  if (!collapsed && projectKeys.some(isProjectGroupHeaderKey)) {
+    const expanded = new Set([...collapsedGroups].filter((key) => !isProjectGroupHeaderKey(key)))
+    keys = getRenderedProjectCollapseKeys(computeUnmountedSidebarRows(expanded), projectKeys)
+  }
   const next = new Set(collapsedGroups)
   for (const key of keys) {
     if (collapsed) {
