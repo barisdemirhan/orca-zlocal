@@ -1,3 +1,4 @@
+import { NativeChatSubagentSheetHost } from '../../subagents/NativeChatSubagentSheetLayer'
 import { Suspense, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
 import type { RuntimeClientTarget } from '../../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
@@ -45,6 +46,14 @@ const WorkerDockProviderDetailsDialog = lazyWithRetry(
   { reloadKey: 'worker-dock-provider-details-dialog' }
 )
 
+const WorkerDockCommandSheet = lazyWithRetry(
+  () =>
+    import('./dock/WorkerDockCommandSheet').then((module) => ({
+      default: module.WorkerDockCommandSheet
+    })),
+  { reloadKey: 'worker-dock-command-sheet' }
+)
+
 /** An exited worker whose dispatch is still open is not settled: with the feed away it has no Stop. */
 function workerDockRowSettled(row: { state: string; settlement: string | null }): boolean {
   return (
@@ -58,6 +67,7 @@ export function NativeChatStructuredSessionStatus(props: {
   sessionId: string
   target?: RuntimeClientTarget
   /** The session's own status row, whose verdict the strip's children read; also names the pane a picked agent opens in. */
+  worktreeId?: string | null
   paneKey: string
   isVisible: boolean
   /** The session's background work. */
@@ -66,6 +76,8 @@ export function NativeChatStructuredSessionStatus(props: {
   /** The agent whose view the pane shows, marked current in the strip. */
   currentAgentId?: string | null
 }): React.JSX.Element {
+  const sheetHost = useContext(NativeChatSubagentSheetHost)
+  const CommandDetails = sheetHost ? WorkerDockCommandSheet : WorkerDockProviderDetailsDialog
   const [expanded, setExpanded] = useState<{ sessionId: string; expanded: boolean } | null>(null)
   const childRowContext = useStructuredSessionChildRowContext(
     props.paneKey,
@@ -281,10 +293,12 @@ export function NativeChatStructuredSessionStatus(props: {
       </AgentHubWorkerOpenInMainContext.Provider>
       {shownDetails ? (
         <Suspense fallback={null}>
-          <WorkerDockProviderDetailsDialog
-            row={shownDetails.row}
+          <CommandDetails
+            row={controlledWorkerRows.get(shownDetails.row.id) ?? shownDetails.row}
             opener={shownDetails.opener}
             openerPane={shownDetails.pane}
+            paneKey={props.paneKey}
+            worktreeId={props.worktreeId}
             sessionId={props.sessionId}
             target={target}
             onClose={() => setProviderDetails(null)}

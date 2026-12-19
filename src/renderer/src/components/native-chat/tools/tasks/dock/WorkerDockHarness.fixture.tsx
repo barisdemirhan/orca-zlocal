@@ -11,7 +11,7 @@ import { workerDockFixturePane } from './worker-dock-pane-fixture'
 import { NativeChatBackgroundTasksStatus } from '../NativeChatBackgroundTasksStatus'
 import type { WorkerDockRowView } from './WorkerDockRow'
 import { SOURCE, seed, worker, type Seed } from './worker-dock-seed-fixture'
-import { WorkerDockProviderDetailsDialog } from './WorkerDockProviderDetailsDialog'
+import { WorkerDockCommandSheet } from './WorkerDockCommandSheet'
 import { useWorkerDockExpandedDetail } from './worker-dock-open'
 
 // A live strip for the rendered interaction suite (tests/tools/worker-dock-rendered): it keeps its
@@ -233,9 +233,10 @@ function Harness({
         onClearAll={owner.clearAll}
       />
       {shown ? (
-        <WorkerDockProviderDetailsDialog
+        <WorkerDockCommandSheet
           row={shown.row}
           opener={shown.opener}
+          paneKey="worker-dock-fixture"
           sessionId={SOURCE}
           target={LOCAL}
           onClose={() => setShown(null)}
