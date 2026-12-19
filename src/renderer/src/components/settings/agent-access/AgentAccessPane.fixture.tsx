@@ -4,13 +4,14 @@ import { stubBots } from '../../../component-fixtures/fixture-bots'
 import { getDefaultSettings } from '../../../../../shared/orca-profiles/constants'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 import { useAppStore } from '@/store'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { SettingsSection } from '../section-layout/SettingsSection'
 import { AgentAccessPane } from './AgentAccessPane'
 
 const NOW = 1_780_000_000_000
 
 function Pane(): React.JSX.Element | null {
-  const settings = useAppStore((state) => state.settings)
+  const settings = useAppStoreKey('settings')
   if (!settings) {
     return null
   }
