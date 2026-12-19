@@ -1,6 +1,7 @@
 // What a look-around run may do: read. Enforced where tools are called and where Orca's own
 // commands are answered, never by asking the model. Anything not listed is refused.
 import type { ConnectorActionArgs } from '../../shared/connector-action-contract'
+import { BOT_CHAT_CHANGE_VERBS } from '../../shared/bots/chat-manage/bot-chat-manage-params'
 import { CLI_BOOLEAN_FLAGS, CLI_GLOBAL_VALUE_FLAGS } from '../../shared/cli/cli-argument-boundary'
 import {
   BOT_CLI_PREFIX,
@@ -179,6 +180,12 @@ function partRefusal(part: string, shell: LookAroundShell): string | null {
   }
   if (name === 'orca bot chats' && cliPositionalWords(args).includes('open')) {
     return notARead('"orca bot chats open" changes which tabs are open')
+  }
+  if (
+    name === 'orca bot chats' &&
+    cliPositionalWords(args).some((word) => BOT_CHAT_CHANGE_VERBS.has(word))
+  ) {
+    return notARead('this "orca bot chats" command changes chats')
   }
   if (program === 'gh' && !ghStaysOnGitHub(args)) {
     return notARead(`"${name}" may only read github.com, without --web`)

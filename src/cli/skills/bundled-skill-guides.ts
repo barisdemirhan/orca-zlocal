@@ -2123,6 +2123,7 @@ const ORCA_CLI_TAKEOVER_REFERENCE_MARKDOWN = [
   "## Other chats (`bot chats` & `--chat new`)",
   "",
   "- **List chats**: `ORCA bot chats [--bot <name>]` lists your other chats (or another bot's) with each chat's title, last ask, and last answer.",
+  "- **Tidy your chats** (`ORCA bot chats <verb> <id>`; `--help` shows each): `archive`, `unarchive`, `pin`, `rename --title` and `tag --add` on your own when your owner asks or a chat is clearly finished; `search <words>` finds one. Delete only with `bot chats delete <id>`: Orca shows your owner a card and deletes nothing until they accept (a chat with open work is refused), so prefer archive. `tidy --older-than 30d` only lists old chats; show your owner the list first, then add `--apply`. `snooze <id> --until <time>` hides a chat and wakes it then (an automation); `handoff <id> --to <bot>` passes one to another bot.",
   "- **Ask another chat**: when asked about another chat (\"ask my other chat about X\", \"what did the PR chat decide\"), pick it by title and last ask, then read its last answer there or ask it with:",
   "  ```text",
   "  ORCA orchestration send --to bot:<name> --chat <id> --type question --subject '<topic>' --body-file <file>",
