@@ -1,7 +1,6 @@
 import type { SqliteRow } from '../../sqlite/sqlite-statement'
 import {
-  JOURNAL_ASYNC_QUESTION_HISTORY,
-  JOURNAL_ASYNC_QUESTION_ROWS,
+  JOURNAL_ASYNC_QUESTION_SCANS,
   JOURNAL_PERSON_PROMPT_ROWS
 } from './database/journal-async-question-index'
 import { hasJournalLookupIndex } from './journal-sql-index-presence'
@@ -45,6 +44,10 @@ export function* sqlJournalStatusItems(
       break
     case 'boundary':
       predicates.push('turn_marker=1')
+      // The visible-position index scans every tool and text update after the last marker.
+      indexedBy = raw
+        ? 'INDEXED BY journal_items_raw_turn_marker'
+        : 'INDEXED BY journal_items_turn_marker'
       single = true
       break
     case 'next-execution-turn':
@@ -97,8 +100,6 @@ export function* sqlJournalStatusItems(
             selection.after.ordinal
           )
           ascending = true
-          // The walk usually stops at the first row, so its pages start small.
-          limit = 1
         }
         if (selection.before) {
           predicates.push('(sequence,sequence_index,ordinal)<(?,?,?)')
@@ -123,12 +124,9 @@ export function* sqlJournalStatusItems(
       }
       break
     case 'async-question-candidates':
-      // Newest first from the partial index; the shared rule decides which ones are questions.
-      predicates.push(JOURNAL_ASYNC_QUESTION_ROWS)
-      single = true
-      break
     case 'async-question-history':
-      predicates.push(JOURNAL_ASYNC_QUESTION_HISTORY)
+      // Newest first; callers stop early, so pages start at one row and grow.
+      predicates.push(JOURNAL_ASYNC_QUESTION_SCANS[selection.kind])
       limit = 1
       break
     case 'assistant-exists':
@@ -221,8 +219,13 @@ export function* sqlJournalStatusItems(
   if (maxRows === 0) {
     return
   }
-  if (maxRows !== undefined) {
-    limit = Math.min(1, maxRows)
+  // Status usually takes only the newest candidate. Grow pages when it walks further back.
+  if (
+    selection.kind === 'turns' ||
+    selection.kind === 'users' ||
+    selection.kind === 'assistant-prose'
+  ) {
+    limit = 1
   }
   const columns =
     selection.kind === 'reply-boundaries'

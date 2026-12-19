@@ -14,6 +14,11 @@ export const JOURNAL_ASYNC_QUESTION_HISTORY = `( (${JOURNAL_ASYNC_QUESTION_ROWS}
 
 /** Added without a user_version change, so an older build still opens the journal and SQLite keeps
  *  them current for its writes too. The first build scans the table once, in the journal worker. */
+export const JOURNAL_ASYNC_QUESTION_SCANS = {
+  'async-question-candidates': JOURNAL_ASYNC_QUESTION_ROWS,
+  'async-question-history': JOURNAL_ASYNC_QUESTION_HISTORY
+} as const
+
 export const JOURNAL_ASYNC_QUESTION_INDEXES = `CREATE INDEX IF NOT EXISTS journal_items_async_question
   ON journal_items(session_id,epoch,sequence,sequence_index,ordinal)
   WHERE hidden=0 AND ${JOURNAL_ASYNC_QUESTION_ROWS};
