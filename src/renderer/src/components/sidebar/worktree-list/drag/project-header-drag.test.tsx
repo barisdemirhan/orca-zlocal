@@ -68,6 +68,12 @@ function setupHarness(repos: readonly Repo[]) {
       repoById,
       getLiveRepos: () => repos,
       usesProjectGroupOrdering: false,
+      groupDrop: {
+        projectGroups: [],
+        canReorder: true,
+        canDropOnProjectGroupHeaders: false,
+        onCommitMoveToProjectGroup: vi.fn()
+      },
       onCommitRepoOrder,
       onCommitProjectGroupOrder,
       getScrollContainer: () => scrollRef.current

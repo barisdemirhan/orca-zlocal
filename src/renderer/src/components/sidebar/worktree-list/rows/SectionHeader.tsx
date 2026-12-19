@@ -8,6 +8,7 @@ import type { VirtualItem } from '@tanstack/react-virtual'
 import { cn } from '@/lib/class-names'
 import { RepoIconGlyph } from '@/components/repo/repo-icon'
 import { RepoMark } from '@/components/repo/RepoMark'
+import { CrossHostProjectGroupHostMarks } from './CrossHostProjectGroupHostMarks'
 import { RepoForkIndicator } from '@/components/repo/repo-fork-indicator'
 
 import '@/store/project-groups/project-group-owner-routing'
@@ -47,6 +48,7 @@ import {
 import { RepoHeaderMenuScope, RepoHeaderRepoButtons } from './repo-header-project-actions'
 import { shouldIgnoreRepoHeaderToggle, toggleSectionHeaderCollapse } from './header-event-guards'
 import { SectionHeaderCollapseAffordance } from './SectionHeaderCollapseAffordance'
+import { getProjectHeaderDragFlags } from '../drag/project-group-header-drop-target'
 import { getWorktreeOptionId } from './option-dom'
 import type { SectionHeaderRowContext } from './section-header-row-context'
 import type { Translate } from '@/i18n/use-translate'
@@ -108,15 +110,12 @@ export function renderWorktreeSectionHeaderRow(
         getRootProjectHeaderOccurrenceKey(rootProjectHeaderKey)
       ))
     : undefined
-  const isDraggableRepoHeader = Boolean(
-    headerDrag.canReorderRepoHeaders &&
-    projectIdForHeader &&
-    repoHeaderBucketKey &&
-    (window.api?.ownership?.dropTarget ||
-      (rootProjectHeaderCount !== undefined
-        ? rootProjectHeaderCount > 1
-        : (headerDrag.sidebarRepoHeaderIdsByBucket.get(repoHeaderBucketKey)?.length ?? 0) > 1))
-  )
+  const repoDrag = getProjectHeaderDragFlags(headerDrag, {
+    projectId: projectIdForHeader,
+    bucketKey: repoHeaderBucketKey,
+    projectGroupId: projectGroupIdForHeader,
+    siblingCount: rootProjectHeaderCount
+  })
   const isDraggableProjectGroupHeader = Boolean(
     headerDrag.canReorderProjectGroupHeaders &&
     projectGroupDragIdForHeader &&
@@ -126,9 +125,6 @@ export function renderWorktreeSectionHeaderRow(
       : (headerDrag.sidebarProjectGroupHeaderIdsByBucket.get(projectGroupHeaderBucketKey)?.length ??
           0) > 1)
   )
-  const isDraggingThis =
-    headerDrag.canReorderRepoHeaders &&
-    headerDrag.repoDrag.state.draggingRepoId === projectIdForHeader
   const isDraggingThisProjectGroup =
     headerDrag.canReorderProjectGroupHeaders &&
     headerDrag.projectGroupDrag.state.draggingGroupId === projectGroupDragIdForHeader
@@ -227,7 +223,8 @@ export function renderWorktreeSectionHeaderRow(
                 : undefined
             }
             // Padding remains a drag handle; only the title shows grab so action buttons never inherit it.
-            data-repo-header-drag-handle={isDraggableRepoHeader ? '' : undefined}
+            data-repo-header-drag-handle={repoDrag.isDraggableRepoHeader ? '' : undefined}
+            data-project-group-drop-id={projectGroupIdForHeader}
             data-project-group-header-id={projectGroupDragIdForHeader}
             data-project-group-header-index={projectGroupHeaderIndex}
             data-project-group-header-bucket={projectGroupHeaderBucketKey}
@@ -242,14 +239,15 @@ export function renderWorktreeSectionHeaderRow(
             data-workspace-pin-drop-target={isPinnedHeader ? '' : undefined}
             className={cn(
               'group relative flex h-7 w-full items-center gap-1.5 pr-2 text-left transition-all',
-              (isDraggableRepoHeader || isDraggableProjectGroupHeader) && 'select-none',
+              (repoDrag.isDraggableRepoHeader || isDraggableProjectGroupHeader) && 'select-none',
               canToggle &&
-                !(isDraggableRepoHeader || isDraggableProjectGroupHeader) &&
+                !(repoDrag.isDraggableRepoHeader || isDraggableProjectGroupHeader) &&
                 'cursor-pointer',
               ctx.highlightedRevealRowKey === row.key &&
                 'rounded-md bg-worktree-sidebar-accent ring-1 ring-worktree-sidebar-ring/50',
-              (isDraggingThis || isDraggingThisProjectGroup) &&
+              (repoDrag.isDraggingThis || isDraggingThisProjectGroup) &&
                 'bg-accent/80 ring-1 ring-ring/40 shadow-md rounded-md scale-[1.01]',
+              repoDrag.projectGroupDropTargetClass,
               headerWorkspaceStatus &&
                 ctx.dragOverStatus === headerWorkspaceStatus &&
                 'rounded-md bg-worktree-sidebar-accent ring-1 ring-worktree-sidebar-ring/40',
@@ -285,7 +283,7 @@ export function renderWorktreeSectionHeaderRow(
                 : undefined
             }
             onPointerDown={
-              isDraggableRepoHeader && headerRepo
+              repoDrag.isDraggableRepoHeader && headerRepo
                 ? (event) => headerDrag.repoDrag.onHandlePointerDown(event, headerRepo)
                 : isDraggableProjectGroupHeader && projectGroupDragIdForHeader
                   ? (event) =>
@@ -313,12 +311,12 @@ export function renderWorktreeSectionHeaderRow(
           >
             {/* Stretch the title’s grab area to row height; action attributes exclude buttons while padding still arms drag. */}
             <div
-              data-repo-header-drag-handle={isDraggableRepoHeader ? '' : undefined}
+              data-repo-header-drag-handle={repoDrag.isDraggableRepoHeader ? '' : undefined}
               data-project-group-header-drag-handle={isDraggableProjectGroupHeader ? '' : undefined}
               className={cn(
                 'flex min-w-0 flex-1 items-center gap-1.5 self-stretch',
                 hostContext && 'can-hover:pr-18',
-                (isDraggableRepoHeader || isDraggableProjectGroupHeader) &&
+                (repoDrag.isDraggableRepoHeader || isDraggableProjectGroupHeader) &&
                   'cursor-grab active:cursor-grabbing'
               )}
             >
@@ -351,6 +349,7 @@ export function renderWorktreeSectionHeaderRow(
                   </div>
                   {isPinnedHeader ? collapseAffordance : null}
                   {hostContext ? <ProjectHeaderHostLabel context={hostContext} /> : null}
+                  <CrossHostProjectGroupHostMarks groupId={projectGroupIdForHeader} ctx={ctx} />
                   <RepoForkIndicator upstream={row.repo?.upstream} />
                   <FolderPathStatusIndicator status={projectGroupPathStatus} />
                   <FolderGroupWslBridgeOfflineIndicator
