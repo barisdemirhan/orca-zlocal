@@ -1,3 +1,5 @@
+import { BOTS_CHAT_TREE_CONNECTOR_ORIGINS_CAPABILITY } from '../../../../shared/bot-runtime-capabilities'
+import type { BotChatOrigin, BotChatTreeChat } from '../../../../shared/bots/bot-chat-tree'
 import { SHARE_BY_BOT, SHARE_SCOPED } from '../../../../shared/bots/bot-share-rpc-methods'
 import { BOT_CHATS_MANAGE_METHODS } from './bots-chats-manage'
 import { markBotChatTree } from '../../../bots/chat-manage/bot-chat-marks'
@@ -61,6 +63,44 @@ function chatTreeViewerOf(
     : { person: { accountId: share.accountId }, ownerName: hostOwnerName() }
 }
 
+const LEGACY_CHAT_ORIGINS = new Set<BotChatOrigin>([
+  'home',
+  'slack',
+  'linear',
+  'github',
+  'automation',
+  'side'
+])
+
+// Remove when every supported release renders Discord/Telegram/Lark/iMessage chat origins (BOTS_CHAT_TREE_CONNECTOR_ORIGINS_CAPABILITY).
+function readsConnectorOrigins(
+  context: Pick<RpcContext, 'clientKind' | 'clientCapabilities'>
+): boolean {
+  // An in-process or local-socket caller is this build; only a negotiated client can predate it.
+  return (
+    context.clientKind === undefined ||
+    context.clientCapabilities?.includes(BOTS_CHAT_TREE_CONNECTOR_ORIGINS_CAPABILITY) === true
+  )
+}
+
+function botChatOriginsForClient<T extends { chats: BotChatTreeChat[] }>(
+  result: T,
+  context: Pick<RpcContext, 'clientKind' | 'clientCapabilities'>
+): T {
+  if (readsConnectorOrigins(context)) {
+    return result
+  }
+  let changed = false
+  const chats = result.chats.map((chat) => {
+    if (LEGACY_CHAT_ORIGINS.has(chat.origin)) {
+      return chat
+    }
+    changed = true
+    return { ...chat, origin: 'side' as const }
+  })
+  return changed ? { ...result, chats } : result
+}
+
 export const BOT_CHAT_TREE_METHODS = [
   defineMethod({
     name: 'bots.chatTree',
@@ -78,7 +118,10 @@ export const BOT_CHAT_TREE_METHODS = [
           : { ...params, chatId: hostChatId(params.chatId, viewer.person) }
       const parts = await readSharedBotChatTreeParts(runtime, read)
       const view = botChatTreeForViewer(parts.tree, viewer, { page: params.chatId !== undefined })
-      const people = withBotChatPeople(runtime, bot, view, viewer.person, hostWorkOf(parts))
+      const people = botChatOriginsForClient(
+        withBotChatPeople(runtime, bot, view, viewer.person, hostWorkOf(parts)),
+        context
+      )
       return bot && viewer.person === 'owner' ? markBotChatTree(bot.id, people) : people
     }
   }),
@@ -116,17 +159,20 @@ export const BOT_CHAT_TREE_METHODS = [
         .treeParts(params.botId)
         .then(hostWorkOf)
         .catch(() => undefined)
-      return withBotChatPeople(
-        context.runtime,
-        bot,
-        await searchBotChats(
-          host,
-          params,
-          viewer,
-          botChatsOfPerson(context.runtime, bot, viewer.person, params.person, work)
+      return botChatOriginsForClient(
+        withBotChatPeople(
+          context.runtime,
+          bot,
+          await searchBotChats(
+            host,
+            params,
+            viewer,
+            botChatsOfPerson(context.runtime, bot, viewer.person, params.person, work)
+          ),
+          viewer.person,
+          work
         ),
-        viewer.person,
-        work
+        context
       )
     }
   }),
