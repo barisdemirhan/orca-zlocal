@@ -27,6 +27,18 @@ export function structuredAgentSessionAttachEventTarget(
       }
     },
     observeSettledTurns: (listener) =>
-      context.sessions.observeSettledTurns(sessionId, attached.journal, listener)
+      context.sessions.observeSettledTurns(sessionId, attached.journal, listener),
+    onCompacted: () => {
+      context.deps.turnContext?.compacted?.(sessionId)
+      void context.deps.store
+        .updateRecord(sessionId, { kind: 'clear-bot-context-keys', fence })
+        .catch((error) =>
+          context.deps.logger.warn('failed to clear bot context keys after compaction', {
+            scope: 'compaction-clear',
+            sessionId,
+            error
+          })
+        )
+    }
   }
 }
