@@ -10,6 +10,7 @@ import type { AgentSessionLaunchAccountProof } from '../../../runtime/agent-sess
 import type { StructuredAgentSessionDispatchInput } from './structured-agent-session-dispatch-input'
 import type { AiVaultConversationCopy } from '../../../../shared/ai-vault/resume/ai-vault-resume-preparation'
 import type { StructuredAgentSessionAdapterControls as AdapterControls } from './structured-agent-session-adapter-account'
+import type { AgentSessionProviderHandleLink } from '../../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle'
 import type {
   AgentSessionRewindFork,
   AgentSessionRewindSupport
@@ -19,7 +20,6 @@ import type { AgentSessionRewindReason } from '../../../../shared/agent-session/
 
 import type { AgentJournalTurnItem } from '../../../../shared/agent-session/journal/agent-session-journal-types'
 import type { AgentJournalItemIdentity } from '../../../../shared/agent-session/journal/agent-session-journal-identity'
-import type { AgentSessionProviderHandleLink } from '../../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle'
 import type { AgentSessionAccountHome } from '../../../../shared/agent-session/lifecycle/accounts/agent-session-account-home'
 import type {
   AgentSessionExecutionLocation,
@@ -48,6 +48,7 @@ import type {
 } from '../startup/structured-agent-session-startup-attempt-contract'
 import type { AgentSessionCreatePhaseRecorder } from '../../../observability/agent-session-instrumentation'
 import type { AgentSessionStartFailure } from '../startup/structured-agent-session-start-failure'
+import type { StructuredAgentSessionPluginUiAdapter } from './structured-agent-session-plugin-ui-adapter'
 import type {
   StructuredAgentSessionProviderOpen,
   StructuredAgentSessionProviderOpenResult
@@ -369,6 +370,7 @@ export type StructuredAgentSessionAdapter = AdapterControls & {
   promptSuggestionReaderExpected?(sessionId: string): void
   /** Prepare an open provider session for chat deletion before closing it (e.g. interrupt/unsubscribe subtree). */
   prepareChatDelete?(sessionId: string, rootThreadIds?: readonly string[]): Promise<void>
+  pluginUi?: StructuredAgentSessionPluginUiAdapter
   /** True proves child exit; root/processless verdicts throw only after finalization (stopAgentSessionProviderRoot). */
   closeSession?(
     sessionId: string,

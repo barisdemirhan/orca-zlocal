@@ -22,6 +22,8 @@ it('settles a follow-up cancelled by the automatic dead-login Stop as not run', 
     childWork: { observe: () => {} },
     backgroundTasks: { observe: () => {} },
     commands: { observe: () => false },
+    pluginSurfaces: { observe: () => null },
+    pluginUi: { observe: () => {} },
     dispatchSequence: 0,
     dispatchWaiters: [],
     retiredDispatchWaiters: []
@@ -68,6 +70,8 @@ it('publishes a mid-chat commands_changed skill straight into the slash menu pic
     childWork: { observe: () => {} },
     backgroundTasks: { observe: () => {} },
     commands: catalog,
+    pluginSurfaces: { observe: () => null },
+    pluginUi: { observe: () => {} },
     events: { publish }
   } as unknown as ClaudeSession
 

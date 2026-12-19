@@ -1389,7 +1389,9 @@
     "agentSession.subscribeVoice",
     "diagnostics.botAlerts",
     "orchestration.gateResolveByUser",
-    "terminal.suspension"
+    "terminal.suspension",
+    "agentSession.pluginUiAction",
+    "agentSession.pluginUiClient"
   ],
   "hostWindow": {
     "refused": ["terminal.reveal"],

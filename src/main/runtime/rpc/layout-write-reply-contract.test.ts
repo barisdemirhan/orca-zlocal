@@ -456,6 +456,8 @@ const NOT_LAYOUT_WRITES = new Set([
   'agentSession.mcpAppSetModelContext',
   'agentSession.modelCatalog',
   'agentSession.options',
+  'agentSession.pluginUiAction',
+  'agentSession.pluginUiClient',
   'agentSession.queuedMessageDelete',
   'agentSession.queuedMessageEditHold',
   'agentSession.queuedMessageMove',

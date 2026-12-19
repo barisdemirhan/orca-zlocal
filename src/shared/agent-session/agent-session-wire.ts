@@ -34,6 +34,7 @@ import type { NativeChatSubagentEntry } from '../native-chat/native-chat-types'
 import type { AgentSessionStatusPermissionFields } from './options/permissions/agent-session-status-permission-fields'
 import type { StructuredAgentSessionTargetSelection } from './requests/structured-agent-session-send-mutation'
 import type { StructuredAgentSessionProjectedStatus } from './view/structured-agent-session-projection'
+import type { AgentSessionPluginSurfaceFields } from './plugin-surfaces/agent-session-plugin-surface-wire'
 
 import type {
   AgentSessionTurnActivity,
@@ -188,6 +189,7 @@ export type AgentSessionSubscribeEvent =
       /** On a catch-up page with more behind it; absent on the last, live, and from older hosts. */
       hasNewer?: true
     } & AgentSessionCurrentWorkFields &
+      AgentSessionPluginSurfaceFields &
       AgentSessionFrameFields)
   | ({
       type: 'reset'

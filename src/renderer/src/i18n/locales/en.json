@@ -24892,6 +24892,16 @@
         "stagedReadFailed": "Orca can't read this file. It may have been moved or changed. Attach it again."
       },
       "settings": "Chat settings",
+      "pluginStatus": {
+        "label": "Plugin status"
+      },
+      "pluginPane": {
+        "close": "Close pane"
+      },
+      "pluginBand": {
+        "collapse": "Hide plugin panel",
+        "collapsed": "▸ plugin panel hidden · click to show"
+      },
       "composerWorkspace": {
         "copyFailed": "Failed to copy",
         "copyIdentity": "Copy {{value0}}",

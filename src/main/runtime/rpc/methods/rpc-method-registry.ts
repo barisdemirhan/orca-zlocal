@@ -91,6 +91,7 @@ import { STRUCTURED_AGENT_SESSION_VISUAL_METHODS } from './structured-sessions/a
 import { STRUCTURED_AGENT_SESSION_AGENTS_METHODS } from './structured-sessions/catalog/structured-agent-session-agents'
 import { STRUCTURED_AGENT_SESSION_METHODS } from './structured-sessions/structured-agent-session'
 import { STRUCTURED_AGENT_SESSION_VOICE_METHODS } from './structured-agent-session-voice'
+import { STRUCTURED_AGENT_SESSION_PLUGIN_UI_ACTION_METHODS } from './structured-sessions/conversation/structured-agent-session-plugin-ui-action'
 import { AGENT_ACTIVITY_METHODS } from './workspaces/agent-activity-methods'
 import { TERMINAL_DAEMON_METHODS } from './terminal/terminal-daemon'
 import { CLIENT_UI_METHODS } from './client-state/client-ui'
@@ -128,6 +129,7 @@ const CORE_RPC_METHODS = [
   ...STRUCTURED_AGENT_SESSION_AGENTS_METHODS,
   ...STRUCTURED_AGENT_SESSION_METHODS,
   ...STRUCTURED_AGENT_SESSION_VOICE_METHODS,
+  ...STRUCTURED_AGENT_SESSION_PLUGIN_UI_ACTION_METHODS,
   ...AGENT_ACTIVITY_METHODS,
   ...AGENT_LAUNCH_METHODS
 ] as const

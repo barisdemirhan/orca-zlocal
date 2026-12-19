@@ -28,6 +28,7 @@ import {
   structuredSendAnswer
 } from '../delivery/structured-agent-session-queued-send-answer'
 import type { StructuredAgentSessionHostRuntimeState } from './structured-agent-session-host-runtime-state'
+import { structuredAgentSessionPluginUiReads } from '../providers/structured-agent-session-plugin-ui-adapter'
 import type { JournalMailAttempt } from '../../agent-session-journal/journal-mail-observation'
 import { compareAgentJournalItems } from '../../../../shared/agent-session/journal/agent-session-journal-position'
 import {
@@ -218,6 +219,7 @@ export function createStructuredAgentSessionConversationReads(context: () => Rea
       background: { subscribe: (input: AgentSessionSubscribeInput) => Promise<() => void> }
     ): Promise<() => void> =>
       atRestHistory.subscribe(input, (wrapped) => background.subscribe(wrapped)),
+    ...structuredAgentSessionPluginUiReads(() => context().deps),
     revealSession: (id: string) => revealStructuredAgentSession(context().deps, id, openForReveal),
     sessionAgent: (id: string) => context().deps.store.getConversation(id)?.provider ?? null,
     /** After an out-of-turn options write, so an open tab re-reads the chat's options. */

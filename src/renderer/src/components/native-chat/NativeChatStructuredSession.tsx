@@ -42,8 +42,9 @@ import { useNativeChatProvisionalLaunch } from './host-access/use-native-chat-pr
 import { NativeChatRowActionsProvider } from './messages/actions/NativeChatRowActionsProvider'
 import { useNativeChatBotHome } from './NativeChatBotHomeScope'
 import { useNativeChatPaneFork } from '@/components/native-chat/messages/actions/use-native-chat-fork'
+import { NativeChatPluginTranscript } from './plugin-surfaces/NativeChatPluginFrame'
+import { useNativeChatPluginPromptFill } from './plugin-surfaces/use-native-chat-plugin-prompt-fill'
 import { NativeChatRewindDialogHost } from '@/components/native-chat/messages/actions/NativeChatRewindDialog'
-import { NativeChatDockTranscript } from './pane/dock/NativeChatDock'
 import { structuredAgentLabel } from '@/lib/agent-session/launch/structured-agent-session-launch-label'
 import { useNativeChatStructuredComposerTransport } from '@/components/native-chat/composer/submit/use-native-chat-structured-composer-transport'
 import { BotChatSwitchScopeContext, useBotChatHarnessSwitch } from '../bots/bot-chat-switch'
@@ -79,6 +80,7 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
     useNativeChatStructuredSessionController(props, provisionalLaunch)
   const activeAgent = hostExecution.agent ?? props.agent
   const activeProps = activeAgent === props.agent ? props : { ...props, agent: activeAgent }
+  useNativeChatPluginPromptFill(controller.pluginPromptFills, props.sessionId, focusComposer)
   useRecheckNativeChatFileLinksWhenTurnEnds(controller.isWorking)
   const { optionPickerRequest, setOptionPickerRequest, transcriptResetCount } =
     useNativeChatSessionSwapState(props.sessionId, controller.epoch, controller.contextClear.clears)
@@ -241,6 +243,74 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
       focusComposer
     }
   }
+  const footer = (
+    <NativeChatUsageLimitActionsProvider {...usageProviderProps}>
+      <Orb.Dock shown={!readFailure?.final} pane={activeProps} controller={controller}>
+        {subagents.dock}
+        <NativeChatPairedServerAskStack {...pairedAsks} />
+        <Orb.PromptSlot
+          pane={activeProps}
+          prompt={prompt}
+          appearanceStyle={surface.appearance}
+        >
+          {composerShown ? null : <NativeChatPromptSlotNotices notices={notices} />}
+          {subagents.promptSlot(
+            <NativeChatStructuredPaneSlotCard
+              pane={props}
+              prompt={prompt}
+              respond={submits.respond}
+              controller={controller}
+              transport={transport}
+              agentLabel={agentLabel}
+              paneKey={paneKey}
+              worktreeId={ownerWorktreeId}
+              answerInputRef={questionAnswerInputRef}
+            />
+          )}
+        </Orb.PromptSlot>
+        {nativeChatStructuredAsyncQuestion(
+          activeProps,
+          controller,
+          session,
+          transport,
+          submits
+        )}
+        <NativeChatStructuredComposerTrayStack
+          hideTabStrips={prompt !== null}
+          runtimeContext={imageRuntimeContext}
+          {...{ controller, pane: activeProps, transport, focusComposer }}
+          queue={{
+            controller: submits.queuedMessages,
+            chatWorktreeId: ownerWorktreeId ?? null,
+            agentName: agentLabel,
+            statedFailures: startFailures,
+            steerHeld: bot.stopControls.stopping || hostHeld,
+            hideSwitchBadge: hidePreWorkSwitchUi,
+            focusComposer,
+            editAttachTo: { terminalTabId: props.tabId, agent: activeAgent, transport }
+          }}
+        />
+        <NativeChatBotAskCards bot={chatBot} sessionId={props.sessionId} />
+        <NativeChatStructuredDockFooter
+          pane={activeProps}
+          paneKey={paneKey}
+          composerRef={composerRef}
+          composerShown={composerShown}
+          botServerDown={botOutage !== null}
+          hostOutage={hostOutage}
+          install={install}
+          setupFailedInCard={viewState.kind === 'ready' && bot.setupFailed}
+          composerStopControls={bot.stopControls.composer}
+          steerHead={
+            bot.stopControls.stopping ? undefined : submits.queuedMessages.steerHead
+          }
+          transport={transport}
+          notices={notices}
+          messages={session.messages}
+        />
+      </Orb.Dock>
+    </NativeChatUsageLimitActionsProvider>
+  )
   return (
     <NativeChatAntigravityAuthProvider target={install.antigravityAuth}>
       <NativeChatSlackMirrorContext.Provider value={slackMirror}>
@@ -253,7 +323,7 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
               handOff
             )}
             <NativeChatWorkerAutoCloseBanner pane={activeProps} />
-            <NativeChatDockTranscript>
+            <NativeChatPluginTranscript plugins={controller} footer={footer}>
               <NativeChatWorkerChipHost chip={subagents.chip}>
                 <NativeChatContextClearFade
                   clearing={controller.contextClear.clearing && viewState.kind !== 'error'}
@@ -322,73 +392,7 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
                   )}
                 </NativeChatContextClearFade>
               </NativeChatWorkerChipHost>
-            </NativeChatDockTranscript>
-            <NativeChatUsageLimitActionsProvider {...usageProviderProps}>
-              <Orb.Dock shown={!readFailure?.final} pane={activeProps} controller={controller}>
-                {subagents.dock}
-                <NativeChatPairedServerAskStack {...pairedAsks} />
-                <Orb.PromptSlot
-                  pane={activeProps}
-                  prompt={prompt}
-                  appearanceStyle={surface.appearance}
-                >
-                  {composerShown ? null : <NativeChatPromptSlotNotices notices={notices} />}
-                  {subagents.promptSlot(
-                    <NativeChatStructuredPaneSlotCard
-                      pane={props}
-                      prompt={prompt}
-                      respond={submits.respond}
-                      controller={controller}
-                      transport={transport}
-                      agentLabel={agentLabel}
-                      paneKey={paneKey}
-                      worktreeId={ownerWorktreeId}
-                      answerInputRef={questionAnswerInputRef}
-                    />
-                  )}
-                </Orb.PromptSlot>
-                {nativeChatStructuredAsyncQuestion(
-                  activeProps,
-                  controller,
-                  session,
-                  transport,
-                  submits
-                )}
-                <NativeChatStructuredComposerTrayStack
-                  hideTabStrips={prompt !== null}
-                  runtimeContext={imageRuntimeContext}
-                  {...{ controller, pane: activeProps, transport, focusComposer }}
-                  queue={{
-                    controller: submits.queuedMessages,
-                    chatWorktreeId: ownerWorktreeId ?? null,
-                    agentName: agentLabel,
-                    statedFailures: startFailures,
-                    steerHeld: bot.stopControls.stopping || hostHeld,
-                    hideSwitchBadge: hidePreWorkSwitchUi,
-                    focusComposer,
-                    editAttachTo: { terminalTabId: props.tabId, agent: activeAgent, transport }
-                  }}
-                />
-                <NativeChatBotAskCards bot={chatBot} sessionId={props.sessionId} />
-                <NativeChatStructuredDockFooter
-                  pane={activeProps}
-                  paneKey={paneKey}
-                  composerRef={composerRef}
-                  composerShown={composerShown}
-                  botServerDown={botOutage !== null}
-                  hostOutage={hostOutage}
-                  install={install}
-                  setupFailedInCard={viewState.kind === 'ready' && bot.setupFailed}
-                  composerStopControls={bot.stopControls.composer}
-                  steerHead={
-                    bot.stopControls.stopping ? undefined : submits.queuedMessages.steerHead
-                  }
-                  transport={transport}
-                  notices={notices}
-                  messages={session.messages}
-                />
-              </Orb.Dock>
-            </NativeChatUsageLimitActionsProvider>
+            </NativeChatPluginTranscript>
           </NativeChatSubagentSheetLayer>
           {handOff.dialog}
           <NativeChatRewindDialogHost controller={controller.rewind.dialogController} />
