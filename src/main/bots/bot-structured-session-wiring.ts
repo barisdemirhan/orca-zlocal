@@ -31,6 +31,7 @@ import { botFirstRun } from './bot-first-run'
 import { botOwnSkillFolders } from './bot-own-skills'
 import { botSessionInstructions } from './bot-session-instructions'
 import { createBotSessionMentions } from './bot-session-mentions'
+import { withProjectSessionMentions } from '../native-chat/agent-session-wire/project-session-mentions'
 import type { BotController } from './bot-controller'
 import type { BotWorkRecord } from './bot-work-record'
 import {
@@ -202,7 +203,7 @@ export function botStructuredSessionWiring(
       disabled
     }
   }
-  const mentions = createBotSessionMentions({ botById, ...deps })
+  const mentions = withProjectSessionMentions(createBotSessionMentions({ botById, ...deps }), deps)
   return {
     resolveSessionInstructions: async (record, launchDirectory, linkedSkills, eachStart) => {
       const bot = ownSkills.noteSession(record)

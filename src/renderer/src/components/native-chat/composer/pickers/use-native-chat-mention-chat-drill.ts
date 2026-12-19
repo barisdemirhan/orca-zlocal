@@ -1,15 +1,22 @@
-// A bot's chats opened from the `@` list. Opening never edits the text: this holds which bot is open
-// and where, and the filter is whatever is typed after that point, spaces included.
+// A row of the `@` list opened one level down (a bot's chats, a project's workspaces). Opening never
+// edits the text: this holds which row is open and where, and the filter is whatever is typed after
+// that point, spaces included.
 import { useCallback, useEffect, useMemo, useState, type KeyboardEvent } from 'react'
-import type {
-  NativeChatBotChatPicker,
-  NativeChatMentionChat
-} from '../../native-chat-mention-chats'
-import { nativeChatMentionChatOptions } from './NativeChatMentionChatList'
+/** What a row holds one level down; `id` is the open row's. */
+export type NativeChatMentionDrillSource = {
+  offers: (id: string) => boolean
+  /** The row Enter opens rather than picks (the chat's own bot alone). */
+  selfId?: string | null
+  view?: (id: string | null) => void
+  /** The option ids `filter` leaves, and the one highlighted first. */
+  options: (id: string, filter: string) => { ids: readonly string[]; first: number }
+  /** What picking an option puts in the draft. */
+  token: (id: string, option: string) => string | undefined
+}
 
 type DrillAt = {
-  /** The open bot; null once Esc went back to the bots, which stay open over the same `@`. */
-  botId: string | null
+  /** The open row; null once Esc went back to the list, which stays open over the same `@`. */
+  id: string | null
   /** Back at the bots: the text typed after `at` then, which must not change for them to stay. */
   backWith?: string
   /** Where the `@` starts: a pick replaces from here to the caret. */
@@ -21,30 +28,30 @@ type DrillAt = {
 }
 
 export type NativeChatMentionChatDrill = {
-  /** The open bot and the filter typed since; null while the bots show. */
-  open: { botId: string; filter: string } | null
+  /** The open row and the filter typed since; null while the list shows. */
+  open: { id: string; filter: string } | null
   /** Back at the bots after a filter the `@` trigger can't hold (spaces): where its `@` starts
    *  and the query the bots were found by. The bots stay open until the text changes. */
   parent: { from: number; query: string } | null
   activeIndex: number
   setActiveIndex: (index: number) => void
-  /** Opens a bot's chats from its row, over the `@query` under the caret. */
-  enter: (botId: string) => void
+  /** Opens a row from the list, over the `@query` under the caret. */
+  enter: (id: string) => void
   back: () => void
-  pick: (chat: NativeChatMentionChat) => void
+  pick: (option: string) => void
   /** Keys while the `@` list is open; true when the key was the list's. */
-  onKey: (event: KeyboardEvent<HTMLElement>, highlightedBotId: string | null) => boolean
+  onKey: (event: KeyboardEvent<HTMLElement>, highlightedId: string | null) => boolean
 }
 
 export function useNativeChatMentionChatDrill({
-  picker,
+  source,
   draft,
   caret,
   mentionOpen,
   mentionQuery,
   complete
 }: {
-  picker: NativeChatBotChatPicker | undefined
+  source: NativeChatMentionDrillSource
   draft: string
   caret: number
   /** The `@` list shows (its trigger is under the caret). */
@@ -55,7 +62,7 @@ export function useNativeChatMentionChatDrill({
   complete: (from: number, token: string) => void
 }): NativeChatMentionChatDrill {
   const [drill, setDrill] = useState<DrillAt | null>(null)
-  // The highlighted chat, for the bot and filter it was moved under; any other starts at the top.
+  // The highlighted option, for the row and filter it was moved under.
   const [moved, setMoved] = useState<{ key: string; index: number } | null>(null)
   // Editing before the point the chats opened at, or leaving it, closes them.
   const typed = drill ? draft.slice(drill.at, caret) : ''
@@ -64,13 +71,13 @@ export function useNativeChatMentionChatDrill({
     caret >= drill.at &&
     draft.startsWith(drill.before) &&
     !typed.includes('\n') &&
-    (drill.botId !== null || typed === drill.backWith)
+    (drill.id !== null || typed === drill.backWith)
       ? drill
       : null
-  const openBot = live?.botId ?? null
-  const filter = openBot ? typed : ''
-  const open = useMemo(() => (openBot ? { botId: openBot, filter } : null), [openBot, filter])
-  const parentAt = live && !openBot ? live : null
+  const openId = live?.id ?? null
+  const filter = openId ? typed : ''
+  const open = useMemo(() => (openId ? { id: openId, filter } : null), [openId, filter])
+  const parentAt = live && !openId ? live : null
   const parent = useMemo(
     () =>
       parentAt ? { from: parentAt.from, query: parentAt.before.slice(parentAt.from + 1) } : null,
@@ -80,27 +87,28 @@ export function useNativeChatMentionChatDrill({
   if (drill !== null && live === null) {
     setDrill(null)
   }
-  const listKey = openBot ? `${openBot}\n${filter}` : ''
-  const activeIndex = moved?.key === listKey ? moved.index : 0
+  const listKey = openId ? `${openId}\n${filter}` : ''
+  const first = openId ? source.options(openId, filter).first : 0
+  const activeIndex = moved?.key === listKey ? moved.index : first
   const setActiveIndex = useCallback(
     (index: number) => setMoved({ key: listKey, index }),
     [listKey]
   )
-  const view = picker?.view
+  const view = source.view
   useEffect(() => {
-    view?.(openBot)
-  }, [view, openBot])
+    view?.(openId)
+  }, [view, openId])
 
   const enter = useCallback(
-    (botId: string) => {
-      // Back at the bots over the same `@`: the text typed after it is the filter again.
+    (id: string) => {
+      // Back at the list over the same `@`: the text typed after it is the filter again.
       if (parentAt) {
-        setDrill({ ...parentAt, botId, backWith: undefined })
+        setDrill({ ...parentAt, id, backWith: undefined })
         return
       }
       const query = mentionQuery ?? draft.slice(0, caret).match(/@(\S*)$/)?.[1] ?? ''
       setDrill({
-        botId,
+        id,
         from: caret - query.length - 1,
         at: caret,
         before: draft.slice(0, caret)
@@ -108,55 +116,52 @@ export function useNativeChatMentionChatDrill({
     },
     [caret, draft, mentionQuery, parentAt]
   )
-  // The bots come back over the same `@`, whatever was typed to filter the chats.
+  // The list comes back over the same `@`, whatever was typed to filter the options.
   const back = useCallback(() => {
-    setDrill((current) => current && { ...current, botId: null, backWith: typed })
+    setDrill((current) => current && { ...current, id: null, backWith: typed })
   }, [typed])
   const pick = useCallback(
-    (chat: NativeChatMentionChat) => {
-      if (!live || !openBot || !picker) {
+    (option: string) => {
+      if (!live || !openId) {
         return
       }
-      const token = picker.token(openBot, chat)
+      const token = source.token(openId, option)
       setDrill(null)
       if (token) {
         complete(live.from, token)
       }
     },
-    [complete, live, openBot, picker]
+    [complete, live, openId, source]
   )
 
   const onKey = useCallback(
-    (event: KeyboardEvent<HTMLElement>, highlightedBotId: string | null): boolean => {
+    (event: KeyboardEvent<HTMLElement>, highlightedId: string | null): boolean => {
       const plain = !event.shiftKey && !event.altKey && !event.metaKey && !event.ctrlKey
-      if (!picker) {
-        return false
-      }
-      if (!openBot) {
-        // Esc at the bots closes them, as it closes the `@` list.
+      if (!openId) {
+        // Esc at the list closes it, as it closes the `@` list.
         if (parentAt && event.key === 'Escape') {
           setDrill(null)
           return false
         }
-        if (!(mentionOpen || parentAt) || !highlightedBotId || !picker.offers(highlightedBotId)) {
+        if (!(mentionOpen || parentAt) || !highlightedId || !source.offers(highlightedId)) {
           return false
         }
-        // → opens a row's chats only with the caret at the end of the `@` text; else it moves.
+        // → opens a row only with the caret at the end of the `@` text; else it moves.
         const atEnd = caret >= draft.length || /\s/.test(draft[caret] ?? '')
         const opens =
           (event.key === 'ArrowRight' && plain && atEnd) ||
           // The chat's own bot alone would be this chat's own bot: its row opens its chats.
           ((event.key === 'Enter' || event.key === 'Tab') &&
             !event.shiftKey &&
-            highlightedBotId === picker.selfId)
+            highlightedId === source.selfId)
         if (!opens) {
           return false
         }
         event.preventDefault()
-        enter(highlightedBotId)
+        enter(highlightedId)
         return true
       }
-      const options = picker.shown ? nativeChatMentionChatOptions(picker.shown, filter) : []
+      const options = source.options(openId, filter).ids
       switch (event.key) {
         case 'ArrowDown':
         case 'ArrowUp':
@@ -174,7 +179,7 @@ export function useNativeChatMentionChatDrill({
           // Nothing to pick (still loading, or nothing matches) is no send either.
           event.preventDefault()
           const chosen = options[Math.min(activeIndex, options.length - 1)]
-          if (chosen) {
+          if (chosen !== undefined) {
             pick(chosen)
           }
           return true
@@ -203,10 +208,10 @@ export function useNativeChatMentionChatDrill({
       enter,
       filter,
       mentionOpen,
-      openBot,
+      openId,
       parentAt,
       pick,
-      picker,
+      source,
       setActiveIndex
     ]
   )

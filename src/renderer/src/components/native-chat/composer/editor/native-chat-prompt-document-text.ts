@@ -12,11 +12,14 @@ import {
   botMentionText,
   promptDocument
 } from '../../../../../../shared/native-chat/input/composer/dom/bot-mention'
+import { splitProjectMentions } from '../../../../../../shared/native-chat/input/project-mention-token'
 
 export const SKILL_NODE = 'nativeChatSkill'
 export const IMAGE_REFERENCE_NODE = 'nativeChatImageReference'
 export const FILE_REFERENCE_NODE = 'nativeChatFileReference'
 export { BOT_MENTION_NODE }
+/** A project or workspace picked under `@`: a pill that reads as the exact token it keeps. */
+export const PROJECT_MENTION_NODE = 'nativeChatProjectMention'
 
 export function promptLeafString(
   type: string | undefined,
@@ -40,6 +43,29 @@ export function promptLeafString(
 }
 
 /** Upgrade only paragraph text in an adopted draft; existing atoms and unknown blocks stay intact. */
+function projectMentionContent(text: string): JSONContent[] {
+  return splitProjectMentions(text).map((part) =>
+    typeof part === 'string'
+      ? { type: 'text', text: part }
+      : {
+          type: PROJECT_MENTION_NODE,
+          attrs: {
+            token: part.token,
+            kind: part.kind,
+            id: part.kind === 'project' ? part.repoId : part.workspaceId,
+            name: part.name
+          }
+        }
+  )
+}
+
+// A mention's token in typed-over, pasted or restored text is the same mention picking puts there.
+function mentionContent(text: string): JSONContent[] {
+  return botMentionContent(text).flatMap((part) =>
+    part.type === 'text' ? projectMentionContent(part.text ?? '') : [part]
+  )
+}
+
 export function restorePromptBotMentions(document: JSONContent): JSONContent {
   if (document.type !== 'doc' || !Array.isArray(document.content)) {
     return document
@@ -54,8 +80,8 @@ export function restorePromptBotMentions(document: JSONContent): JSONContent {
       if (node?.type !== 'text' || typeof node.text !== 'string' || !node.text) {
         return [node]
       }
-      const parts = botMentionContent(node.text)
-      if (!parts.some((part) => part.type === BOT_MENTION_NODE)) {
+      const parts = mentionContent(node.text)
+      if (parts.every((part) => part.type === 'text')) {
         return [node]
       }
       upgraded = true
@@ -69,7 +95,7 @@ export function restorePromptBotMentions(document: JSONContent): JSONContent {
   return changed ? { ...document, content } : document
 }
 
-/** All text-to-document paths must reconstruct image chips, bot mentions and pending-paste pills. */
+/** All text-to-document paths must reconstruct image chips, mentions and pending-paste pills. */
 /** The editor's opening content: an adopted draft's document with bot pills restored, else its text. */
 export function openingPromptContent(document: JSONContent | undefined, text: string): JSONContent {
   return document
@@ -88,7 +114,7 @@ export function promptTextContent(text: string): JSONContent {
                 ? []
                 : index % 2 === 1
                   ? [{ type: FILE_REFERENCE_NODE, attrs: { token: piece, path: '' } }]
-                  : botMentionContent(piece)
+                  : mentionContent(piece)
             )
         : [{ type: IMAGE_REFERENCE_NODE, attrs: { attachmentId: part.attachmentId } }]
     )

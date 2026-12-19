@@ -183,7 +183,7 @@ export function mentionedBots<B extends Pick<Bot, 'id' | 'paused'>>(
 }
 
 // Bot-written text stays one line of prose: it can't close the block, open another, or end the line.
-function inert(text: string): string {
+export function inert(text: string): string {
   return text
     .replace(/[\p{Cc}\p{Zl}\p{Zp}\s]+/gu, ' ')
     .trim()
