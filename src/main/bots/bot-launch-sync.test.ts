@@ -412,7 +412,9 @@ describe('bot launch settings apply on the next turn', () => {
       bots,
       ensureStructuredAgentSessionHost: async () => void (await holdHost),
       structuredAgentModelCatalog: async () => ({ read }),
-      requireStore: () => ({ getSettings: () => settings })
+      requireStore: () => ({ getSettings: () => settings }),
+      // agent-settings-access gates CLI bot edits; this flow needs the `self` group open.
+      readGlobalSettings: () => ({ agentSettingsAccess: { groups: { self: { agent: 'free' } } } })
     }
     type BotUpd = Parameters<typeof updateBot>[0]['updates']
     const save = (u: BotUpd, c: typeof cli | typeof dsk = cli) =>
