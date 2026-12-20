@@ -16,13 +16,15 @@ export function NativeChatOrbVoiceNotice({
 /** Freezes the composer's input area while the Orb dictates into it. */
 export function NativeChatDictationLock({
   locked,
+  className,
   children
 }: {
   locked: boolean
+  className?: string
   children: ReactNode
 }): React.JSX.Element {
   return (
-    <div inert={locked} data-native-chat-dictation-lock={locked || undefined}>
+    <div inert={locked} data-native-chat-dictation-lock={locked || undefined} className={className}>
       {children}
     </div>
   )

@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useContext, useState } from 'react'
+import { ConfirmationDialogContext } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import { DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
 import { ContextMenuSeparator } from '@/components/ui/context-menu'
 import { useAppStore } from '@/store/index'
@@ -27,6 +28,7 @@ export function NativeChatCliForkMenuItems({
   fromMirror?: boolean
   blockedReason?: string
 }): React.JSX.Element | null {
+  const confirm = useContext(ConfirmationDialogContext)
   const [subject] = useState(() =>
     resolveTabSessionHistorySubject(useAppStore.getState(), { tab, nativeChat })
   )
@@ -54,6 +56,7 @@ export function NativeChatCliForkMenuItems({
             subject: chat,
             tab,
             agent,
+            confirm,
             onComplete,
             fromMirror
           })

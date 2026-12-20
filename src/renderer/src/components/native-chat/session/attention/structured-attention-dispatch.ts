@@ -54,32 +54,48 @@ import {
   botHomeOfSession,
   isSlackThreadSession,
   isTablessBotChatNews
-} from './structured-attention-bot-helpers'
+} from './structured-attention-bot-context'
+import { isSharedBotHost } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
 import type { StructuredTab } from '../status/structured-agent-session-tabs'
 import { chatPaneKey } from '../../../../../../shared/agent-session/view/structured-agent-session-projection'
 
 export function dispatchStructuredTurnCompletionAttention(
   tab: StructuredTab,
   completion: AgentSessionTurnCompletion,
-  subscriptionTarget?: RuntimeClientTarget
+  subscriptionTarget?: RuntimeClientTarget,
+  options?: { standIn?: boolean }
 ): void {
-  dispatchStructuredAttention(tab, { type: 'completion', completion }, subscriptionTarget)
+  dispatchStructuredAttention(
+    tab,
+    { type: 'completion', completion },
+    subscriptionTarget,
+    undefined,
+    options
+  )
 }
 
 export function dispatchStructuredPromptAttention(
   tab: StructuredTab,
   prompt: AgentSessionPromptAttention,
   subscriptionTarget?: RuntimeClientTarget,
-  readFrontiers?: () => StructuredPromptReads
+  readFrontiers?: () => StructuredPromptReads,
+  options?: { standIn?: boolean }
 ): void {
-  dispatchStructuredAttention(tab, { type: 'prompt', prompt }, subscriptionTarget, readFrontiers)
+  dispatchStructuredAttention(
+    tab,
+    { type: 'prompt', prompt },
+    subscriptionTarget,
+    readFrontiers,
+    options
+  )
 }
 
 function dispatchStructuredAttention(
   tab: StructuredTab,
   edge: AgentSessionAttentionEdge,
   subscriptionTarget: RuntimeClientTarget | undefined,
-  readFrontiers?: () => StructuredPromptReads
+  readFrontiers?: () => StructuredPromptReads,
+  options?: { standIn?: boolean }
 ): void {
   // Host outcomes outrank stale row state; absent outcomes from older hosts remain unknown and quiet.
   const news = agentSessionAttentionNews(edge)
@@ -100,28 +116,30 @@ function dispatchStructuredAttention(
   }
   const bots = readBots()
   const botHome = botHomeOfSession(sessionId)
-  if (isBotAttentionSilenced(bots, botHome ?? tab.worktreeId, news)) {
-    return
-  }
-  const attentionKey = agentSessionAttentionKey(edge)
-  const surface = createStructuredAttentionSurface(state)
-  const paneKey = chatPaneKey(tab.entityId)
-  const readOrchestration = () => canonicalOrchestrationForRow(state, paneKey)
   const readExecutionHostId = () =>
     executionHostIdForNotificationOwner(resolveNotificationTabOwner(state, tab)) ??
     (subscriptionTarget?.kind === 'environment'
       ? toRuntimeExecutionHostId(subscriptionTarget.environmentId)
       : undefined)
+  const botHostId = tab.executionHostId ?? readExecutionHostId()
+  const matchedBot = findBotByWorkspace(bots, botHome ?? tab.worktreeId, botHostId)
+  // Shared bots carry placeholder false switches; the teammate's own desktop settings decide.
+  if (
+    (!botHostId || !isSharedBotHost(botHostId)) &&
+    isBotAttentionSilenced(bots, botHome ?? tab.worktreeId, news)
+  ) {
+    return
+  }
+  const attentionKey = agentSessionAttentionKey(edge)
+  const surface = createStructuredAttentionSurface(state, options?.standIn ? tab : undefined)
+  const paneKey = chatPaneKey(tab.entityId)
+  const readOrchestration = () => canonicalOrchestrationForRow(state, paneKey)
   const row = state.agentStatusByPaneKey.get(paneKey)
   const statusSummary = subscriptionTarget
     ? getStructuredAgentSessionStatusFeed(subscriptionTarget).getSnapshot().get(sessionId)
     : undefined
   const rawLastAssistantMessage = statusSummary?.lastAssistantMessage ?? row?.lastAssistantMessage
-  const botHostId = tab.executionHostId ?? readExecutionHostId()
-  const isBotSession =
-    botHome !== null ||
-    isBotGroupMemberSession(sessionId) ||
-    findBotByWorkspace(bots, tab.worktreeId, botHostId) !== null
+  const isBotSession = botHome !== null || isBotGroupMemberSession(sessionId) || matchedBot !== null
   if (
     isBotSession &&
     edge.type === 'completion' &&
@@ -212,7 +230,7 @@ function dispatchStructuredAttention(
           notificationId: attentionKey,
           attentionKey,
           structuredOrigin: origin,
-          // A local session's host is this app's own main, which already pushed its phones.
+          // Local hosts already pushed their phones; paired servers and shared agents forward from this desktop.
           ...(subscriptionTarget?.kind === 'local' ? { mobileDeliveredByHost: true } : {}),
           ...(edge.type === 'prompt' &&
           alertsWhileViewed &&

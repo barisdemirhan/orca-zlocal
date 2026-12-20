@@ -13,7 +13,7 @@ import { useBotHomeWorkers, useBotSidebarArrangement } from '../bots/use-bot-sid
 import { openBotTemplates } from '../bots/templates/bot-templates-open'
 import { openBotGroup } from '@/lib/bot-group-catalog'
 import { botGroupFaces } from '../../../../shared/bots/bot-group-face-layout'
-import { botGroupMemberBots } from '../../../../shared/bots/bot-sidebar-entries'
+import { botGroupMemberBots } from '../../../../shared/bots/bot-group-roster'
 import type { Bot } from '../../../../shared/bot-types'
 import { useAgentHubBotsActive } from './agent-hub-bot-identity'
 import { useAgentHubBotNeedsList } from './agent-hub-bot-needs-store'
@@ -220,7 +220,7 @@ export function AgentHubBotsTab({ onClose }: { onClose: () => void }): React.JSX
               className="flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-left hover:bg-foreground/[0.04]"
             >
               <BotGroupFaces
-                faces={botGroupFaces(botGroupMemberBots(group, bots), (bot) => bot.id)}
+                faces={botGroupFaces(botGroupMemberBots(group, bots), botRefKey)}
                 className="size-8"
                 slot={32}
               />

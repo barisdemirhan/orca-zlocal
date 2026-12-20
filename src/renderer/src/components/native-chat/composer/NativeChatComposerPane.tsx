@@ -325,6 +325,9 @@ export const NativeChatComposerPane = forwardRef<
     resolveTarget
   })
 
+  const pickerOpen = autocomplete.mode !== 'none'
+  const steerChord = useNativeChatSteerChordPreview(root, sendButton, steerHead, send, pickerOpen)
+
   const sendDraft: typeof send = (intent) => (up.clearRefusals(), send(intent))
   const handleKeyDown = useNativeChatComposerKeyDown({
     inputRef: textareaRef,
@@ -347,13 +350,11 @@ export const NativeChatComposerPane = forwardRef<
     ...(!editSession && steerHead ? { steerHead } : {}),
     chordSteersHead: sendButton.chordSteersHead,
     alternateSend: sendButton.alternateSend,
+    chordHold: steerChord.hold,
     setActiveSuggestion: picker.navigateSuggestion,
     setDraft,
     setCaret
   })
-
-  const pickerOpen = autocomplete.mode !== 'none'
-  const steerChord = useNativeChatSteerChordPreview(root, sendButton, steerHead, send, pickerOpen)
 
   const draftEvents = useNativeChatDraftEvents({
     draft,
