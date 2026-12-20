@@ -58,6 +58,7 @@ export type ClaudeStructuredSessionAdapterDeps = {
   namingRecord?: (sessionId: string) => AgentSessionRecord | null | undefined
   atRestCommands?: ClaudeAtRestCommandCatalog
   resolveLaunch: (input: StructuredLaunchRequest) => Promise<ClaudeStructuredLaunch>
+  resolveLaunchEnv?: () => Promise<Record<string, string>> | Record<string, string>
   onEvent?: (event: ClaudeStructuredSessionEvent) => void
   bindAccountRateLimits?: (
     home: string,
@@ -278,10 +279,7 @@ export type ClaudeAcquisitionAttempt = {
 export function createClaudeAcquisitionAttempt(
   prompts: ClaudePromptRegistry
 ): ClaudeAcquisitionAttempt {
-  let finish = (): void => {}
-  const finished = new Promise<void>((resolve) => {
-    finish = resolve
-  })
+  const { promise: finished, resolve } = Promise.withResolvers<void>()
   const attempt: ClaudeAcquisitionAttempt = {
     connection: null,
     prompts,
@@ -290,7 +288,7 @@ export function createClaudeAcquisitionAttempt(
     cancelled: false,
     exitProven: false,
     finished,
-    finish
+    finish: resolve
   }
   return attempt
 }
