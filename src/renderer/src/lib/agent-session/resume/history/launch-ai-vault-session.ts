@@ -13,6 +13,12 @@ import { isWebRuntimeSessionActive } from '@/runtime/web-session-tabs-sync/ident
 import { createWebRuntimeSessionTerminalResult } from '@/runtime/hosted-terminals/creation/web-runtime-terminal-create-operation'
 import { webTerminalPlacementParentTabId } from '@/runtime/hosted-terminals/placement/web-session-terminal-placement'
 import { toWebTerminalSurfaceTabId } from '../../../../../../shared/workspace-layout/terminal-surface-id'
+import {
+  generatedSessionTitle,
+  isAiVaultTitleAgent,
+  type AiVaultSessionTitle
+} from '../../../../../../shared/ai-vault/contracts/ai-vault-session-title'
+import { isKnownHarnessInjectedUserTurnText } from '../../../../../../shared/agent-session/journal/harness-injected-user-turns'
 import type { AiVaultAgent } from '../../../../../../shared/ai-vault/contracts/ai-vault-types'
 import type {
   AgentProviderSessionMetadata,
@@ -30,7 +36,8 @@ export type LaunchAiVaultSessionInNewTabResult =
       runtimeTabId?: Promise<string | null>
     }
 
-export function launchAiVaultSessionInNewTab(args: {
+type ResumeArgs = {
+  deferWorkspaceSelection?: boolean
   agent: AiVaultAgent
   worktreeId: string
   command: string
@@ -43,7 +50,30 @@ export function launchAiVaultSessionInNewTab(args: {
   splitDirection?: TabSplitDirection
   /** false leaves the workspace showing what it shows; the caller places the new tab. */
   activate?: false
-}): LaunchAiVaultSessionInNewTabResult {
+  aiVaultTitle?: Pick<AiVaultSessionTitle, 'title' | 'kind'>
+}
+
+function initialAiVaultTitleForResume(args: ResumeArgs): AiVaultSessionTitle | null {
+  const sessionId = args.providerSession?.id?.trim()
+  const title = args.aiVaultTitle?.title.trim()
+  if (!isAiVaultTitleAgent(args.agent) || !sessionId || !title) {
+    return null
+  }
+  if (title === generatedSessionTitle(args.agent, sessionId)) {
+    return null
+  }
+  if (args.agent === 'claude' && isKnownHarnessInjectedUserTurnText(title)) {
+    return null
+  }
+  return {
+    agent: args.agent,
+    sessionId,
+    title,
+    ...(args.aiVaultTitle?.kind ? { kind: args.aiVaultTitle.kind } : {})
+  }
+}
+
+export function launchAiVaultSessionInNewTab(args: ResumeArgs): LaunchAiVaultSessionInNewTabResult {
   const store = useAppStore.getState()
   const savedName = savedNameForResume(store, args)
   // Why both paths split: the runtime path used to return first and drop the split (#22791).
@@ -104,7 +134,11 @@ export function launchAiVaultSessionInNewTab(args: {
       }
     }
     const runtimeLaunch = createWebRuntimeSessionTerminal(
-      { ...terminal, activate: true },
+      {
+        ...terminal,
+        ...(args.deferWorkspaceSelection ? { selectWorktree: false } : {}),
+        activate: true
+      },
       // Every resume here is a person's (a vault launch, a drop, a fork): it may wake its host.
       { notifyFailure: false, userAct: true }
     )
@@ -122,6 +156,7 @@ export function launchAiVaultSessionInNewTab(args: {
   }
 
   const tab = store.createTab(args.worktreeId, args.targetGroupId, undefined, {
+    launchAgent: args.agent,
     ...(split ? { split } : {}),
     ...(args.cwd ? { startupCwd: args.cwd } : {}),
     ...(args.activate === false ? { activate: false } : {}),
@@ -138,6 +173,10 @@ export function launchAiVaultSessionInNewTab(args: {
       }
     }
   })
+  const initialAiVaultTitle = initialAiVaultTitleForResume(args)
+  if (initialAiVaultTitle) {
+    store.setAiVaultTabTitle(tab.id, initialAiVaultTitle)
+  }
   if (savedName) {
     store.setTabCustomTitle(tab.id, savedName, { recordInteraction: false })
   }

@@ -1,5 +1,5 @@
 import { Notification, ipcMain, powerMonitor } from 'electron'
-import { readDesktopAwayState, readDesktopPresence } from '../../notifications/desktop-away-state'
+import { readDesktopAwayState, handleDesktopPresence } from '../../notifications/desktop-away-state'
 import { closeDesktopNotification } from '../../notifications/desktop-notification'
 import type { Store } from '../../persistence/loading-store/store'
 import type {
@@ -27,6 +27,7 @@ import {
 import { registerLazyIpcHandleGroup } from '../lazy-ipc-handle-group'
 import { isStructuredAttentionRead } from '../../../shared/agent-session/view/agent-session-attention'
 import { registerStructuredPromptSettleHandlers } from './structured-prompt-settle-ipc'
+import { isOwnerWorkPane } from '../../bots/team-share/work-person'
 
 const NOTIFICATION_PERMISSION_IPC_CHANNELS = [
   'notifications:openSystemSettings',
@@ -40,8 +41,7 @@ let stopSettledPromptEvents: (() => void) | undefined
 export function registerNotificationHandlers(store: Store, runtime?: OrcaRuntimeService): void {
   ipcMain.removeHandler('notifications:getDesktopAwayState')
   ipcMain.handle('notifications:getDesktopAwayState', () => readDesktopAwayState(powerMonitor))
-  ipcMain.removeHandler('notifications:getDesktopPresence')
-  ipcMain.handle('notifications:getDesktopPresence', () => readDesktopPresence(powerMonitor))
+  handleDesktopPresence(ipcMain, powerMonitor)
 
   for (const channel of NOTIFICATION_PERMISSION_IPC_CHANNELS) {
     ipcMain.removeHandler(channel)
@@ -290,6 +290,14 @@ export function registerNotificationHandlers(store: Store, runtime?: OrcaRuntime
   ipcMain.handle(
     'notifications:dispatch',
     async (event, args: NotificationDispatchRequest): Promise<NotificationDispatchResult> => {
+      if (
+        runtime &&
+        !args.executionHost &&
+        args.paneKey &&
+        !isOwnerWorkPane(runtime, args.paneKey, args.worktreeId)
+      ) {
+        return { delivered: false, reason: 'host-muted' }
+      }
       const deliveryService = await getDeliveryService()
       return deliveryService.dispatch(scopeNotificationRequestToOwner(event.sender, args, runtime))
     }

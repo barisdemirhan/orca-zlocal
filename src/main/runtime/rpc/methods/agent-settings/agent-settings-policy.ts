@@ -122,6 +122,21 @@ export function humanOnly<T>(caller: RpcContext['caller'], params: T): T {
   return params
 }
 
+/** Upstream's person-only keys, kept out of client-ui.ts for its line limit. */
+export function assertPersonOnlySettings(
+  params: { giteaApiBaseUrl?: unknown; workspaceDir?: unknown },
+  notPerson: boolean
+): void {
+  // The URL names the server that receives ORCA_GITEA_TOKEN, so only a person may repoint it.
+  if (params.giteaApiBaseUrl !== undefined && notPerson) {
+    throw new InvalidArgumentError('Change the Gitea server URL from Orca Settings.')
+  }
+  // Redirecting the workspace root changes where host worktrees live, so only a person may change it.
+  if (params.workspaceDir !== undefined && notPerson) {
+    throw new InvalidArgumentError('Change the workspace folder from Orca Settings.')
+  }
+}
+
 /** Agent callers: launch arguments, environment and permissions stay desktop-only; the rest follows Agent access. */
 export function agentChecked<T extends Record<string, unknown>>(
   runtime: PolicyContext['runtime'],

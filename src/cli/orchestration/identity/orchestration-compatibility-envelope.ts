@@ -42,6 +42,7 @@ const SESSION_EVIDENCE_METHODS: ReadonlySet<string> = new Set([
   'automation.create',
   'automation.update',
   ...AGENT_SETTINGS_SESSION_METHOD_NAMES,
+  'bots.update',
   ...BOT_ITEM_WRITE_METHOD_NAMES,
   ...CONNECTOR_POST_METHOD_NAMES
 ])

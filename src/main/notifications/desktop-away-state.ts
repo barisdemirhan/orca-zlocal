@@ -1,3 +1,4 @@
+import type { IpcMain } from 'electron'
 import { DESKTOP_AWAY_SECONDS } from '../../shared/app-lifecycle/presence/desktop-away-threshold'
 import type { AgentHubPresence } from '../../shared/agent-hub-requests'
 
@@ -31,4 +32,13 @@ export function readDesktopPresence(monitor: IdleMonitor): AgentHubPresence | un
   } catch {
     return undefined
   }
+}
+
+/** Serves the renderer's presence reads (Agent Hub), replacing any earlier handler. */
+export function handleDesktopPresence(
+  ipc: Pick<IpcMain, 'handle' | 'removeHandler'>,
+  monitor: IdleMonitor
+): void {
+  ipc.removeHandler('notifications:getDesktopPresence')
+  ipc.handle('notifications:getDesktopPresence', () => readDesktopPresence(monitor))
 }

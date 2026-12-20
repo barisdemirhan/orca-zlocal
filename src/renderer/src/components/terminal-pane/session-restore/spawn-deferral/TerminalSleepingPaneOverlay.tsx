@@ -54,7 +54,7 @@ export function TerminalSleepingPaneOverlay({
   return (
     <div
       className={cn(
-        'absolute inset-0 z-40 flex items-center justify-center bg-background/70 p-4',
+        'absolute inset-0 z-40 flex items-center justify-center bg-background/70 p-2',
         !presentation && 'cursor-pointer'
       )}
       data-terminal-sleeping-pane={reason}
@@ -63,10 +63,10 @@ export function TerminalSleepingPaneOverlay({
     >
       <div
         role="status"
-        className="flex w-full max-w-md flex-col gap-3 rounded-lg border border-border bg-card p-4 text-card-foreground shadow-xs"
+        className="@container scrollbar-sleek flex max-h-full w-full max-w-md flex-col gap-3 overflow-y-auto rounded-lg border border-border bg-card p-3 text-card-foreground shadow-xs [overflow-wrap:anywhere]"
       >
         <div className="flex items-center gap-3">
-          <div className="flex size-8 shrink-0 items-center justify-center rounded-md border border-border bg-muted text-muted-foreground">
+          <div className="hidden size-8 shrink-0 @[17rem]:flex items-center justify-center rounded-md border border-border bg-muted text-muted-foreground">
             {presentation?.pending ? (
               <Loader2 className="size-4 animate-spin motion-reduce:animate-none" />
             ) : (
@@ -75,11 +75,7 @@ export function TerminalSleepingPaneOverlay({
           </div>
           <div className="min-w-0 flex-1 space-y-1">
             <div className="text-sm font-medium text-foreground">
-              {presentation?.title ??
-                t(
-                  'auto.components.terminal.pane.TerminalSleepingPaneOverlay.title',
-                  'Sleeping — click to resume'
-                )}
+              {presentation?.title ?? t('terminal.sleep.title', 'Terminal sleeping')}
             </div>
             <div className="text-xs text-muted-foreground">
               {presentation?.detail ?? sleepingReasonDetail(reason, t)}
@@ -91,11 +87,12 @@ export function TerminalSleepingPaneOverlay({
             {presentation.error}
           </p>
         ) : null}
-        <div className="flex justify-end gap-2">
+        <div className="flex flex-wrap justify-end gap-1.5">
           {onResumeAutomaticRestores ? (
             <Button
               type="button"
               size="sm"
+              className="h-auto min-h-8 max-w-full whitespace-normal [overflow-wrap:anywhere] @max-[21rem]:w-full"
               variant="outline"
               onClick={(event) => {
                 // Why: the pane-wide click would also resume this one pane.
@@ -112,6 +109,7 @@ export function TerminalSleepingPaneOverlay({
           <Button
             type="button"
             size="sm"
+            className="h-auto min-h-8 max-w-full whitespace-normal [overflow-wrap:anywhere] @max-[21rem]:w-full"
             disabled={presentation?.disabled}
             onClick={(event) => {
               // Why: the pane-wide click below would resume a second time.
@@ -121,7 +119,9 @@ export function TerminalSleepingPaneOverlay({
           >
             <Play />
             {presentation?.action ??
-              t('auto.components.terminal.pane.TerminalSleepingPaneOverlay.resume', 'Resume')}
+              (onResumeAutomaticRestores
+                ? t('terminal.sleep.resumeThis', 'Resume this terminal')
+                : t('auto.components.terminal.pane.TerminalSleepingPaneOverlay.resume', 'Resume'))}
           </Button>
         </div>
       </div>

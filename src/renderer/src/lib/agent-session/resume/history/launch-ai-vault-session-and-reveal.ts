@@ -11,6 +11,7 @@ import { agentLabel } from '../../../../../../shared/ai-vault/session-display/ai
 export async function launchAiVaultSessionAndReveal(
   args: Parameters<typeof launchAiVaultSessionInNewTab>[0],
   describeFailure: (message: string) => string = (message) => message,
+  shouldReveal: () => boolean = () => true,
   /** Shows the tab somewhere that is already on screen; false falls back to its workspace. */
   showInPlace?: (tabId: string) => Promise<boolean>
 ): Promise<string | null> {
@@ -39,7 +40,7 @@ export async function launchAiVaultSessionAndReveal(
     }
     useAppStore.getState().setActiveTabType('terminal', args.worktreeId)
   }
-  if (useAppStore.getState().activeWorktreeId !== args.worktreeId) {
+  if (shouldReveal() && useAppStore.getState().activeWorktreeId !== args.worktreeId) {
     activateAiVaultResumeWorkspace(args.worktreeId)
   }
   notifyAiVaultSessionQueued(args.agent)

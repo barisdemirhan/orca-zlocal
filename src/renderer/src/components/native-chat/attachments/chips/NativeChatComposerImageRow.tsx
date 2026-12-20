@@ -16,7 +16,10 @@ export function NativeChatComposerImageRow({
     return null
   }
   return (
-    <div data-native-chat-composer-attachments="" className="mb-2 flex flex-wrap gap-2 px-1 pt-1.5">
+    <div
+      data-native-chat-composer-attachments=""
+      className="mb-2 flex w-full flex-wrap gap-2 px-1 pt-1.5"
+    >
       {attachments.map((attachment, index) => (
         <NativeChatImageAttachmentPreview
           key={attachment.id}

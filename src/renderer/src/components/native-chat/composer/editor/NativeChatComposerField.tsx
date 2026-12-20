@@ -222,7 +222,7 @@ export function NativeChatComposerField({
 
   // Stable so the memoized option pickers keep their identity.
   const focusComposer = useCallback(() => textareaRef.current?.focus(), [textareaRef])
-  // A launch prompt sits in a popover, so it takes the app's surface instead of the chat's.
+  // A launch prompt is the top of its launch card, so it draws no card of its own.
   const launch = launchPrompt !== undefined
   // A queued-message edit sits inside its queue row, so it skips the dock's strip, gutter and column.
   const docked = !launch && !editSession
@@ -274,22 +274,24 @@ export function NativeChatComposerField({
             data-native-chat-dock-pinned={launch ? undefined : ''}
             className={cn(
               // Use a constant container border so focus changes cannot flash it.
-              'group/composer border p-1.5 shadow-xs',
+              'group/composer p-1.5',
+              launch ? 'flex flex-wrap items-start' : 'border shadow-xs',
               // Inside the queue card, no rounder than the card around it.
               editSession ? 'rounded-lg' : 'rounded-xl',
               // A joined card above makes the two one shape.
               joinedCard !== null && 'rounded-t-none',
               !launch && 'native-chat-composer-card',
               orbTabId && 'relative',
-              launch
-                ? 'border-foreground/10 bg-background dark:bg-foreground/[0.04]'
-                : 'border-chat-composer-border bg-chat-composer-surface',
+              !launch && 'border-chat-composer-border bg-chat-composer-surface',
               // Contain caret-blink repaint to the composer; keep 4px slack around overhanging attachment buttons, while menus use portals.
               '[contain:paint]',
               glowing && 'native-chat-composer-glow'
             )}
           >
-            <NativeChatDictationLock locked={dictationLocked}>
+            <NativeChatDictationLock
+              locked={dictationLocked}
+              className={launch ? 'contents' : undefined}
+            >
               <NativeChatReplyStrip scopeKey={draftScopeKey} agent={agent} onDone={focusComposer} />
               <NativeChatComposerImageRow
                 attachments={imageAttachments}
@@ -299,7 +301,7 @@ export function NativeChatComposerField({
                 numbered={numberImages}
                 onRemove={onRemoveImageAttachment}
               />
-              <div className="group/suggestion relative">
+              <div className={cn('group/suggestion relative', launch && 'min-w-0 flex-1')}>
                 <NativeChatPromptEditor
                   scopeKey={draftScopeKey}
                   positionTarget={positionTarget}
@@ -355,17 +357,7 @@ export function NativeChatComposerField({
                   />
                 ) : null}
               </div>
-              <div
-                className={cn(
-                  'flex flex-wrap items-center gap-2 pt-0.5',
-                  // An empty launch prompt is one line; its controls appear once it has focus, content or live dictation.
-                  launch &&
-                    !isDictating &&
-                    draft === '' &&
-                    imageAttachments.length === 0 &&
-                    'hidden group-focus-within/composer:flex'
-                )}
-              >
+              <div className={launch ? 'shrink-0' : 'flex flex-wrap items-center gap-2 pt-0.5'}>
                 <NativeChatComposerActions
                   editSession={editSession}
                   hasContent={draft.trim().length > 0 || imageAttachments.length > 0}
