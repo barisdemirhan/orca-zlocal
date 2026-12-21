@@ -6,7 +6,7 @@ export const SCROLL_TO_CURRENT_WORKSPACE_REVEAL_REQUEST_EVENT =
 export type ScrollToCurrentWorkspaceRevealRequestDetail =
   | {
       target?:
-        | { type: 'active-workspace' }
+        | { type: 'active-workspace'; keyboardBotEntryKey?: string }
         | { type: 'workspace'; worktreeId: string; executionHostId?: ExecutionHostId }
       beginRename?: boolean
       /** False: scroll to the row without its glow, as an activation's reveal does. */
@@ -28,10 +28,16 @@ function dispatchScrollToCurrentWorkspaceReveal(
   )
 }
 
-export function requestScrollToCurrentWorkspaceReveal(options?: { highlight?: boolean }): void {
+export function requestScrollToCurrentWorkspaceReveal(options?: {
+  highlight?: boolean
+  keyboardBotEntryKey?: string
+}): void {
   dispatchScrollToCurrentWorkspaceReveal(
     options?.highlight === false
-      ? { target: { type: 'active-workspace' }, highlight: false }
+      ? {
+          target: { type: 'active-workspace', keyboardBotEntryKey: options.keyboardBotEntryKey },
+          highlight: false
+        }
       : undefined
   )
 }

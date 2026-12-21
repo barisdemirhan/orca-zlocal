@@ -76,7 +76,7 @@ export type WorkspacePaneTarget = Pick<AgentPaneThread, 'worktree' | 'repo'> & {
 export function activateWorkspacePaneTarget(
   target: WorkspacePaneTarget,
   options: { revealInSidebar?: boolean } = {}
-): void {
+): ExecutionHostId | undefined {
   const isFloatingTerminal = target.worktree.id === FLOATING_TERMINAL_WORKTREE_ID
   const executionHostId = getActivityThreadExecutionHostId(
     target,
@@ -112,8 +112,10 @@ export function activateWorkspacePaneTarget(
   ) {
     if (isFloatingTerminal) {
       revealFloatingWorkspacePanel(useAppStore.getState())
+      return
     }
-    return
+    const owner = useAppStore.getState().activeWorkspaceExecutionHostId
+    return owner === executionHostId ? owner : undefined
   }
   // Read post-activation: the tab this thread points at may have only just been revived.
   const activated = useAppStore.getState()
@@ -147,6 +149,7 @@ export function activateWorkspacePaneTarget(
       scrollToBottomIfOutputSinceLastView: true
     }
   )
+  return undefined
 }
 
 export function createActivityThreadActions({
@@ -165,7 +168,7 @@ export function createActivityThreadActions({
   markThreadUnread: (thread: AgentPaneThread) => void
   markThreadsRead: (threads: readonly AgentPaneThread[]) => void
   markThreadsUnread: (threads: readonly AgentPaneThread[]) => void
-  selectThread: (thread: AgentPaneThread) => void
+  selectThread: (thread: AgentPaneThread) => ExecutionHostId | undefined
   jumpToWorkspace: (thread: AgentPaneThread) => void
   markAllThreadsRead: () => void
 } {
@@ -185,12 +188,12 @@ export function createActivityThreadActions({
 
   const markThreadUnread = (thread: AgentPaneThread): void => markThreadsUnread([thread])
 
-  const selectThread = (thread: AgentPaneThread): void => {
+  const selectThread = (thread: AgentPaneThread): ExecutionHostId | undefined => {
     // A chat still opening from an earlier row must not take focus from this one, even one already shown.
     cancelPendingChatOpen()
     cancelPendingBotThreadOpen()
     setSelectedPaneKey?.(thread.paneKey)
-    activateWorkspacePaneTarget({
+    return activateWorkspacePaneTarget({
       worktree: thread.worktree,
       repo: thread.repo,
       tabId: thread.tab.id,
