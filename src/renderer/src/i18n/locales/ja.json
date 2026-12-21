@@ -36749,6 +36749,7 @@
       "markRead": "既読にする",
       "menu": {
         "answer": "回答する",
+        "copyLink": "リンクをコピー",
         "copyQuestion": "質問をコピー",
         "hideCard": "カードを隠す",
         "jump": "ターミナルへ移動",
@@ -36760,6 +36761,7 @@
         "openItem": "#{{number}} を開く",
         "openMirror": "ミラーで開く",
         "openWorkspace": "ワークスペースを開く",
+        "peekLink": "リンクをプレビュー",
         "popOut": "ポップアウト"
       },
       "offline": "オフライン",

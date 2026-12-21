@@ -17,6 +17,7 @@ import { HubRowAction, HubRowMirrorActions } from './AgentHubRowActions'
 import { HubStateIndicator } from './AgentHubStateMarks'
 import { HubChip } from './AgentHubInlineLabels'
 import { AgentHubInboxContextMenu } from './AgentHubInboxMenu'
+import { agentHubInboxLinkWorktreeId } from './agent-hub-inbox-link-peek'
 import { AgentHubRowContextMenu } from './AgentHubRowContextMenu'
 import type { AgentHubInboxEntryContext } from './AgentHubInboxEntryView'
 import { agentHubInboxEntryGist } from './agent-hub-inbox-sender'
@@ -217,5 +218,12 @@ export function AgentHubListRowView({
     )
   }
   const items = row.entry ? agentHubInboxAskMenu(row.entry, context, () => onSelect(row)) : []
-  return <AgentHubInboxContextMenu items={items}>{body}</AgentHubInboxContextMenu>
+  return (
+    <AgentHubInboxContextMenu
+      items={items}
+      linkWorktreeId={row.entry ? agentHubInboxLinkWorktreeId(row.entry.payload) : null}
+    >
+      {body}
+    </AgentHubInboxContextMenu>
+  )
 }

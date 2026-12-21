@@ -36769,6 +36769,7 @@
       "markRead": "Als gelesen markieren",
       "menu": {
         "answer": "Antworten",
+        "copyLink": "Link kopieren",
         "copyQuestion": "Frage kopieren",
         "hideCard": "Karte ausblenden",
         "jump": "Zum Terminal springen",
@@ -36780,6 +36781,7 @@
         "openItem": "#{{number}} öffnen",
         "openMirror": "Im Spiegel öffnen",
         "openWorkspace": "Arbeitsbereich öffnen",
+        "peekLink": "Link-Vorschau",
         "popOut": "Auslagern"
       },
       "offline": "offline",

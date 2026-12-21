@@ -7,6 +7,7 @@ import { AgentHubInboxAskLine } from './AgentHubInboxAskLine'
 import type { AgentHubInboxEntryContext } from './AgentHubInboxEntryView'
 import { HubChip } from './AgentHubInlineLabels'
 import { AgentHubInboxContextMenu } from './AgentHubInboxMenu'
+import { agentHubInboxLinkWorktreeId } from './agent-hub-inbox-link-peek'
 import { AgentHubInboxDot, AgentHubInboxTime } from './AgentHubInboxParts'
 import { AgentHubInboxResultDetail } from './AgentHubInboxResultLines'
 import { AgentHubInboxRowActions } from './AgentHubInboxRowActions'
@@ -115,7 +116,7 @@ export function AgentHubInboxItemRow({
       data-selected={selected}
       data-offline={offline}
     >
-      <AgentHubInboxContextMenu items={menu}>
+      <AgentHubInboxContextMenu items={menu} linkWorktreeId={agentHubInboxLinkWorktreeId(payload)}>
         <div
           data-selected={selected}
           className="group/row flex min-w-0 items-center gap-1 rounded-lg pr-1.5 hover:bg-foreground/[0.05] data-[selected=true]:bg-foreground/[0.05]"

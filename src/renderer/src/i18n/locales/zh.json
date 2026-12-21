@@ -36763,6 +36763,7 @@
       "markRead": "标为已读",
       "menu": {
         "answer": "回答",
+        "copyLink": "复制链接",
         "copyQuestion": "复制问题",
         "hideCard": "隐藏卡片",
         "jump": "跳转到终端",
@@ -36774,6 +36775,7 @@
         "openItem": "打开 #{{number}}",
         "openMirror": "在镜像中打开",
         "openWorkspace": "打开工作区",
+        "peekLink": "预览链接",
         "popOut": "弹出"
       },
       "offline": "离线",

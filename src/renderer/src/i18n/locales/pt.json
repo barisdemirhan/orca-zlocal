@@ -37452,6 +37452,7 @@
       "markRead": "Marcar como lido",
       "menu": {
         "answer": "Responder",
+        "copyLink": "Copiar link",
         "copyQuestion": "Copiar pergunta",
         "hideCard": "Ocultar cartão",
         "jump": "Ir para o terminal",
@@ -37463,6 +37464,7 @@
         "openItem": "Abrir #{{number}}",
         "openMirror": "Abrir no espelho",
         "openWorkspace": "Abrir espaço de trabalho",
+        "peekLink": "Pré-visualizar link",
         "popOut": "Destacar"
       },
       "offline": "offline",

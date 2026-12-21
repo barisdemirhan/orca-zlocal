@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import {
   ContextMenu,
   ContextMenuContent,
@@ -16,20 +17,46 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import type { AgentHubInboxMenuItem } from './agent-hub-inbox-menus'
+import {
+  agentHubInboxLinkAt,
+  agentHubInboxLinkMenuItems,
+  peekAgentHubInboxLinkClick
+} from './agent-hub-inbox-link-peek'
 
-/** Right click opens the items under the pointer. */
+/** Right click opens the items under the pointer, led by a link's own rows when one is under it;
+ *  `linkWorktreeId` is where the card's links peek from (Cmd/Ctrl-click peeks too). */
 export function AgentHubInboxContextMenu({
   items,
+  linkWorktreeId = null,
   children
 }: {
   items: readonly AgentHubInboxMenuItem[]
+  linkWorktreeId?: string | null
   children: React.ReactNode
 }): React.JSX.Element {
+  const [link, setLink] = useState<{ url: string; target: EventTarget } | null>(null)
+  const shown = link
+    ? [
+        ...agentHubInboxLinkMenuItems(link.url, linkWorktreeId, link.target),
+        ...items.map((item, index) => (index === 0 ? { ...item, separatorBefore: true } : item))
+      ]
+    : items
   return (
     <ContextMenu>
-      <ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
+      <ContextMenuTrigger
+        asChild
+        onContextMenu={(event) => {
+          const url = agentHubInboxLinkAt(event.target)
+          setLink(url ? { url, target: event.target } : null)
+        }}
+        onClickCapture={(event) => {
+          peekAgentHubInboxLinkClick(event, linkWorktreeId)
+        }}
+      >
+        {children}
+      </ContextMenuTrigger>
       <ContextMenuContent>
-        {items.map((item) => (
+        {shown.map((item) => (
           <div key={item.id}>
             {item.separatorBefore ? <ContextMenuSeparator /> : null}
             <ContextMenuItem onSelect={item.onSelect}>

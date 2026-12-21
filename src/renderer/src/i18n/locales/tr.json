@@ -32,6 +32,7 @@
       "markRead": "Okundu işaretle",
       "menu": {
         "answer": "Yanıtla",
+        "copyLink": "Bağlantıyı kopyala",
         "copyQuestion": "Soruyu kopyala",
         "hideCard": "Kartı gizle",
         "jump": "Terminale geç",
@@ -43,6 +44,7 @@
         "openItem": "#{{number}} aç",
         "openMirror": "Aynada aç",
         "openWorkspace": "Çalışma alanını aç",
+        "peekLink": "Bağlantıyı önizle",
         "popOut": "Ayrı pencereye al"
       },
       "offline": "çevrimdışı",

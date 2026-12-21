@@ -37433,6 +37433,7 @@
       "markRead": "Marcar como leído",
       "menu": {
         "answer": "Responder",
+        "copyLink": "Copiar enlace",
         "copyQuestion": "Copiar pregunta",
         "hideCard": "Ocultar tarjeta",
         "jump": "Ir al terminal",
@@ -37444,6 +37445,7 @@
         "openItem": "Abrir #{{number}}",
         "openMirror": "Abrir en el espejo",
         "openWorkspace": "Abrir espacio de trabajo",
+        "peekLink": "Vista rápida del enlace",
         "popOut": "Abrir en ventana"
       },
       "offline": "sin conexión",

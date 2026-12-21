@@ -36758,6 +36758,7 @@
       "markRead": "標為已讀",
       "menu": {
         "answer": "回答",
+        "copyLink": "複製連結",
         "copyQuestion": "複製問題",
         "hideCard": "隱藏卡片",
         "jump": "跳至終端機",
@@ -36769,6 +36770,7 @@
         "openItem": "開啟 #{{number}}",
         "openMirror": "在鏡像中開啟",
         "openWorkspace": "開啟工作區",
+        "peekLink": "預覽連結",
         "popOut": "彈出"
       },
       "offline": "離線",

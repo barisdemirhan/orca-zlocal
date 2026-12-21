@@ -36810,6 +36810,7 @@
       "markRead": "Mark read",
       "menu": {
         "answer": "Answer",
+        "copyLink": "Copy link",
         "copyQuestion": "Copy question",
         "hideCard": "Hide card",
         "jump": "Jump to terminal",
@@ -36821,6 +36822,7 @@
         "openItem": "Open #{{number}}",
         "openMirror": "Open in mirror",
         "openWorkspace": "Open workspace",
+        "peekLink": "Peek link",
         "popOut": "Pop out"
       },
       "offline": "offline",

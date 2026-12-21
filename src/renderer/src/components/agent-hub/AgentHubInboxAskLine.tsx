@@ -3,6 +3,7 @@ import { translate } from '@/i18n/i18n'
 import { cn } from '@/lib/class-names'
 import type { AgentHubCardControl } from './AgentHubAttentionCard'
 import { AgentHubInboxContextMenu } from './AgentHubInboxMenu'
+import { agentHubInboxLinkWorktreeId } from './agent-hub-inbox-link-peek'
 import { HubChip } from './AgentHubInlineLabels'
 import { originLabel } from './AgentHubBotMark'
 import { AgentHubInboxEntryView, type AgentHubInboxEntryContext } from './AgentHubInboxEntryView'
@@ -91,7 +92,7 @@ export function AgentHubInboxAskLine({
   const menu = agentHubInboxAskMenu(entry, context, () => onActivate(false))
   if (active) {
     return (
-      <AgentHubInboxContextMenu items={menu}>
+      <AgentHubInboxContextMenu items={menu} linkWorktreeId={agentHubInboxLinkWorktreeId(payload)}>
         <div
           data-agent-hub-ask-card
           className={cn(
@@ -110,7 +111,7 @@ export function AgentHubInboxAskLine({
     )
   }
   return (
-    <AgentHubInboxContextMenu items={menu}>
+    <AgentHubInboxContextMenu items={menu} linkWorktreeId={agentHubInboxLinkWorktreeId(payload)}>
       <button
         type="button"
         tabIndex={-1}
