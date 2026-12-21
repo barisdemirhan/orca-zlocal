@@ -1178,6 +1178,9 @@
     },
     "older": {
       "group": "Daha eski"
+    },
+    "search": {
+      "clear": "Aramayı temizle"
     }
   },
   "agentLaunch": {

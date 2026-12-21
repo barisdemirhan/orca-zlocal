@@ -12,13 +12,14 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { translate } from '@/i18n/i18n'
-import { useAppStore } from '@/store'
+import { appStoreActions } from '@/store/actions'
 import { getWorktreeHostIdentity } from '../../../../shared/worktree/host-qualified-identity'
 import { AgentHubListRowView } from './AgentHubListRowView'
 import type { AgentHubInboxEntryContext } from './AgentHubInboxEntryView'
 import type { AgentHubListRow, AgentHubListSectionId } from './agent-hub-list-model'
 import { agentHubHostKey, type AgentHubHostFilter } from './use-agent-hub-host-filter'
 import { useAgentHubSurfaceSetting } from './use-agent-hub-surface-setting'
+import { AgentHubSearchClear } from './AgentHubSearchClear'
 
 export type AgentHubListShow = 'all' | 'bots' | 'agents'
 
@@ -63,7 +64,7 @@ function ViewMenu({
   onOpenChange: (open: boolean) => void
 }): React.JSX.Element {
   const showShells = useAgentHubSurfaceSetting('agentHubListShowShells')
-  const updateSettings = useAppStore((s) => s.updateSettings)
+  const updateSettings = appStoreActions.updateSettings
   return (
     <DropdownMenu open={open} onOpenChange={onOpenChange}>
       <DropdownMenuTrigger asChild>
@@ -222,6 +223,7 @@ export function AgentHubListColumn({
             aria-label={translate('agentHub.list.searchLabel', 'Search agents')}
             className="min-w-0 flex-1 bg-transparent text-[13px] text-foreground outline-none placeholder:text-muted-foreground/70"
           />
+          <AgentHubSearchClear query={query} onQueryChange={onQueryChange} inputRef={searchRef} />
         </label>
         <ViewMenu
           show={show}

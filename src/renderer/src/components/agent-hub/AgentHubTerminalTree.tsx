@@ -3,6 +3,7 @@ import { Folder, GitBranch, Search } from 'lucide-react'
 import { translate } from '@/i18n/i18n'
 import type { AgentHubTerminalSort } from '../../../../shared/agent-hub-settings'
 import { HubChip, HubKeys } from './AgentHubInlineLabels'
+import { AgentHubSearchClear } from './AgentHubSearchClear'
 import { HubCollapse, HubFoldChevron } from './AgentHubFold'
 import { AgentHubTerminalSortMenu } from './AgentHubTerminalSortMenu'
 import { AgentHubWindowFilterMenu, type AgentHubRowToggles } from './AgentHubWindowFilterMenu'
@@ -169,6 +170,7 @@ export function AgentHubTerminalTree({
               }
               className="min-w-0 flex-1 bg-transparent text-[13px] text-foreground outline-none placeholder:text-muted-foreground/70"
             />
+            <AgentHubSearchClear query={query} onQueryChange={onQueryChange} inputRef={searchRef} />
             <HubKeys
               keys={[shownCount === null ? String(totalCount) : `${shownCount}/${totalCount}`]}
             />

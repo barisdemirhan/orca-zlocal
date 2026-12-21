@@ -38272,6 +38272,9 @@
     },
     "older": {
       "group": "Anteriores"
+    },
+    "search": {
+      "clear": "Borrar búsqueda"
     }
   }
 }

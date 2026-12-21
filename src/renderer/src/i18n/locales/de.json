@@ -37584,6 +37584,9 @@
     },
     "older": {
       "group": "Älter"
+    },
+    "search": {
+      "clear": "Suche leeren"
     }
   }
 }

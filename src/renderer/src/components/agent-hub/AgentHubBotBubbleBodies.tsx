@@ -70,7 +70,11 @@ export function AgentHubBotAskBody({
       actions={
         <>
           <LaterButton onLater={onLater} />
-          <Button size="xs" variant="ghost" onClick={() => void openBotItemInHome(bot, item.uid)}>
+          <Button
+            size="xs"
+            variant="ghost"
+            onClick={() => void openBotItemInHome(bot, item.uid, item.chat)}
+          >
             {translate('agentHub.botBubble.openItem', 'Open #{{value0}}', { value0: item.number })}
           </Button>
         </>

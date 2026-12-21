@@ -12,6 +12,7 @@ import { resolveNativeChatHttpLinkRouting } from './native-chat-link-target-acti
 import { handleNativeChatWebLink, nativeChatWebPeekSource } from './native-chat-web-link-actions'
 import { NativeChatPresentationContext } from '../../native-chat-presentation-context'
 import { nativeChatPlainLinkClickBehavior } from './native-chat-link-click-behavior'
+import { useNativeChatLinkContextMenu } from './use-native-chat-link-context-menu'
 import {
   useNativeChatExplicitFileOpener,
   useNativeChatFileLinkClick,
@@ -68,6 +69,7 @@ export function useNativeChatLinkActions(
     rootRef,
     scope.resolveWebLinkSource
   )
+  useNativeChatLinkContextMenu(context, rootRef, setLinkActionRequest, scope.resolveWebLinkSource)
   return {
     onLinkClick,
     openFile,

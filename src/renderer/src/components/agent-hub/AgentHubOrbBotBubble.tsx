@@ -168,7 +168,7 @@ export function AgentHubOrbBotAskCard({
             variant="link-muted"
             size="inlineInherit"
             className="text-xs"
-            onClick={() => void openBotItemInHome(entry.bot, entry.item.uid)}
+            onClick={() => void openBotItemInHome(entry.bot, entry.item.uid, entry.item.chat)}
           >
             {translate('agentHub.bots.ask.openItem', 'Open #{{number}}', {
               number: entry.item.number

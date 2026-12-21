@@ -14,6 +14,8 @@ import { closeAgentHubCanvas } from '../../agent-hub/agent-hub-canvas-store'
 import type { Bot } from '../../../../../shared/bot-types'
 import type { BotItem } from '../../../../../shared/bots/bot-items'
 import { botItemPanel } from '../../../../../shared/bots/bot-item-number-panel'
+import { openBotSession } from '../bot-session-open'
+import { botItemChatTarget } from './bot-item-chat-target'
 
 /** Where an ask is meant to open: a mirror window's Activity tab; the right sidebar's panel when unnamed.
  *  `ownerBotId` names the member whose item it is when a group's panel opens it. */
@@ -178,10 +180,19 @@ export function useBotItemOpenRequest(
 }
 
 /** From outside the bot's workspace (the hub, a mirror): its Home opens first, so the panel is on screen. */
-export async function openBotItemInHome(bot: Bot, uid: string): Promise<void> {
+export async function openBotItemInHome(
+  bot: Bot,
+  uid: string,
+  chat?: BotItem['chat']
+): Promise<void> {
   if (await openBotHomeTab(bot)) {
     // An open canvas snaps the right sidebar back, so the panel would never show.
     closeAgentHubCanvas()
+    // From the hub the item's conversation is what the user wants beside its panel.
+    const sessionId = chat ? botItemChatTarget(bot, { chat }).sessionId : null
+    if (sessionId) {
+      openBotSession(bot, sessionId)
+    }
     openBotItem(bot, uid)
   }
 }

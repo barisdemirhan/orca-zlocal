@@ -37625,6 +37625,9 @@
     },
     "older": {
       "group": "Older"
+    },
+    "search": {
+      "clear": "Clear search"
     }
   }
 }
