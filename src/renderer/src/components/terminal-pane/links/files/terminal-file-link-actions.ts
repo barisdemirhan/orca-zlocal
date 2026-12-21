@@ -35,6 +35,7 @@ import {
   peekTerminalFileFromMirror,
   type AgentHubPeekLinkSource
 } from '@/components/agent-hub/agent-hub-peek-routing'
+import { terminalFilePeekSource } from '@/components/agent-hub/agent-hub-terminal-peek-source'
 import { wslHostDefaultAppOwner } from '@/runtime/files/reads/runtime-file-wsl-host-open'
 import type { FileOpenFailure } from './terminal-file-open-failure'
 import type { LinkActionRequest } from '@/components/link-actions/link-action-request'
@@ -78,22 +79,14 @@ export function handleTerminalFileLink(
   actionContext?: TerminalLinkActionContext | null,
   actionDestination?: string
 ): boolean {
-  const peekSource: AgentHubPeekLinkSource = {
-    worktreeId: deps.worktreeId,
-    onPairedRuntime: Boolean(deps.runtimeEnvironmentId),
-    ...(deps.runtimeEnvironmentId
-      ? {
-          sourceOwner: { kind: 'runtime' as const, runtimeEnvironmentId: deps.runtimeEnvironmentId }
-        }
-      : {}),
-    worktreePath: deps.worktreePath,
-    line,
-    column,
-    event,
-    openInWorkspace: () => openDetectedFilePath(filePath, line, column, deps),
-    openExternally: () =>
-      openDetectedFilePath(filePath, line, column, { ...deps, openWithSystemDefault: true })
-  }
+  const peekSource = terminalFilePeekSource(deps, line, column, event, (external) =>
+    openDetectedFilePath(
+      filePath,
+      line,
+      column,
+      external ? { ...deps, openWithSystemDefault: true } : deps
+    )
+  )
   if (isTerminalLinkDirectActivation(event)) {
     event?.preventDefault?.()
     const mappedPath = mapTerminalFilePath(
@@ -159,6 +152,7 @@ export function buildFileLinkActions(
     (fileContext.sourceHostResolved && wslHostDefaultAppOwner(fileContext) !== null)
   // Hover is synchronous: avoid a stat per link, so only a trailing separator marks a folder.
   const looksLikeFolder = options?.directoryHint === true || /[/\\]$/.test(mappedPath)
+  const mayBeFolder = line === null && !/\.[^./\\]+$/.test(mappedPath)
   const isMac = navigator.userAgent.includes('Mac')
 
   // Remote default-app opens download first because the OS can only launch local files.
@@ -180,8 +174,8 @@ export function buildFileLinkActions(
               openDetectedFilePath(filePath, line, column, { ...deps, openWithSystemDefault: true })
           }
         : null
-      : // Why: "Open folder" already opens it with the OS here, or reveals it remotely.
-        looksLikeFolder
+      : // Why: "Open folder" may list it in Orca, so a local folder keeps its own OS row.
+        looksLikeFolder && !canOpenWithSystemDefault
         ? null
         : opensInPlace
           ? {
@@ -306,10 +300,12 @@ export function buildFileLinkActions(
                       'auto.components.terminal.pane.TerminalLinkActionPopover.openFolder',
                       'Open folder'
                     )
-                  : t(
-                      'auto.components.terminal.pane.TerminalLinkActionPopover.openFile',
-                      'Open file'
-                    ),
+                  : mayBeFolder
+                    ? t('auto.components.right.sidebar.FileExplorerRow.1a3df04ae1', 'Open')
+                    : t(
+                        'auto.components.terminal.pane.TerminalLinkActionPopover.openFile',
+                        'Open file'
+                      ),
               run: () => openDetectedFilePath(filePath, line, column, deps)
             },
             ...(systemDefaultRow ? { alternate: systemDefaultRow } : {})
