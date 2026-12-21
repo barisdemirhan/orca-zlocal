@@ -17,7 +17,10 @@ export function agentHubInboxLinkWorktreeId(payload: AgentHubInboxPayload): stri
       return payload.thread.worktree.id
     case 'request':
       return null
-    default:
+    case 'access':
+    case 'bot-item':
+    case 'connector':
+    case 'suggestion':
       return payload.bot.folderWorkspaceId
   }
 }
