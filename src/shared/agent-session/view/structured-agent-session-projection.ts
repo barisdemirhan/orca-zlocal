@@ -1,4 +1,4 @@
-import { settledAutomationTurnResult } from '../../automations/automation-turn-result'
+import { settledAutomationTurnResult } from '../../automations/settled-automation-turn-result'
 import { readAgentJournalTurn } from '../lifecycle/records/agent-session-turn-record'
 import {
   structuredAgentSessionBotRequestOf,

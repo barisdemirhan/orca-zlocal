@@ -1,7 +1,5 @@
-import {
-  settledAutomationTurnResult,
-  type AutomationTurnResult
-} from '../../../shared/automations/automation-turn-result'
+import type { AutomationTurnResult } from '../../../shared/automations/automation-turn-result'
+import { settledAutomationTurnResult } from '../../../shared/automations/settled-automation-turn-result'
 import type { AgentJournalRenderItem } from '../../../shared/agent-session/journal/agent-session-journal-types'
 import type { StructuredAgentSessionWorkScope } from '../../../shared/agent-session/view/structured-agent-session-main-agent-working'
 import { isStructuredAgentSessionMainAgentWorking } from '../../../shared/agent-session/view/structured-agent-session-main-agent-working'
