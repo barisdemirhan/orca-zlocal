@@ -192,7 +192,12 @@ export function BotActivityTab({
   const list = useBotItemsShownGroups(bot, shown, filter, clock, seenAtOpen ?? '')
   const scroll = React.useRef<HTMLDivElement | null>(null)
   const canSearch = Boolean(list.read && list.items.length > 0)
-  const search = useBotItemsSearch({ groups: list.groups, panelRef: scroll, enabled: canSearch })
+  const search = useBotItemsSearch({
+    groups: list.groups,
+    panelRef: scroll,
+    enabled: canSearch,
+    onOpen: offline ? undefined : (item) => openItem(item.uid)
+  })
   const walkList = useMemo(
     () =>
       search.result
@@ -351,6 +356,7 @@ export function BotActivityTab({
           search={{
             query: search.query,
             result: search.result,
+            enterTargetUid: search.firstMatch?.uid ?? null,
             onClear: () => search.dismiss(true)
           }}
         />

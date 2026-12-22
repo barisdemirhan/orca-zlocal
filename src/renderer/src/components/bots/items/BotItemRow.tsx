@@ -22,6 +22,7 @@ import type { Bot } from '../../../../../shared/bot-types'
 import { structuralValuesEqual } from '../../../../../shared/collections/structural-value-equality'
 import { BotRowHoverCard } from '../BotPanelRow'
 import { BotSearchMarkedText } from '../BotSearchResultRow'
+import { openBotSession } from '../bot-session-open'
 import { BotItemHoverCard } from './BotItemHoverCard'
 import { BotItemNumberColumn } from './BotItemNumberColumn'
 import { BotItemRowFace } from './BotItemRowFace'
@@ -58,6 +59,8 @@ type BotItemRowProps = {
   listItem?: boolean
   /** Highlight ranges while searching the Items list. */
   searchMatch?: BotItemSearchMatch
+  /** First search match: quietly highlighted while the search field has focus, opened by Enter. */
+  enterTarget?: boolean
 }
 
 type ItemFieldEqual = (a: BotItem, b: BotItem, now: number) => boolean
@@ -135,11 +138,7 @@ function sameRowProps(prev: BotItemRowProps, next: BotItemRowProps): boolean {
   )
 }
 
-export type BotItemRowAction =
-  | { kind: 'open' }
-  | { kind: 'chat' }
-  | { kind: 'done' }
-  | { kind: 'cancel' }
+export type BotItemRowAction = { kind: 'open' } | { kind: 'done' } | { kind: 'cancel' }
 
 function BotItemRowView({
   bot,
@@ -158,7 +157,8 @@ function BotItemRowView({
   person = null,
   tabbable = true,
   listItem = true,
-  searchMatch
+  searchMatch,
+  enterTarget = false
 }: BotItemRowProps): React.JSX.Element {
   const intlLocale = useIntlLocale()
   const t = useTranslate()
@@ -197,6 +197,8 @@ function BotItemRowView({
       data-bot-item={item.number}
       className={cn(
         'group/item relative flex min-w-0 items-start gap-2 rounded-sm px-2 py-1 hover:bg-accent has-[:focus-visible]:bg-accent has-[[aria-expanded=true]]:bg-accent has-[[data-state=open]]:bg-accent',
+        enterTarget &&
+          '[[data-bot-items-scroller]:has([data-bot-items-search-input]:focus)_&]:bg-accent',
         selected && 'bg-accent'
       )}
     >
@@ -313,7 +315,7 @@ function BotItemRowView({
                   size="icon-xs"
                   aria-label={chatLabel}
                   tabIndex={tabbable ? undefined : -1}
-                  onClick={() => onAction(item, { kind: 'chat' })}
+                  onClick={() => openBotSession(bot, item.chat.id)}
                 >
                   <ChatIcon className="size-3.5" />
                 </Button>
