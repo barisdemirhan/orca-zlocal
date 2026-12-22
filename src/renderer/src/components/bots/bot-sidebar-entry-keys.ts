@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import type { Bot } from '../../../../shared/bot-types'
 import type { BotGroup } from '../../../../shared/bots/bot-group'
 import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
@@ -10,7 +11,13 @@ import { withoutOtherComputersOrbs } from '@/lib/bot-hosts'
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
 import type { WindowOwnershipLookup } from '../../../../shared/window-ownership/window-ownership-lookup'
 import { getSidebarWorkspaceMarkerWindowKey } from '@/lib/workspace/ownership/window-ownership-index'
-import { sharedBotHostOf } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
+import {
+  readSharedBotHosts,
+  sharedBotHostOf,
+  useSharedBotHosts
+} from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
+import type { SharedBotHostView } from '../../../../shared/bots/shared-bot-hosts'
+import { toRuntimeExecutionHostId } from '../../../../shared/execution-host/execution-host'
 
 /** A row's key across hosts: ids are random per host, so the same id on two hosts is two rows. */
 export function botSidebarEntryKey(owner: { hostId: ExecutionHostId; id: string }): string {
@@ -18,22 +25,51 @@ export function botSidebarEntryKey(owner: { hostId: ExecutionHostId; id: string 
 }
 
 /** The Bots section's entries with `id` keyed by host and id, for ordering, drag and Cmd+J; no other
- *  computer's Orb. A shared agent accepted here sorts as a bot made at its Accept, so it keeps the
- *  invite's place. */
+ *  computer's Orb. A shared agent uses this viewer's local `sidebarOrder` if placed, else sorts by its
+ *  local Accept `placedAt`. */
 export function getHostKeyedBotSidebarEntries(
   bots: readonly Bot[],
   groups: readonly BotGroup[],
-  workspaces: readonly FolderWorkspace[]
+  workspaces: readonly FolderWorkspace[],
+  sharedHosts: readonly SharedBotHostView[] = readSharedBotHosts()
 ): BotSidebarEntry<Bot, BotGroup, FolderWorkspace>[] {
+  const sharedByHostId =
+    sharedHosts.length > 0
+      ? new Map<ExecutionHostId, SharedBotHostView>(
+          sharedHosts.map((view) => [toRuntimeExecutionHostId(view.environmentId), view])
+        )
+      : null
+  const sharedOf = (hostId: ExecutionHostId): SharedBotHostView | undefined =>
+    sharedByHostId?.get(hostId) ?? sharedBotHostOf(hostId) ?? undefined
+  const viewedBots = sharedByHostId
+    ? bots.map((bot) => {
+        const sharedOrder = sharedOf(bot.hostId)?.sidebarOrder
+        return sharedOrder !== undefined && bot.sidebarOrder !== sharedOrder
+          ? { ...bot, sidebarOrder: sharedOrder }
+          : bot
+      })
+    : bots
   return getBotSidebarEntries(
-    withoutOtherComputersOrbs(bots),
+    withoutOtherComputersOrbs(viewedBots),
     groups,
     workspaces,
-    (owner) => sharedBotHostOf(owner.hostId)?.placedAt
+    (owner) => sharedOf(owner.hostId)?.placedAt
   ).map((entry) => ({
     ...entry,
     id: botSidebarEntryKey(entry.kind === 'bot' ? entry.bot : entry.group)
   }))
+}
+
+export function useHostKeyedBotSidebarEntries(
+  bots: readonly Bot[],
+  groups: readonly BotGroup[],
+  workspaces: readonly FolderWorkspace[]
+): BotSidebarEntry<Bot, BotGroup, FolderWorkspace>[] {
+  const sharedHosts = useSharedBotHosts()
+  return useMemo(
+    () => getHostKeyedBotSidebarEntries(bots, groups, workspaces, sharedHosts),
+    [bots, groups, workspaces, sharedHosts]
+  )
 }
 
 /** Keys of bot and bot group entries currently owned by another window. */

@@ -1,5 +1,6 @@
 import type { AgentSessionSlashCommand } from './agent-session-slash-command-wire'
 import type { AutomationTurnResult } from '../automations/automation-turn-result'
+import type { StructuredAgentSessionBotRequest } from './requests/structured-agent-session-bot-request'
 import type { AgentSessionForkNaming } from './conversation-naming/agent-session-fork-name'
 import type { AgentSessionContextUsage } from './conversation-context/agent-session-context-usage'
 import type { AgentSessionFrameFields } from './view/live-read/agent-session-frame-fields'
@@ -257,6 +258,8 @@ export type AgentSessionStatusSummary = {
   toolInput?: string
   /** Preview of the newest assistant prose, so a settled row says what the agent said. */
   lastAssistantMessage?: string
+  /** A bot's chat only: who sent its newest request, skipping Orca's own messages; null if none did. Older hosts omit it. */
+  botLatestRequest?: StructuredAgentSessionBotRequest | null
   /** Latest request verdict only while idle; never carry it on running/blocked states. Absent or unknown arms mean unknown, never success. Published as mainAgent.outcome in agent status. */
   turnOutcome?: AgentTurnOutcome
   automationTurn?: AutomationTurnResult

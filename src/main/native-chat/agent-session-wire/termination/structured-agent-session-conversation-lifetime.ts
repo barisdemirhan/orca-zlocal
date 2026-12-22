@@ -82,11 +82,6 @@ export function createStructuredAgentSessionConversationLifetime(
 
   const closeContext = { sessions, serialize, closeConversation, deps }
 
-  const hasOpenDispatch = (sessionId: string): boolean => {
-    const record = deps().store.getConversation(sessionId)
-    return record !== null && deps().hasOpenDispatch?.(record) === true
-  }
-
   const holdStopClose = async <T>(
     sessionId: string,
     stop: () => Promise<T>,
@@ -189,9 +184,15 @@ export function createStructuredAgentSessionConversationLifetime(
       getConversation: (sessionId) => deps().store.getConversation(sessionId),
       replacedRuntime: (sessionId) => deps().store.replacedRuntime(sessionId)
     },
-    hasOpenDispatch,
-    providerHoldsDispatch: (sessionId) => deps().adapter.holdsDispatch?.(sessionId) === true,
-    providerHoldsVoice: (sessionId) => deps().adapter.voice?.holds(sessionId) === true,
+    hasOpenDispatch: (id) => {
+      const record = deps().store.getConversation(id)
+      return (
+        !!record && !!deps().hasOpenDispatch?.(record, sessions.get(id)?.lastProviderTurnCommit)
+      )
+    },
+    // A live voice call keeps the child the way an unanswered send does.
+    providerHoldsDispatch: (id) =>
+      deps().adapter.holdsDispatch?.(id) === true || deps().adapter.voice?.holds(id) === true,
     confirmIdle: (sessionId) => deps().adapter.confirmIdle?.(sessionId),
     reconcileStaleChildWork: (sessionId) =>
       deps().adapter.reconcileStaleChildWork?.(sessionId) ?? false,
