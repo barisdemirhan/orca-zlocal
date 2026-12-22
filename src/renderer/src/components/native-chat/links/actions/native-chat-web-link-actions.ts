@@ -40,25 +40,20 @@ export function nativeChatWebPeekSource(
   url: string,
   deps: Pick<NativeChatWebLinkDeps, 'worktreeId' | 'sourceOwner' | 'sourceTabId'>,
   event?: Pick<MouseEvent, 'target'>,
-  previewOnModifier = false
+  fromOrb = false
 ): AgentHubPeekLinkSource {
   return {
     ...deps,
     event,
     fromOrb:
-      previewOnModifier ||
+      fromOrb ||
       Boolean(
         event?.target &&
         event.target instanceof Element &&
         event.target.closest('[data-agent-hub-orb-panel], [data-agent-hub-orb-request-modal]')
       ),
-    previewOnModifier:
-      previewOnModifier ||
-      Boolean(
-        event?.target &&
-        event.target instanceof Element &&
-        event.target.closest('[data-agent-hub-orb-panel], [data-agent-hub-mirror]')
-      ),
+    // Cmd/Ctrl-click peeks from every chat, not only the Orb and mirrors.
+    previewOnModifier: true,
     onPairedRuntime: deps.sourceOwner.kind === 'runtime',
     openInWorkspace: () => openNativeChatWebLink(url, deps, 'orca'),
     openExternally: () => openNativeChatWebLink(url, deps, 'system')
