@@ -1,6 +1,7 @@
 import { PencilLine } from 'lucide-react'
 import { translate } from '@/i18n/i18n'
 import { useAppStore } from '@/store'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { getRepoExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import { sourceControlScopeRuntimeEnvironmentId } from '../right-sidebar/source-control/panel/worktree-scope'
 import { openUncommittedEntry } from '../right-sidebar/source-control/listing/open-uncommitted-entry'
@@ -11,8 +12,8 @@ type DiffOptions = Parameters<ReturnType<typeof useAppStore.getState>['openDiff'
 
 /** The same host fields the source-control panel's scope passes, so paired-host and SSH diffs read the right files. */
 function useMirrorDiffOptions(worktreeId: string): DiffOptions {
-  const worktree = useAppStore((s) => {
-    for (const list of Object.values(s.worktreesByRepo)) {
+  const worktree = useAppStoreKey('worktreesByRepo', (worktreesByRepo) => {
+    for (const list of Object.values(worktreesByRepo)) {
       const found = list.find((candidate) => candidate.id === worktreeId)
       if (found) {
         return found
@@ -20,7 +21,9 @@ function useMirrorDiffOptions(worktreeId: string): DiffOptions {
     }
     return null
   })
-  const repo = useAppStore((s) => s.repos.find((candidate) => candidate.id === worktree?.repoId))
+  const repo = useAppStoreKey('repos', (repos) =>
+    repos.find((candidate) => candidate.id === worktree?.repoId)
+  )
   if (!worktree || !repo) {
     return {}
   }
@@ -31,7 +34,8 @@ function useMirrorDiffOptions(worktreeId: string): DiffOptions {
     executionHostId,
     placementWorkspaceId: worktreeId,
     connectionId: repo.connectionId ?? null,
-    runtimeOwnerEnvironmentId: worktree.runtimeOwnerEnvironmentId
+    runtimeOwnerEnvironmentId: worktree.runtimeOwnerEnvironmentId,
+    presentation: 'card'
   })
   return { executionHostId, runtimeEnvironmentId }
 }

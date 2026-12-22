@@ -28,7 +28,7 @@ export function emitCodexStructuredSessionEvent(input: {
   if (event.type === 'notification') {
     turnEnd.noteCodexTurnOpened(session, event.method, event.params)
     if (event.method === CODEX_SKILLS_CHANGED_METHOD) {
-      session.skillReport?.refresh(true)
+      session.skillReport?.invalidate()
     }
     cliFreshness.observeCodexNotificationModelNotFound(session, event.method, event.params)
   }

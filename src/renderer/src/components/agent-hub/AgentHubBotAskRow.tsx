@@ -59,7 +59,7 @@ export function AgentHubBotAskRow({
             <button
               type="button"
               tabIndex={-1}
-              onClick={() => void openBotItemInHome(bot, item.uid)}
+              onClick={() => void openBotItemInHome(bot, item.uid, item.chat)}
               className="text-xs font-medium text-muted-foreground hover:text-foreground"
             >
               {translate('agentHub.bots.ask.openItem', 'Open #{{number}}', { number: item.number })}

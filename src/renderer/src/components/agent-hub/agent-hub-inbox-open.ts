@@ -35,7 +35,7 @@ export function openAgentHubInboxEntry(
       if (popout) {
         void mirrorBotChat(payload.bot, payload.item.chat.id)
       } else {
-        void openBotItemInHome(payload.bot, payload.item.uid)
+        void openBotItemInHome(payload.bot, payload.item.uid, payload.item.chat)
       }
       break
     case 'request': {

@@ -146,7 +146,7 @@ export function agentHubInboxAskMenu(
       label: translate('agentHub.inbox.menu.openItem', 'Open #{{number}}', {
         number: payload.item.number
       }),
-      onSelect: () => void openBotItemInHome(payload.bot, payload.item.uid)
+      onSelect: () => void openBotItemInHome(payload.bot, payload.item.uid, payload.item.chat)
     })
   }
   items.push(

@@ -172,9 +172,7 @@ export class DaemonPtyRouter implements IPtyProvider {
     return this.adapterFor(id).getPtyAvailability(id)
   }
 
-  async probePtyLiveness(id: string): Promise<boolean | null> {
-    return await this.ownerResolver.probe(id)
-  }
+  probePtyLiveness = async (id: string): Promise<boolean | null> => this.ownerResolver.probe(id)
 
   write = (id: string, data: string): boolean => this.adapterFor(id).write(id, data)
   writeWithSettlement = (id: string, data: string): Promise<WriteSettlement> =>
@@ -212,6 +210,7 @@ export class DaemonPtyRouter implements IPtyProvider {
     this.adapterFor(id).terminalSuspension(id, options)
 
   reportFocusLost = async (id: string): Promise<void> => this.adapterFor(id).reportFocusLost?.(id)
+  prepareInput = (id: string): Promise<void> | undefined => this.adapterFor(id).prepareInput(id)
   requestRepaint = async (id: string): Promise<void> => this.adapterFor(id).requestRepaint?.(id)
   closeStartupQueryAuthority = async (id: string): Promise<number> =>
     (await this.adapterFor(id).closeStartupQueryAuthority?.(id)) ?? 0

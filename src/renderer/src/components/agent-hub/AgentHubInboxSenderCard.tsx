@@ -85,7 +85,7 @@ export function AgentHubInboxSenderCard({
       data-bot={sender.bot ? botRefKey(sender.bot) : undefined}
       className="mb-1.5"
     >
-      <AgentHubInboxContextMenu items={menu}>
+      <AgentHubInboxContextMenu items={menu} linkWorktreeId={sender.bot?.folderWorkspaceId ?? null}>
         <div
           data-agent-hub-inbox-head
           data-selected={selected}

@@ -62,6 +62,9 @@ export abstract class OrcaRuntimeWithSplitPtyBackedTerminal extends OrcaRuntimeW
       createdWorktree,
       { wslUserAct: opts.wslUserAct === true }
     )
+    await this.checkFreshTerminalStart(workspace, workspace.path, parentTabId, {
+      command: opts.command
+    })
     const sourceAuthority = this.resolveTerminalSplitSourceAuthority(
       list,
       parentTabId,
