@@ -250,14 +250,16 @@ export function BotSidebarChats({
     <div ref={holdRef} className="contents" {...holdHandlers}>
       {rows}
       {view.stray.length > 0 ? (
-        <AttachedWorktreeCards
-          roots={view.stray}
-          lineageChildrenByParentIdentity={lineageChildrenByParentIdentity}
-          compactLine
-          lineOwnerHostId={bot.hostId}
-          {...workerLines}
-          onOpen={onOpen}
-        />
+        <div className="-ml-1 flex flex-col gap-1">
+          <AttachedWorktreeCards
+            roots={view.stray}
+            lineageChildrenByParentIdentity={lineageChildrenByParentIdentity}
+            compactLine
+            lineOwnerHostId={bot.hostId}
+            {...workerLines}
+            onOpen={onOpen}
+          />
+        </div>
       ) : null}
     </div>
   )
