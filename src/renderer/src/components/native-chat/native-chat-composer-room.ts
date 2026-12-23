@@ -196,6 +196,7 @@ export function useNativeChatComposerMentions(
             replies: replyControl,
             mentions: room.mentions,
             withFiles: room.withFiles === true,
+            holdsContextUsage: room.holdsContextUsage,
             unavailable: rows?.unavailable ?? [],
             matches: rows?.matches,
             recentCount: rows?.recent.length ?? 0,
