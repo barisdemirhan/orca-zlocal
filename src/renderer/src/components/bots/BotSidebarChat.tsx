@@ -127,7 +127,7 @@ export function BotSidebarChat({
         </div>
       </BotChatContextMenu>
       {open ? (
-        <div className="ml-3 flex flex-col gap-1">
+        <div className="-ml-1 flex flex-col gap-1">
           <AttachedWorktreeCards
             roots={lines}
             lineageChildrenByParentIdentity={lineageChildrenByParentIdentity}
@@ -148,7 +148,7 @@ export function BotSidebarChat({
                 : []
             }
             onFewer={steps > 0 ? () => onStep(0) : null}
-            className="pr-2 pb-1 pl-4.75"
+            className="pr-2 pb-1 pl-8.75"
           />
         </div>
       ) : null}
