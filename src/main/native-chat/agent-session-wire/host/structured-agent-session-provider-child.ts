@@ -17,6 +17,10 @@ type ChildBearer = Pick<StructuredAgentSessionHostSession, 'child' | 'lastEndedC
   journal: Pick<AgentSessionJournal, 'cursor'>
 }
 
+/** A live voice call keeps the child the way an unanswered send does. */
+export const holdsChild = (adapter: StructuredAgentSessionAdapter, sessionId: string): boolean =>
+  adapter.holdsDispatch?.(sessionId) === true || adapter.voice?.holds(sessionId) === true
+
 /** Conversation writes use the record fence; provider writes retain the child’s acquisition fence. */
 export function structuredAgentSessionConversationFence(
   store: Pick<AgentSessionRecordStore, 'getConversation'>,

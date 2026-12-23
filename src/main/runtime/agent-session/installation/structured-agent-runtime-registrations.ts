@@ -1,4 +1,6 @@
+import { deliverCodexSessionEvent } from './codex-session-event-delivery'
 import { registerAcpRelayAgent } from '../../../acp/process/acp-relay-work-markers'
+import { freshCatalogListsModel } from '../model-catalog/fresh-model-listing'
 import { withSupportedCodexCli } from '../../../codex/structured/launch/codex-cli-installation-error'
 import { codexStructuredLaunchPart } from '../../../codex/structured/launch/codex-structured-launch-resolution'
 import { claudeStructuredLaunchPart } from '../../../claude/structured/launch/claude-structured-launch-resolution'
@@ -128,16 +130,7 @@ function createCodexAdapter(context: StructuredAgentAdapterContext): StructuredA
     onHeldSendsChanged: ({ sessionId }) =>
       queueMicrotask(() => host()?.publishWorkChanged(sessionId)),
     logger: deps.logger,
-    onEvent: (event) => {
-      if (event.type === 'voice') {
-        host()?.mutations.voice.publish(event)
-        return
-      }
-      // Every exit, expected or not: the host ends that child's record.
-      if (event.type === 'options-reported' || (event.type === 'ended' && 'cause' in event)) {
-        context.deliverLifecycle(event)
-      }
-    }
+    onEvent: (event) => deliverCodexSessionEvent(context, event)
   })
 }
 
@@ -257,6 +250,12 @@ function createAcpAdapter(
         }
       },
       ...(deps.readProcessStartTime ? { readProcessStartTime: deps.readProcessStartTime } : {}),
+      freshlyListsModel: (sessionId, model) =>
+        freshCatalogListsModel(context.host()?.deps.modelCatalog, {
+          agent: spec.agent,
+          sessionId,
+          model
+        }),
       hasActiveWorkerDispatch: deps.hasActiveWorkerDispatch,
       ...optionalBackgroundCompaction(deps.nativeChatBackgroundCompaction),
       onDispatchSettledLate: followUps.onDispatchSettledLate,

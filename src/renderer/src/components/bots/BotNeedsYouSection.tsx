@@ -2,16 +2,23 @@
 // the items the bot set to Needs you. Five rows, then Show N more; approvals never fold. Rows leave as
 // soon as their need clears where Orca reads it, and only focus that leaves with a row moves.
 import { memo, useContext, useLayoutEffect, useMemo, useState } from 'react'
+import { botTarget, type BotOnHost } from '@/lib/bot-hosts'
 import { useTranslate } from '@/i18n/use-translate'
 import { openBotHomeTab } from '@/lib/bot-catalog'
 import { reviewAccessRequest } from '@/lib/bot-access-requests'
+import { WorktreeHostContextBadge } from '@/components/sidebar/workspace-card/host/WorktreeHostContextBadge'
 import type { Bot } from '../../../../shared/bot-types'
 import type { BotItem } from '../../../../shared/bots/bot-items'
+import type { BotSessionActivityRow } from '../../../../shared/bots/bot-activity-model'
 import { CONNECTOR_SOURCE_NAMES } from '../../../../shared/connectors/external-conversation-link'
 import { manageConnectors } from './bot-connector-descriptions'
+import { openBotAutomation } from './bot-automation-open'
+import { botWorkerRowOpener } from './bot-worker-open'
+import { botActivityRowTitle } from './bot-activity-row-title'
 import { botConnectorTitleText } from './bot-connector-titles'
 import { openBotSession } from './bot-session-open'
 import { BotChatOpenOverrideContext } from './bot-chat-open-override'
+import { useBotHostLabel } from './use-bot-host-label'
 import type { BotNeedView } from './use-bot-now'
 import { NEEDS_YOU_CAP, needsYouFold } from '../../../../shared/bots/needs-you-fold'
 import { useApprovalReports } from './use-approval-reports'
@@ -19,11 +26,10 @@ import { NeedsYouRowCommit, useNeedsYouFocus, useNeedsYouRefocus } from './use-n
 import { NeedRow, NeedRowBot, NeedRowPlace, StoppedForSignInRow } from './BotNeedRow'
 import type { StoppedForSignIn } from './BotNeedRow'
 import { PairedAskNeedRow } from './BotPairedAskNeedRow'
+import { permissionNeedText, SessionNeedRow, type ReportApproval } from './BotSessionNeedRow'
 import { connectorNeed } from './bot-connector-need'
 import { BotGroupFacePicturesContext, BotItemFaceFolded } from './items/bot-group-face-pictures'
 import { botItemGroupName } from '../../../../shared/bots/bot-item-status-name'
-
-import { SessionNeedRow, SessionRowNeed, type ReportApproval } from './BotSessionNeedRows'
 
 /** Orca's asks as the group lists them, beside the items. */
 export type BotNeedsYouAsks = {
@@ -37,6 +43,70 @@ export type BotNeedsYouAsks = {
   placeOf?: ((need: BotNeedView) => string | null) | null
   /** Source label for stopped-for-sign-in rows under a group's Everything view. */
   stoppedPlace?: string | null
+}
+
+/** A worker's terminal or a terminal run asks in its own pane. */
+const paneOpener = (row: BotSessionActivityRow, bot: BotOnHost): (() => void) | null =>
+  row.kind === 'worker'
+    ? botWorkerRowOpener(row, botTarget(bot))
+    : row.kind === 'run'
+      ? () => openBotAutomation(bot.hostId, row.automationId, row.runId)
+      : null
+
+function SessionRowNeed({
+  bot,
+  needKey,
+  row,
+  itemOf,
+  onApproval
+}: {
+  bot: Bot
+  needKey: string
+  row: BotSessionActivityRow
+  itemOf: BotNeedsYouAsks['itemOf']
+  onApproval: ReportApproval
+}): React.JSX.Element {
+  const t = useTranslate()
+  const override = useContext(BotChatOpenOverrideContext)
+  const title = botActivityRowTitle(row)
+  const sessionId = row.kind === 'worker' ? null : row.sessionId
+  const hostLabel = useBotHostLabel(row.kind === 'worker' ? (row.hostId ?? 'local') : 'local')
+  if (sessionId) {
+    return (
+      <SessionNeedRow
+        bot={bot}
+        needKey={needKey}
+        title={title}
+        sessionId={sessionId}
+        onOpen={() => override?.session?.(bot, sessionId, title) || openBotSession(bot, sessionId)}
+        onApproval={onApproval}
+      />
+    )
+  }
+  const open = paneOpener(row, bot)
+  // An item's worker asks under the item's title, its own name first so two of them read apart.
+  const item = row.kind === 'worker' && row.dispatchId ? itemOf(row.dispatchId) : null
+  const tool = row.kind === 'worker' ? (row.tool ?? null) : null
+  const asks =
+    row.dot === 'permission'
+      ? permissionNeedText(t, tool?.name ?? null)
+      : t('bots.needs.waiting', 'Waiting for you')
+  return (
+    <NeedRow
+      kind={row.dot === 'permission' ? 'approval' : 'question'}
+      title={item?.title ?? title}
+      worker={item ? title : null}
+      number={item?.number ?? null}
+      host={hostLabel ? <WorktreeHostContextBadge label={hostLabel} /> : null}
+      detail={
+        open
+          ? asks
+          : t('bots.needs.whereItRuns', '{{need}} · open it where it runs', { need: asks })
+      }
+      code={tool?.input ?? null}
+      action={open ? { label: t('bots.needs.open', 'Open'), onOpen: open } : null}
+    />
+  )
 }
 
 const NeedItem = memo(function NeedItem({

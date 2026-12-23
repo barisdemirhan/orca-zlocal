@@ -172,8 +172,11 @@ function SingleAgentMessageCard({
   if (orbBotMessage) {
     return orbBotMessage
   }
+  // A message from before the worker failed doesn't carry the failure; its start stands for the whole run.
+  const sentBeforeFailure =
+    !message.agentStartDispatchId && (message.timestamp ?? Infinity) < (worker?.settledAt ?? 0)
   const badge = worker
-    ? worker.state === 'failed'
+    ? worker.state === 'failed' && !sentBeforeFailure
       ? 'failed'
       : sessionWorkerActivityBadge(worker)
     : sender?.party.address.startsWith('dispatch:')

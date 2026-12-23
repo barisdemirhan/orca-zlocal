@@ -15,7 +15,11 @@ export type StructuredAgentSessionPrepareRuntime = Pick<
 
 export type StructuredAgentSessionCommitRuntime = Pick<
   OrcaRuntimeService,
-  'publishStructuredAgentSessionTab' | 'teammateChatList' | 'bots' | 'getOrchestrationDb'
+  | 'publishStructuredAgentSessionTab'
+  | 'teammateChatList'
+  | 'bots'
+  | 'getOrchestrationDb'
+  | 'getRuntimeId'
 >
 
 export type PreparedStructuredAgentSessionCreate = {
