@@ -4,6 +4,7 @@ import type { ConnectorActionArgs } from '../../shared/connector-action-contract
 import { BOT_CHAT_CHANGE_VERBS } from '../../shared/bots/chat-manage/bot-chat-manage-params'
 import { CLI_BOOLEAN_FLAGS, CLI_GLOBAL_VALUE_FLAGS } from '../../shared/cli/cli-argument-boundary'
 import { availableChatAppCommands } from '../../shared/connectors/chat-app-registry'
+import { ghStaysOnGitHub } from './bot-look-around-github-target'
 import {
   BOT_CLI_PREFIX,
   chainParts,
@@ -88,33 +89,6 @@ const REFUSED_ARGUMENTS: Record<string, (word: string) => boolean> = {
     word.startsWith(':')
 }
 
-/** The only repo values gh may take: `owner/repo`, or `github.com/owner/repo`. */
-const GITHUB_REPO = /^(?:github\.com\/)?[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/
-/** The only URLs gh may take. */
-const GITHUB_URL = /^https:\/\/github\.com\//
-
-/** gh reads only github.com, by allow-list: any other repo or URL is a host gh would contact. */
-function ghStaysOnGitHub(args: readonly string[]): boolean {
-  return args.every((word, index) => {
-    const previous = args[index - 1]
-    if (previous === '-R' || previous === '--repo') {
-      return GITHUB_REPO.test(word)
-    }
-    if (word.startsWith('--repo=')) {
-      return GITHUB_REPO.test(word.slice('--repo='.length))
-    }
-    // `--web`/`--web=<bool>` opens a browser on the owner's machine; `-Rhost/o/r` or a bundle hides a value.
-    if (
-      word === '--web' ||
-      word.startsWith('--web=') ||
-      (/^-[^-]*[Rw]/.test(word) && word !== '-R')
-    ) {
-      return false
-    }
-    return !word.includes('://') || GITHUB_URL.test(word)
-  })
-}
-
 /** `git branch` only lists: with these, or none. */
 const GIT_BRANCH_LISTING: ReadonlySet<string> = new Set(['-a', '-r', '--all', '--remotes'])
 
@@ -142,6 +116,45 @@ function cliPositionalWords(args: readonly string[]): string[] {
   return positional
 }
 
+function readCommands(program: string): readonly (readonly string[])[] | undefined {
+  return Object.hasOwn(READ_COMMANDS, program) ? READ_COMMANDS[program] : undefined
+}
+
+const BARE_PROGRAM = /^[A-Za-z][A-Za-z0-9._-]*$/
+/** Stops before any attached value, which may be a path or a credential. */
+const LEADING_FLAG = /^(?:--[A-Za-z0-9-]*|-[A-Za-z0-9])/
+
+/** The words after the program that read as subcommands, at most three. */
+function subcommandWords(rest: readonly string[]): string[] {
+  const end = rest.findIndex((word) => !/^[a-z][a-z-]*$/.test(word))
+  return rest.slice(0, Math.min(3, end === -1 ? 3 : end))
+}
+
+function disallowedCommandRefusal(program: string, rest: readonly string[]): string {
+  const flag = readCommands(program) && LEADING_FLAG.exec(rest[0] ?? '')?.[0]
+  return notARead(
+    flag
+      ? `"${program}" takes its subcommand first ("${flag}" isn't allowed before it)`
+      : `"${[program, ...subcommandWords(rest)].join(' ')}" isn't a read`
+  )
+}
+
+/** Refuses a part that isn't plain words: by its command when no quoting could make that a read,
+ *  else by its shell syntax. */
+function unparsedCommandRefusal(command: string): string {
+  // The program and the three words `subcommandWords` may take.
+  const [program, ...rest] = command.split(/[ \t]+/, 4)
+  const sub = subcommandWords(rest)
+  const couldBeRead =
+    !LEADING_FLAG.test(rest[0] ?? '') &&
+    readCommands(program)?.some((path) =>
+      path.every((word, index) => index >= sub.length || sub[index] === word)
+    )
+  return BARE_PROGRAM.test(program) && !couldBeRead
+    ? disallowedCommandRefusal(program, rest)
+    : shellSyntaxRefusal(command)
+}
+
 /** Why one part of a chain is not a read the run may make, or null when it is. */
 function partRefusal(part: string, shell: LookAroundShell): string | null {
   const read = part.replace(TRAILING_REDIRECT[shell], '')
@@ -151,7 +164,19 @@ function partRefusal(part: string, shell: LookAroundShell): string | null {
       : read
   const parsed = words(inner)
   if (!parsed) {
-    return shellSyntaxRefusal(inner)
+    return unparsedCommandRefusal(inner)
+  }
+  if (parsed.length === 0) {
+    return notARead('an empty command runs nothing')
+  }
+  const [program, ...rest] = parsed.map((word) => word.text)
+  // A bare name, so PATH picks the real program, not `./gh` or `node_modules/.bin/git`; an
+  // environment assignment (`FOO=1 gh`) is no name at all.
+  const path = readCommands(program)?.find((candidate) =>
+    candidate.every((word, index) => rest[index] === word)
+  )
+  if (!path) {
+    return disallowedCommandRefusal(program, rest)
   }
   const wordRefusal =
     (shell === 'powershell' ? powerShellWordRefusal(parsed) : null) ??
@@ -160,19 +185,6 @@ function partRefusal(part: string, shell: LookAroundShell): string | null {
       : null)
   if (wordRefusal !== null) {
     return wordRefusal
-  }
-  if (parsed.length === 0) {
-    return notARead('an empty command runs nothing')
-  }
-  const [program, ...rest] = parsed.map((word) => word.text)
-  // A bare name, so PATH picks the real program, not `./gh` or `node_modules/.bin/git`; an
-  // environment assignment (`FOO=1 gh`) is no name at all.
-  const allowed = Object.hasOwn(READ_COMMANDS, program) ? READ_COMMANDS[program] : undefined
-  const path = allowed?.find((candidate) => candidate.every((word, index) => rest[index] === word))
-  if (!path) {
-    const end = rest.findIndex((word) => !/^[a-z][a-z-]*$/.test(word))
-    const subcommand = rest.slice(0, Math.min(3, end === -1 ? 3 : end))
-    return notARead(`"${[program, ...subcommand].join(' ')}" isn't a read`)
   }
   const name = [program, ...path].join(' ')
   const args = rest.slice(path.length)
