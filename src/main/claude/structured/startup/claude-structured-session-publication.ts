@@ -205,6 +205,7 @@ export function createClaudeSessionPublication(input: {
       pluginSurfaces: new ClaudePluginSurfaces(),
       pluginUi,
       dispatchSequence: 0,
+      latestReadDispatchSequence: 0,
       optionMutationSequence: 0,
       options: new Map(input.launch.savedOptions.options),
       capabilities: [],
