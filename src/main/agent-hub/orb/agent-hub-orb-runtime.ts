@@ -14,4 +14,5 @@ export type OrbRuntime = Pick<
   | 'teammateChatList'
   | 'bots'
   | 'getOrchestrationDb'
+  | 'getRuntimeId'
 > & { agentHub: Pick<OrcaRuntimeService['agentHub'], 'snapshot'> }

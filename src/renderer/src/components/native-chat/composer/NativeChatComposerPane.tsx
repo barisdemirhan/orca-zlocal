@@ -15,6 +15,7 @@ import { useNativeChatComposerRecall } from '../drafts/use-native-chat-composer-
 import { useNativeChatLaunchDraftAdoption } from '../drafts/use-native-chat-launch-draft-adoption'
 import { useNativeChatComposerMentions } from '../native-chat-composer-room'
 import { NativeChatComposerRoomProvider } from '../NativeChatComposerRoomProvider'
+import { useWorkspaceProps } from './controls/NativeChatComposerDetails'
 import { NativeChatComposerField } from './editor/NativeChatComposerField'
 import { useNativeChatComposerAttachments } from '../attachments/chips/use-native-chat-composer-attachments'
 import { nativeChatComposerSendState } from './submit/native-chat-composer-send-state'
@@ -225,8 +226,12 @@ export const NativeChatComposerPane = forwardRef<
     structuredTransport
   })
   const contextUsageSummary = useNativeChatContextUsageSummary(structuredTransport)
-  const workspace = { terminalTabId, structuredTransport, isWorking }
-  usePublishAgentHubMirrorSettings(workspace, sessionOptions, contextUsageSummary)
+  const workspace = useWorkspaceProps(terminalTabId, structuredTransport, isWorking)
+  usePublishAgentHubMirrorSettings(
+    { terminalTabId, structuredTransport, isWorking },
+    sessionOptions,
+    contextUsageSummary
+  )
 
   // What every send does to the box once it takes the draft.
   const draftEdits = { setDraft, setCaret, clearSkillOrigin }

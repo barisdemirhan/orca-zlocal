@@ -18,6 +18,7 @@ import {
 } from '../../workspaces/removal/worktree-removal-process-cleanup'
 import { forgetFailedAgentLaunches } from '../../agent-launch/agent-launch-pane-attachment'
 import { closeClientHostedBrowserPagesForWorktree } from './removal/worktree-browser-client-page-close'
+import { removedWorktreeTabIds } from './removal/removed-worktree-tab-ids'
 import { teardownStops } from './removal/owned-session-teardown-policy'
 import { deleteRemovedOwnerBrowserProfile } from '../browser-host/profiles/managed-browser-profile-removal'
 import type {
@@ -208,7 +209,11 @@ export abstract class OrcaRuntimeWithResolveWorktreeRemovalTarget extends Runtim
     worktreeId: string,
     hostId?: ExecutionHostId,
     // Why: folder sessions and forgotten orphans keep the directory on disk for siblings.
-    options: { dropAgentTrust?: boolean; keepArchivedMeta?: boolean } = {}
+    options: {
+      dropAgentTrust?: boolean
+      keepArchivedMeta?: boolean
+      snapshotPruneBatchId?: string
+    } = {}
   ): Promise<void> {
     // Purge history/caches before path-derived ids can name a recreated workspace.
     const persistedHostId = store.getWorktreeMeta(worktreeId)?.hostId
@@ -221,29 +226,14 @@ export abstract class OrcaRuntimeWithResolveWorktreeRemovalTarget extends Runtim
       Boolean(hostId && repoId && hasWorktreeRemovalRepoOwnerOnOtherHost(store, repoId, hostId))
     const acceptedRendererSnapshot = this.acceptedRendererMobileSnapshotByWorktree.get(worktreeId)
     const storedSnapshot = this.mobileSessionTabsByWorktree.get(worktreeId)
-    const sessions = [
-      store.getWorkspaceSession?.(hostId ?? persistedHostId),
-      ...(!preservesSameIdOwner ? [store.getWorkspaceSession?.()] : [])
-    ]
-    const removedTabIds = new Set([
-      ...sessions.flatMap((session) =>
-        Object.values(session?.tabsByWorktree ?? {})
-          .flat()
-          .filter((tab) => worktreeIdsEqual(tab.worktreeId, worktreeId))
-          .map((tab) => tab.id)
-      ),
-      ...sessions.flatMap((session) =>
-        Object.values(session?.unifiedTabs ?? {})
-          .flat()
-          .filter((tab) => worktreeIdsEqual(tab.worktreeId, worktreeId))
-          .map((tab) => tab.id)
-      ),
-      ...(!preservesSameIdOwner
-        ? (storedSnapshot?.tabs ?? []).map((tab) =>
-            tab.type === 'terminal' ? tab.parentTabId : tab.id
-          )
-        : [])
-    ])
+    const removedTabIds = removedWorktreeTabIds(
+      worktreeId,
+      [
+        store.getWorkspaceSession?.(hostId ?? persistedHostId),
+        preservesSameIdOwner ? undefined : store.getWorkspaceSession?.()
+      ],
+      preservesSameIdOwner ? undefined : storedSnapshot
+    )
     for (const tabId of removedTabIds) {
       this.pruneTerminalSpawnLineage({ kind: 'tab', tabId })
     }
@@ -287,7 +277,12 @@ export abstract class OrcaRuntimeWithResolveWorktreeRemovalTarget extends Runtim
     await pretrustDrop
     const snapshotDirectory = store.getProfileStorageDirectory?.()
     if (snapshotDirectory) {
-      pruneRemovedWorktreeSnapshots(snapshotDirectory, worktreeId, hostId)
+      pruneRemovedWorktreeSnapshots(
+        snapshotDirectory,
+        worktreeId,
+        hostId,
+        options.snapshotPruneBatchId
+      )
     }
   }
 

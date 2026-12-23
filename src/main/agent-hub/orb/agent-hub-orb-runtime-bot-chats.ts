@@ -1,7 +1,8 @@
 import type { AgentHubSettings } from '../../../shared/agent-hub-settings'
-import { closeBotSession, runtimeBotChats } from '../../bots/bot-chat-session'
+import { runtimeBotChats } from '../../bots/bot-chat-session'
 import { readBotChatTree, runtimeBotChatTreeHost } from '../../bots/bot-chat-tree-host'
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
+import { closeStructuredAgentSessionChild } from '../../runtime/agent-session/lifecycle/structured-agent-session-close'
 import { botShareCreateDeps } from '../../runtime/rpc/methods/bots-share-create-deps'
 import { ensureAgentHubOrbBot, findAgentHubOrbBot } from './agent-hub-orb-bot'
 import type { AgentHubOrbBotChats } from './agent-hub-orb-bot-session'
@@ -32,7 +33,8 @@ export function runtimeAgentHubOrbBotChats(
       }),
     ensureChat: (botId) => runtimeBotChats(runtime()).ensure(botId, 'owner'),
     resetChat: (botId) => runtimeBotChats(runtime()).reset(botId, 'owner'),
-    closeChat: (sessionId) => closeBotSession(runtime(), sessionId),
+    closeChat: (sessionId) =>
+      closeStructuredAgentSessionChild(sessionId, { evictedBy: 'tab-close', runtime: runtime() }),
     earlierChats: async (bot) =>
       (await readBotChatTree(runtimeBotChatTreeHost(runtime()), { botId: bot.id })).chats
         // The tree lists an empty side chat only while its tab is open; without a preview it is empty.

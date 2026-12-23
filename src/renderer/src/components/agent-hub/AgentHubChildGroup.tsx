@@ -1,5 +1,6 @@
 import { formatShortTimeAgo } from '../../../../shared/time-format/short-time-ago'
 import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 import type { AgentChildRowModel } from '../../../../shared/agent-status/presentation/agent-child-row-model'
 import { agentChildRowText } from '../agent/status/agent-child-row-text'
 import { HubChip } from './AgentHubInlineLabels'
@@ -46,7 +47,8 @@ export function SubagentRow({
   /** Names the row's kind where subagents sit among other agents. */
   tag?: string
 }): React.JSX.Element {
-  const text = agentChildRowText(row, now)
+  const t = useTranslate()
+  const text = agentChildRowText(row, now, t)
   return (
     <button
       type="button"
