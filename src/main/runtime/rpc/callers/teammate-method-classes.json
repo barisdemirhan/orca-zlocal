@@ -768,6 +768,7 @@
     "bots.avatar.upload",
     "bots.chats.adoptContinuedHome",
     "bots.chats.autoArchive",
+    "bots.chats.close",
     "bots.chats.deleteConfirmed",
     "bots.chats.deleteOffer",
     "bots.chats.handoff",

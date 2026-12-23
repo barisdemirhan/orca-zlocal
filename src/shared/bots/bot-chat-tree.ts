@@ -146,13 +146,14 @@ function orderRank(chat: BotChatTreeChat): number {
   if (waitsOnOwner(chat)) {
     return 1
   }
-  if (chat.live === 'replying') {
+  if (chatIsGoing(chat)) {
     return 2
   }
   return 3
 }
 
-/** Home pinned, then pinned chats, then chats waiting on the owner, then replying, then newest; closed last. */
+/** Home pinned, then pinned chats, then chats waiting on the owner, then ones replying or with a
+ *  worker running, then newest; closed, then archived last. */
 export function orderBotChats(chats: readonly BotChatTreeChat[]): BotChatTreeChat[] {
   return [...chats].sort((a, b) => orderRank(a) - orderRank(b) || b.lastActiveAt - a.lastActiveAt)
 }
