@@ -4,7 +4,7 @@ import type { ExecutionHostId } from '../../../../shared/execution-host/executio
 import {
   deleteProjectGroupHeader,
   renameProjectGroupHeader,
-  setProjectGroupHeaderTabOrder
+  projectGroupHeaderTabOrders
 } from './project-group-header-mutations'
 import type { DeleteProjectGroupWithContainedProjectsResult } from '../repos/repo-state'
 
@@ -167,24 +167,21 @@ describe('deleting a header', () => {
 })
 
 describe('moving a header', () => {
-  it('writes the position to every member on its own host', () => {
-    const store = storeFor(merged)
-
-    setProjectGroupHeaderTabOrder(store, { groupId: 'local', tabOrder: 5, ownerHostId: 'local' })
-
-    expect(store.updateProjectGroup.mock.calls).toEqual([
-      ['local', { tabOrder: 5 }, { hostId: 'local' }],
-      ['remote', { tabOrder: 5 }, { hostId: REMOTE }]
+  it('gives the position to every member on its own host', () => {
+    expect(
+      projectGroupHeaderTabOrders([local, remote], {
+        groupId: 'local',
+        tabOrder: 5,
+        ownerHostId: 'local'
+      })
+    ).toEqual([
+      { groupId: 'local', tabOrder: 5, ownerHostId: 'local' },
+      { groupId: 'remote', tabOrder: 5, ownerHostId: REMOTE }
     ])
   })
 
   it('uses the owner host for a group on one host', () => {
-    const store = storeFor([remote])
-
-    setProjectGroupHeaderTabOrder(store, { groupId: 'remote', tabOrder: 5, ownerHostId: REMOTE })
-
-    expect(store.updateProjectGroup.mock.calls).toEqual([
-      ['remote', { tabOrder: 5 }, { hostId: REMOTE }]
-    ])
+    const update = { groupId: 'remote', tabOrder: 5, ownerHostId: REMOTE }
+    expect(projectGroupHeaderTabOrders([remote], update)).toEqual([update])
   })
 })

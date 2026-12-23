@@ -1,11 +1,13 @@
-import { useCallback } from 'react'
+import { useCallback, useContext } from 'react'
 import { useAppStore } from '@/store'
 import { appStoreActions } from '@/store/actions'
 import { isSameRepoRow } from '@/store/repos/repo-host-identity'
-import { setProjectGroupHeaderTabOrder } from '@/store/project-groups/project-group-header-mutations'
+import { projectGroupHeaderTabOrders } from '@/store/project-groups/project-group-header-mutations'
 import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
 import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
+import type { ProjectGroupTabOrderUpdate } from './project-group-header-drop'
+import { ProjectOrderPreview } from './sidebar-project-order'
 
 export function useProjectGroupHeaderCommits(args: {
   projectGroups: readonly ProjectGroup[]
@@ -13,32 +15,42 @@ export function useProjectGroupHeaderCommits(args: {
   onScrollIntent: () => void
 }) {
   const { projectGroups, projectGroupOwnerHostIdByGroupId, onScrollIntent } = args
-  const moveProjectToGroup = appStoreActions.moveProjectToGroup
-  const updateProjectGroup = appStoreActions.updateProjectGroup
+  const preview = useContext(ProjectOrderPreview)
   const commitProjectGroupHeaderOrder = useCallback(
-    (groupId: string, tabOrder: number) => {
-      if (!Number.isFinite(tabOrder)) {
-        return
-      }
+    (updates: readonly ProjectGroupTabOrderUpdate[]) => {
       onScrollIntent()
-      // Why: manual order persists on the group's own host; the focused host may not hold this row.
-      const ownerHostId = projectGroupOwnerHostIdByGroupId.get(groupId)
-      setProjectGroupHeaderTabOrder(
-        { projectGroups, updateProjectGroup },
-        { groupId, tabOrder, ownerHostId: ownerHostId ?? undefined }
+      const orders = updates.flatMap(({ groupId, tabOrder }) =>
+        projectGroupHeaderTabOrders(projectGroups, {
+          groupId,
+          tabOrder,
+          ownerHostId: projectGroupOwnerHostIdByGroupId.get(groupId)
+        })
       )
+      const ranks = new Map(orders.map((order) => [order.groupId, order]))
+      preview({ kind: 'group', ranks }, async () => {
+        const results = await Promise.allSettled(
+          orders.map(({ groupId, tabOrder, ownerHostId }) =>
+            appStoreActions.updateProjectGroup(
+              groupId,
+              { tabOrder },
+              { hostId: ownerHostId ?? undefined }
+            )
+          )
+        )
+        return results.every((result) => result.status === 'fulfilled' && result.value)
+      })
     },
-    [projectGroupOwnerHostIdByGroupId, projectGroups, onScrollIntent, updateProjectGroup]
+    [projectGroupOwnerHostIdByGroupId, projectGroups, onScrollIntent, preview]
   )
   const commitMoveToProjectGroup = useCallback(
     (project: Repo, groupId: string) => {
       const liveProject = useAppStore.getState().repos.find((repo) => isSameRepoRow(repo, project))
       if (liveProject) {
         onScrollIntent()
-        void moveProjectToGroup(liveProject, groupId)
+        void appStoreActions.moveProjectToGroup(liveProject, groupId)
       }
     },
-    [moveProjectToGroup, onScrollIntent]
+    [onScrollIntent]
   )
   return { commitProjectGroupHeaderOrder, commitMoveToProjectGroup }
 }

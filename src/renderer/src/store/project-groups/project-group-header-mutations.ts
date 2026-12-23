@@ -93,25 +93,20 @@ export async function deleteProjectGroupHeader(
   return results
 }
 
-/** Writes a header's position to all its groups, so it keeps its place if another member comes to lead it. */
-export function setProjectGroupHeaderTabOrder(
-  store: Pick<HeaderMutationStore, 'projectGroups' | 'updateProjectGroup'>,
-  args: { groupId: string; tabOrder: number; ownerHostId?: ExecutionHostId }
-): void {
-  const members = getCrossHostProjectGroupMembers(store.projectGroups, args.groupId)
+type HeaderTabOrder = { groupId: string; tabOrder: number; ownerHostId?: ExecutionHostId | null }
+
+/** A header's position for each group behind it, so it keeps its place if another member comes to lead it. */
+export function projectGroupHeaderTabOrders(
+  projectGroups: readonly ProjectGroup[],
+  update: HeaderTabOrder
+): HeaderTabOrder[] {
+  const members = getCrossHostProjectGroupMembers(projectGroups, update.groupId)
   if (members.length <= 1) {
-    void store.updateProjectGroup(
-      args.groupId,
-      { tabOrder: args.tabOrder },
-      { hostId: args.ownerHostId }
-    )
-    return
+    return [update]
   }
-  for (const member of members) {
-    void store.updateProjectGroup(
-      member.id,
-      { tabOrder: args.tabOrder },
-      { hostId: getRepoExecutionHostId(member) }
-    )
-  }
+  return members.map((member) => ({
+    groupId: member.id,
+    tabOrder: update.tabOrder,
+    ownerHostId: getRepoExecutionHostId(member)
+  }))
 }
