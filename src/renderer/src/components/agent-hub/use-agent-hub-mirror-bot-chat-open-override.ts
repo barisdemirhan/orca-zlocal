@@ -5,6 +5,8 @@ import {
   showBotChatInMirror,
   showWorkerPaneInMirror
 } from './agent-hub-bot-mirror'
+import { useAgentHubChatDestination } from './agent-hub-chat-destinations'
+import { openBotItemInMirror } from './agent-hub-mirror-bot-item-open'
 import type { AgentHubMirrorBotChat } from './agent-hub-mirror-bot-chat'
 import type { AgentHubPaneTarget } from './agent-hub-pane-target'
 
@@ -14,6 +16,7 @@ export function useAgentHubMirrorBotChatOpenOverride(
   botChat: AgentHubMirrorBotChat
 ): BotChatOpenOverride {
   const { sessionId } = botChat
+  const mirror = useAgentHubChatDestination(target.tab.id)
   return useMemo(
     () => ({
       isShown: (chat) =>
@@ -27,11 +30,18 @@ export function useAgentHubMirrorBotChatOpenOverride(
         return true
       },
       worker: (_bot, worker) => showWorkerPaneInMirror(target, worker.paneKey),
+      item: (bot, uid) => {
+        if (!mirror) {
+          return false
+        }
+        openBotItemInMirror(mirror, bot, uid)
+        return true
+      },
       newChat: (bot) => {
         void newBotChatInMirror(target, bot)
         return true
       }
     }),
-    [target, sessionId]
+    [target, sessionId, mirror]
   )
 }

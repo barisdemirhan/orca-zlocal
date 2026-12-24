@@ -366,7 +366,11 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
                     editAttachTo: { terminalTabId: props.tabId, agent: activeAgent, transport }
                   }}
                 />
-                <NativeChatBotAskCards bot={chatBot} sessionId={props.sessionId} />
+                <NativeChatBotAskCards
+                  bot={chatBot}
+                  sessionId={props.sessionId}
+                  tabId={props.tabId}
+                />
                 <NativeChatStructuredDockFooter
                   pane={activeProps}
                   paneKey={paneKey}

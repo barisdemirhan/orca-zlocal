@@ -9,6 +9,8 @@ export type BotChatOpenOverride = {
   worker?: (bot: Bot, worker: BotChatTreeWorker) => boolean
   /** A chat named by session id (a needs row); a handled call skips the default open. */
   session?: (bot: Bot, sessionId: string, title: string) => boolean
+  /** A task (an ask's Open #n); a handled call skips the default open. */
+  item?: (bot: Bot, uid: string) => boolean
   newChat?: (bot: Bot) => boolean
   /** The chat the host shows now; its row is marked. */
   isShown?: (chat: BotChatTreeChat) => boolean
