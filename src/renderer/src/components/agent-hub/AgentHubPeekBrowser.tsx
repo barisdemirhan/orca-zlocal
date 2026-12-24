@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useAppStore } from '@/store'
+import { useAppStoreEntry } from '@/store/use-app-store-keys'
 import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import BrowserPane from '../browser-pane/assemble-chrome/browser-workspace-pane'
 import { DeferredBrowserContent } from '../browser-pane/assemble-chrome/DeferredBrowserContent'
@@ -7,7 +8,12 @@ import { registerBrowserOverlaySlotViewport } from '../browser-pane/host-guest/v
 import { createWorkspaceClientBrowserTab } from '@/lib/workspace-client-browser-tab'
 import { resolveLocalhostHttpLinkDisplayUrl } from '@/lib/browser/navigation/http-link-routing'
 import { AGENT_HUB_PEEK_WORKTREE_ID } from '../../../../shared/agent-hub-peek-workspace'
-import { closeAgentHubPeekBrowserTab } from './agent-hub-peek-pages'
+import {
+  closeAgentHubPeekBrowserTab,
+  hasAgentHubPeekPage,
+  isAgentHubPeekOpenedPage,
+  trackAgentHubPeekPage
+} from './agent-hub-peek-pages'
 import { isAgentHubPeekNameReachableHere } from './agent-hub-peek-browser-route'
 
 export { closeLeftoverAgentHubPeekPages } from './agent-hub-peek-pages'
@@ -45,12 +51,31 @@ export function AgentHubPeekBrowser({
   onOpenPage: (url: string) => void
 }): React.JSX.Element | null {
   const [tabId, setTabId] = useState<string | null>(null)
-  const ownTabs = useRef(new Set<string>())
+  const [reopens, setReopens] = useState(0)
+  const reopenedUrl = useRef<string | null>(null)
   const creating = useRef(false)
   useEffect(() => {
-    const owned = ownTabs.current
     let live = true
     let createdTabId: string | null = null
+    let shown = false
+    // Why: a workspace cleanup can drop the page under an open Peek, which would stay blank.
+    const stopWatching = useAppStore.subscribe((state, previous) => {
+      if (
+        !shown ||
+        !createdTabId ||
+        state.browserTabsByWorktree === previous.browserTabsByWorktree ||
+        hasAgentHubPeekPage(createdTabId)
+      ) {
+        return
+      }
+      shown = false
+      if (reopenedUrl.current === url) {
+        onUnavailable()
+        return
+      }
+      reopenedUrl.current = url
+      setReopens((count) => count + 1)
+    })
     void (async () => {
       if (resolveNameHere && !(await isAgentHubPeekNameReachableHere(url))) {
         if (live) {
@@ -76,8 +101,13 @@ export function AgentHubPeekBrowser({
           hostId
         )
         createdTabId = tab.id
-        owned.add(tab.id)
         setTabId(tab.id)
+        trackAgentHubPeekPage(tab.id, () => {
+          shown = hasAgentHubPeekPage(tab.id)
+          if (live && !shown) {
+            onUnavailable()
+          }
+        })
       } finally {
         creating.current = false
       }
@@ -88,12 +118,12 @@ export function AgentHubPeekBrowser({
     })
     return () => {
       live = false
+      stopWatching()
       if (createdTabId) {
-        owned.delete(createdTabId)
         closeAgentHubPeekBrowserTab(createdTabId)
       }
     }
-  }, [url, hostId, resolveNameHere, onUnavailable])
+  }, [url, hostId, resolveNameHere, onUnavailable, reopens])
   const onOpenPageRef = useRef(onOpenPage)
   useLayoutEffect(() => {
     onOpenPageRef.current = onOpenPage
@@ -110,7 +140,7 @@ export function AgentHubPeekBrowser({
           return
         }
         for (const tab of tabs ?? []) {
-          if (ownTabs.current.has(tab.id)) {
+          if (isAgentHubPeekOpenedPage(tab.id)) {
             continue
           }
           const opened = peekPageUrl(tab.id)
@@ -122,12 +152,8 @@ export function AgentHubPeekBrowser({
       }),
     []
   )
-  const browserTab = useAppStore((state) =>
-    tabId
-      ? (state.browserTabsByWorktree[AGENT_HUB_PEEK_WORKTREE_ID]?.find((tab) => tab.id === tabId) ??
-        null)
-      : null
-  )
+  const peekTabs = useAppStoreEntry('browserTabsByWorktree', AGENT_HUB_PEEK_WORKTREE_ID)
+  const browserTab = peekTabs?.find((tab) => tab.id === tabId) ?? null
   // Why: the page's guest lives under this viewport, as under a workspace's overlay slot.
   const setViewport = useCallback(
     (node: HTMLDivElement | null) => {
