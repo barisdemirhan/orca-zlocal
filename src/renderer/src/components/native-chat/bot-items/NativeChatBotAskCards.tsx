@@ -9,6 +9,8 @@ import { useListedBotItemsNeedingOwner } from '@/lib/bot-catalog'
 import { useLatestHandler } from '@/lib/use-latest-handler'
 import { AgentHubBotAskView } from '../../agent-hub/AgentHubBotAskView'
 import { agentHubBotAskProgress } from '../../agent-hub/agent-hub-bot-ask-progress'
+import { useAgentHubChatDestination } from '../../agent-hub/agent-hub-chat-destinations'
+import { openBotItemInMirror } from '../../agent-hub/agent-hub-mirror-bot-item-open'
 import { useAgentHubBotAskSteps } from '../../agent-hub/use-agent-hub-bot-ask-steps'
 import { useBotItems } from '../../bots/items/use-bot-items'
 import { openBotItemInHome } from '../../bots/items/bot-item-open'
@@ -41,14 +43,17 @@ function askedInChat(bot: Bot, item: BotItem, sessionId: string): boolean {
 export function NativeChatBotAskCard({
   bot,
   item,
+  tabId,
   onAnswered
 }: {
   bot: Bot
   item: BotItem
+  tabId: string
   /** Called a moment after the ask was answered. */
   onAnswered?: () => void
 }): React.JSX.Element | null {
   const hiddenAsk = useHiddenBotAsk(bot, item.uid)
+  const mirror = useAgentHubChatDestination(tabId)
   const ask = useAgentHubBotAskSteps(bot, item)
   // Lines still open after a "Send now" keep the card; only a fully answered ask lingers and goes.
   const progress = agentHubBotAskProgress(ask)
@@ -92,7 +97,11 @@ export function NativeChatBotAskCard({
               variant="link-muted"
               size="inlineInherit"
               className="text-xs"
-              onClick={() => void openBotItemInHome(bot, item.uid)}
+              onClick={() =>
+                mirror
+                  ? openBotItemInMirror(mirror, bot, item.uid)
+                  : void openBotItemInHome(bot, item.uid)
+              }
             >
               {translate('agentHub.bots.ask.openItem', 'Open #{{number}}', { number: item.number })}
             </Button>
@@ -108,11 +117,13 @@ type SeenAsk = { key: string; item: BotItem; finished: boolean }
 function BotAskCardsReader({
   bot,
   sessionId,
+  tabId,
   settled,
   onIdle
 }: {
   bot: Bot
   sessionId: string
+  tabId: string
   /** No ask waits on the bot any more: once the cards are gone, stop reading. */
   settled: boolean
   onIdle: () => void
@@ -161,6 +172,7 @@ function BotAskCardsReader({
         <NativeChatBotAskCard
           key={key}
           bot={bot}
+          tabId={tabId}
           item={mine.find((each) => `${each.uid}:${askIdOf(each)}` === key) ?? item}
           onAnswered={() =>
             setSeen((now) => now.map((ask) => (ask.key === key ? { ...ask, finished: true } : ask)))
@@ -175,10 +187,12 @@ function BotAskCardsReader({
  *  stands aside where the Orb draws its own. */
 export function NativeChatBotAskCards({
   bot,
-  sessionId
+  sessionId,
+  tabId
 }: {
   bot: Bot | null
   sessionId: string
+  tabId: string
 }): React.JSX.Element | null {
   const orb = useContext(NativeChatPresentationContext) === 'orb'
   const waiting = (useListedBotItemsNeedingOwner(bot) ?? 0) > 0
@@ -190,6 +204,7 @@ export function NativeChatBotAskCards({
     <BotAskCardsReader
       bot={bot}
       sessionId={sessionId}
+      tabId={tabId}
       settled={!waiting}
       onIdle={() => setReading(false)}
     />
