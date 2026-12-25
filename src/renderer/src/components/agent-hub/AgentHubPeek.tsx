@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ArrowLeft, Expand, ExternalLink, Minus, PanelTop, Shrink, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -6,8 +6,12 @@ import { translate } from '@/i18n/i18n'
 import { HubChip } from './AgentHubInlineLabels'
 import { AgentHubActionTooltip } from './AgentHubShortcut'
 import { useAgentHubTargetTitle } from './AgentHubMirrorTitle'
-import { AgentHubPeekBrowser, closeLeftoverAgentHubPeekPages } from './AgentHubPeekBrowser'
-import { AgentHubPeekFile } from './AgentHubPeekFile'
+import { AgentHubPeekTabBody } from './AgentHubPeekTabBody'
+import { AgentHubPeekNewTabButton, AgentHubPeekTabStrip } from './AgentHubPeekTabStrip'
+import { closeLeftoverAgentHubPeekPages, watchAgentHubPeekPopups } from './agent-hub-peek-pages'
+import { leaveAgentHubPeekTab, openAgentHubPeekPopup } from './agent-hub-peek-tab-actions'
+import { useAgentHubPeekLiveTab } from './use-agent-hub-peek-live-tab'
+import { useAgentHubPeekTabKeys } from './use-agent-hub-peek-tab-keys'
 import {
   agentHubWorkArea,
   rearrangeAgentHubMirrorsByDefault
@@ -25,19 +29,19 @@ import {
   useAgentHubMirrors
 } from './agent-hub-mirror-store'
 import {
+  agentHubPeekTabItem,
   closeAgentHubPeek,
   goBackAgentHubPeek,
-  openAgentHubPeek,
   readAgentHubPeek,
   registerAgentHubPeekHost,
   useAgentHubPeek,
-  type AgentHubPeekItem
+  useAgentHubPeekTabs,
+  type AgentHubPeekItem,
+  type AgentHubPeekTab
 } from './agent-hub-peek-store'
-import { fallbackAgentHubPeek } from './agent-hub-peek-routing'
-import { agentHubPeekPageItem } from './agent-hub-peek-page-navigation'
-import { openAgentHubPeekMarkdownLink } from './agent-hub-peek-markdown-links'
 import { useAgentHubWorkAreaKey } from './use-agent-hub-work-area-key'
-import { useAppStore } from '@/store'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
+import { isBlankBrowserUrl } from '../../../../shared/browser/browser-blank-page'
 import { recomputeOn } from '@/lib/recompute-on'
 import { STATUS_BAR_RESERVE_HEIGHT } from '../../app-shell/chrome/workspace-chrome-metrics'
 
@@ -116,29 +120,126 @@ function SourceButton({
   )
 }
 
+function PeekHeader({
+  peek,
+  alone,
+  fullScreen,
+  onToggleFullScreen
+}: {
+  peek: AgentHubPeekTab
+  /** No strip is shown, so the header holds the new-tab button. */
+  alone: boolean
+  fullScreen: boolean
+  onToggleFullScreen: () => void
+}): React.JSX.Element {
+  const { item } = useAgentHubPeekLiveTab(peek)
+  const web = item.content.kind === 'web'
+  const fullScreenLabel = fullScreen
+    ? translate('agentHub.peek.exitFullScreen', 'Exit full screen')
+    : translate('agentHub.peek.fullScreen', 'Full screen')
+  const openInLabel = web
+    ? translate('agentHub.peek.openInTab', 'Open in tab')
+    : translate('agentHub.peek.openInEditor', 'Open in editor')
+  const openOutLabel = web
+    ? translate('agentHub.peek.openInBrowser', 'Open in browser')
+    : translate('agentHub.peek.openWithApp', 'Open with default app')
+  // The other tabs stay: only what is shown leaves Peek.
+  const leave = (action: () => void): void => leaveAgentHubPeekTab(peek.id, action)
+  return (
+    <header className="flex h-10.5 shrink-0 items-center gap-2 border-b border-border pr-1.5 pl-2">
+      {peek.index > 0 ? (
+        <AgentHubActionTooltip label={translate('agentHub.peek.back', 'Previous peek')}>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-xs"
+            className="text-muted-foreground hover:text-foreground"
+            aria-label={translate('agentHub.peek.back', 'Previous peek')}
+            onClick={goBackAgentHubPeek}
+          >
+            <ArrowLeft />
+          </Button>
+        </AgentHubActionTooltip>
+      ) : null}
+      <HubChip>{kindLabel(item)}</HubChip>
+      <div className="flex min-w-0 flex-1 flex-col leading-tight">
+        <span className="truncate text-[13px] font-semibold">{item.title}</span>
+        {isBlankBrowserUrl(item.location) ? null : (
+          <span className="truncate font-mono text-[11px] text-muted-foreground">
+            {item.location}
+          </span>
+        )}
+      </div>
+      {item.mirrorKey ? <SourceChip mirrorKey={item.mirrorKey} /> : null}
+      {alone ? <AgentHubPeekNewTabButton /> : null}
+      <Button type="button" variant="ghost" size="xs" onClick={() => leave(item.openInWorkspace)}>
+        <PanelTop aria-hidden className="size-3.5" />
+        {openInLabel}
+      </Button>
+      {item.openExternally ? (
+        <AgentHubActionTooltip label={openOutLabel}>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-xs"
+            className="text-muted-foreground hover:text-foreground"
+            aria-label={openOutLabel}
+            onClick={() => item.openExternally && leave(item.openExternally)}
+          >
+            <ExternalLink />
+          </Button>
+        </AgentHubActionTooltip>
+      ) : null}
+      <AgentHubActionTooltip label={fullScreenLabel}>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-xs"
+          className="text-muted-foreground hover:text-foreground"
+          aria-label={fullScreenLabel}
+          aria-pressed={fullScreen}
+          onClick={onToggleFullScreen}
+        >
+          {fullScreen ? <Shrink /> : <Expand />}
+        </Button>
+      </AgentHubActionTooltip>
+      <AgentHubActionTooltip label={translate('agentHub.peek.close', 'Close (esc)')}>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-xs"
+          className="text-muted-foreground hover:text-foreground"
+          aria-label={translate('agentHub.peek.close', 'Close (esc)')}
+          onClick={closeAgentHubPeek}
+        >
+          <X />
+        </Button>
+      </AgentHubActionTooltip>
+    </header>
+  )
+}
+
 /**
  * A large, passing look at a page or file an agent pointed to: no minimizing, no restoring, one
- * at a time. Normal and focused mirrors sit behind its shade; a click there, Esc or ✕ closes it.
+ * at a time (its tabs aside). Normal and focused mirrors sit behind its shade; a click there, Esc or ✕ closes it.
  */
 export function AgentHubPeek(): React.JSX.Element | null {
   const peek = useAgentHubPeek()
+  const tabs = useAgentHubPeekTabs()
   const rootRef = useRef<HTMLDivElement>(null)
   const areaKey = useAgentHubWorkAreaKey()
   // The status bar stays lit under the shade: the dock grows out of it.
-  const statusBarHeight = useAppStore((s) => (s.statusBarVisible ? STATUS_BAR_RESERVE_HEIGHT : 0))
-  const item = peek ? peek.history[peek.index] : null
-  const onUnavailable = useCallback(() => {
-    const current = readAgentHubPeek()
-    if (item && current?.history[current.index] === item) {
-      fallbackAgentHubPeek(item)
-    }
-  }, [item])
+  const statusBarHeight = useAppStoreKey('statusBarVisible') ? STATUS_BAR_RESERVE_HEIGHT : 0
+  const item = peek ? agentHubPeekTabItem(peek) : null
   const open = item !== null
+  // Any tab the user opened makes Peek theirs, so switching to an agent's tab keeps the keys here.
+  const takesFocus = tabs.some((tab) => !agentHubPeekTabItem(tab).preserveKeyboardFocus)
   const [fullScreen, setFullScreen] = useState(false)
-  const [measured, setMeasured] = useState<{
-    location: string
-    size: { width: number; height: number } | null
-  } | null>(null)
+  const [measured, setMeasured] = useState<
+    Record<string, { width: number; height: number } | null>
+  >({})
+  useAgentHubPeekTabKeys(open)
+  useEffect(() => watchAgentHubPeekPopups(openAgentHubPeekPopup), [])
   if (!open && fullScreen) {
     setFullScreen(false)
   }
@@ -150,7 +251,7 @@ export function AgentHubPeek(): React.JSX.Element | null {
     return registerAgentHubPeekHost()
   }, [])
   useEffect(() => {
-    if (!open || item?.preserveKeyboardFocus) {
+    if (!open || !takesFocus) {
       return undefined
     }
     const opener = document.activeElement
@@ -167,33 +268,29 @@ export function AgentHubPeek(): React.JSX.Element | null {
         opener.focus({ preventScroll: true })
       }
     }
-  }, [open, item?.preserveKeyboardFocus])
+  }, [open, takesFocus])
+  const activeId = peek?.id
+  useEffect(() => {
+    // Why: the hidden or closed tab may have held the keys, and Esc or a chord would miss Peek.
+    const focused = document.activeElement
+    const inHiddenTab = Boolean(focused?.closest('[data-agent-hub-peek] [inert]'))
+    const lost = inHiddenTab || (takesFocus && focused === document.body)
+    if (activeId && lost) {
+      rootRef.current?.focus({ preventScroll: true })
+    }
+  }, [activeId, takesFocus])
   if (!peek || !item) {
     return null
   }
-  const web = item.content.kind === 'web'
-  // Documents take the room; images and video shrink to their own size.
+  // Documents take the room; a lone image or video shrinks to its own size.
   const contentSize =
-    web || !['image', 'media'].includes(item.content.kind)
+    tabs.length > 1 || !['image', 'media'].includes(item.content.kind)
       ? null
-      : measured?.location === item.location
-        ? measured.size
+      : item.location in measured
+        ? measured[item.location]
         : { width: 0, height: 0 }
   const area = recomputeOn([areaKey, item], agentHubWorkArea)
   const box = agentHubPeekGeometry(area, contentSize, fullScreen)
-  const fullScreenLabel = fullScreen
-    ? translate('agentHub.peek.exitFullScreen', 'Exit full screen')
-    : translate('agentHub.peek.fullScreen', 'Full screen')
-  const openInLabel = web
-    ? translate('agentHub.peek.openInTab', 'Open in tab')
-    : translate('agentHub.peek.openInEditor', 'Open in editor')
-  const openOutLabel = web
-    ? translate('agentHub.peek.openInBrowser', 'Open in browser')
-    : translate('agentHub.peek.openWithApp', 'Open with default app')
-  const leave = (action: () => void): void => {
-    closeAgentHubPeek()
-    action()
-  }
   return createPortal(
     <>
       <div
@@ -223,103 +320,25 @@ export function AgentHubPeek(): React.JSX.Element | null {
         className="fixed z-[48] flex flex-col overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-floating outline-none"
         style={{ left: box.left, top: box.top, width: box.width, height: box.height }}
       >
-        <header className="flex h-10.5 shrink-0 items-center gap-2 border-b border-border pr-1.5 pl-2">
-          {peek.index > 0 ? (
-            <AgentHubActionTooltip label={translate('agentHub.peek.back', 'Previous peek')}>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-xs"
-                className="text-muted-foreground hover:text-foreground"
-                aria-label={translate('agentHub.peek.back', 'Previous peek')}
-                onClick={goBackAgentHubPeek}
-              >
-                <ArrowLeft />
-              </Button>
-            </AgentHubActionTooltip>
-          ) : null}
-          <HubChip>{kindLabel(item)}</HubChip>
-          <div className="flex min-w-0 flex-1 flex-col leading-tight">
-            <span className="truncate text-[13px] font-semibold">{item.title}</span>
-            <span className="truncate font-mono text-[11px] text-muted-foreground">
-              {item.location}
-            </span>
-          </div>
-          {item.mirrorKey ? <SourceChip mirrorKey={item.mirrorKey} /> : null}
-          <Button
-            type="button"
-            variant="ghost"
-            size="xs"
-            onClick={() => leave(item.openInWorkspace)}
-          >
-            <PanelTop aria-hidden className="size-3.5" />
-            {openInLabel}
-          </Button>
-          {item.openExternally ? (
-            <AgentHubActionTooltip label={openOutLabel}>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-xs"
-                className="text-muted-foreground hover:text-foreground"
-                aria-label={openOutLabel}
-                onClick={() => item.openExternally && leave(item.openExternally)}
-              >
-                <ExternalLink />
-              </Button>
-            </AgentHubActionTooltip>
-          ) : null}
-          <AgentHubActionTooltip label={fullScreenLabel}>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-xs"
-              className="text-muted-foreground hover:text-foreground"
-              aria-label={fullScreenLabel}
-              aria-pressed={fullScreen}
-              onClick={() => setFullScreen(!fullScreen)}
-            >
-              {fullScreen ? <Shrink /> : <Expand />}
-            </Button>
-          </AgentHubActionTooltip>
-          <AgentHubActionTooltip label={translate('agentHub.peek.close', 'Close (esc)')}>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-xs"
-              className="text-muted-foreground hover:text-foreground"
-              aria-label={translate('agentHub.peek.close', 'Close (esc)')}
-              onClick={closeAgentHubPeek}
-            >
-              <X />
-            </Button>
-          </AgentHubActionTooltip>
-        </header>
+        <PeekHeader
+          peek={peek}
+          alone={tabs.length === 1}
+          fullScreen={fullScreen}
+          onToggleFullScreen={() => setFullScreen(!fullScreen)}
+        />
+        {tabs.length > 1 ? <AgentHubPeekTabStrip tabs={tabs} activeId={peek.id} /> : null}
         <div className="relative flex min-h-0 flex-1 flex-col bg-background">
-          {item.content.kind === 'web' ? (
-            <AgentHubPeekBrowser
-              url={item.content.url}
-              hostId={item.content.hostId}
-              routeHostId={item.content.routeHostId}
-              routingWorktreeId={item.content.routingWorktreeId}
-              resolveNameHere={item.content.resolveNameHere}
-              onUnavailable={onUnavailable}
-              onOpenPage={(url) => {
-                const next = agentHubPeekPageItem(item, url)
-                if (next) {
-                  openAgentHubPeek({ ...next, mirrorKey: item.mirrorKey })
-                }
-              }}
+          {tabs.map((tab) => (
+            <AgentHubPeekTabBody
+              key={tab.id}
+              tab={tab}
+              active={tab.id === peek.id}
+              inStrip={tabs.length > 1}
+              onContentSize={(sized, size) =>
+                setMeasured((current) => ({ ...current, [sized.location]: size }))
+              }
             />
-          ) : (
-            <AgentHubPeekFile
-              content={item.content}
-              worktreeId={item.worktreeId}
-              onOpenLink={(href) => openAgentHubPeekMarkdownLink(item, href)}
-              onUnavailable={onUnavailable}
-              onContentSize={(size) => setMeasured({ location: item.location, size })}
-            />
-          )}
+          ))}
         </div>
       </div>
     </>,

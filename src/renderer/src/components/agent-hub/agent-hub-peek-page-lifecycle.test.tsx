@@ -7,7 +7,19 @@ import {
   _resetPendingTabsForTests
 } from '@/runtime/workspace-layout/intents/layout-owner-pending-tabs'
 import { AGENT_HUB_PEEK_WORKTREE_ID } from '../../../../shared/agent-hub-peek-workspace'
+import { TooltipProvider } from '@/components/ui/tooltip'
+import { AgentHubPeek } from './AgentHubPeek'
 import { AgentHubPeekBrowser } from './AgentHubPeekBrowser'
+import {
+  activateAgentHubPeekTab,
+  closeAgentHubPeek,
+  openAgentHubPeek,
+  openAgentHubPeekTab,
+  readAgentHubPeek,
+  readAgentHubPeekTabs,
+  type AgentHubPeekItem
+} from './agent-hub-peek-store'
+import { closeAgentHubPeekTabFromShortcut } from './agent-hub-peek-tab-actions'
 
 type Open = {
   worktreeId: string
@@ -50,16 +62,30 @@ vi.mock('../browser-pane/assemble-chrome/DeferredBrowserContent', () => ({
   DeferredBrowserContent: ({ children }: { children: React.ReactNode }) => children
 }))
 
-const onOpenPage = vi.fn()
 const onUnavailable = vi.fn()
 const peek = (url: string): React.JSX.Element => (
   <AgentHubPeekBrowser
+    peekTabId="peek-tab-test"
+    active
     url={url}
     hostId="local"
-    onOpenPage={onOpenPage}
     onUnavailable={onUnavailable}
   />
 )
+const openInWorkspace = vi.fn()
+const item = (url: string): AgentHubPeekItem => ({
+  content: { kind: 'web', url, hostId: 'local' },
+  worktreeId: 'repo1::/workspace',
+  title: url,
+  location: url,
+  mirrorKey: null,
+  openInWorkspace,
+  openExternally: null
+})
+const shownUrls = (): (string | null)[] =>
+  screen.getAllByTestId('page').map((page) => page.textContent)
+const peekLocations = (): string[] =>
+  readAgentHubPeekTabs().map((tab) => tab.history[tab.index]!.location)
 const peekTabs = () => useAppStore.getState().browserTabsByWorktree[AGENT_HUB_PEEK_WORKTREE_ID]
 const answer = async (index: number, drawn = true): Promise<void> => {
   await waitFor(() => expect(main.answers.length).toBeGreaterThan(index))
@@ -75,6 +101,7 @@ beforeEach(() => {
   })
 })
 afterEach(() => {
+  act(() => closeAgentHubPeek())
   cleanup()
   _resetPendingTabsForTests()
 })
@@ -89,7 +116,6 @@ describe('a Peek page main opens later', () => {
     await answer(1)
     expect(screen.getByTestId('page').textContent).toBe('https://b.example/')
     expect(peekTabs()).toHaveLength(1)
-    expect(onOpenPage).not.toHaveBeenCalled()
   })
 
   it('closes a page drawn after Peek itself closed', async () => {
@@ -116,5 +142,71 @@ describe('a Peek page main opens later', () => {
     expect(screen.getByTestId('page').textContent).toBe('https://a.example/')
     await act(async () => purge())
     expect(onUnavailable).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('Peek tabs', () => {
+  const openTwo = async (): Promise<void> => {
+    render(
+      <TooltipProvider>
+        <AgentHubPeek />
+      </TooltipProvider>
+    )
+    act(() => openAgentHubPeek(item('https://a.example/')))
+    await answer(0)
+    act(() => openAgentHubPeekTab(item('https://b.example/')))
+    await answer(1)
+  }
+
+  it('keeps every page loaded while switching', async () => {
+    await openTwo()
+    const [first] = readAgentHubPeekTabs()
+    const ids = peekTabs()!.map((tab) => tab.id)
+    act(() => activateAgentHubPeekTab(first!.id))
+    expect(shownUrls()).toEqual(['https://a.example/', 'https://b.example/'])
+    expect(peekTabs()!.map((tab) => tab.id)).toEqual(ids)
+    expect(main.answers).toHaveLength(2)
+  })
+
+  it('closes only the refused tab', async () => {
+    await openTwo()
+    act(() => openAgentHubPeekTab(item('https://refused.example/')))
+    await answer(2, false)
+    expect(peekLocations()).toEqual(['https://a.example/', 'https://b.example/'])
+    expect(openInWorkspace).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows a tab a page opened once, beside the page', async () => {
+    await openTwo()
+    act(() => {
+      useAppStore
+        .getState()
+        .createBrowserTab(AGENT_HUB_PEEK_WORKTREE_ID, 'https://popup.example/', { activate: false })
+    })
+    await answer(2)
+    // A late frame draws the page once more after Peek took it over.
+    await answer(2)
+    await answer(3)
+    expect(peekLocations()).toEqual([
+      'https://a.example/',
+      'https://b.example/',
+      'https://popup.example/'
+    ])
+    expect(peekTabs()).toHaveLength(3)
+  })
+
+  it('closes the page a close chord came from, and Peek with the last one', async () => {
+    await openTwo()
+    const pageOf = (index: number): string => {
+      const tab = peekTabs()![index]!
+      return useAppStore.getState().browserPagesByWorkspace[tab.id]![0]!.id
+    }
+    act(() => void expect(closeAgentHubPeekTabFromShortcut(pageOf(1))).toBe(true))
+    expect(shownUrls()).toEqual(['https://a.example/'])
+    // Not taken for a cleanup, which would open the page again.
+    expect(main.answers).toHaveLength(2)
+    act(() => void expect(closeAgentHubPeekTabFromShortcut(pageOf(0))).toBe(true))
+    expect(readAgentHubPeek()).toBeNull()
+    expect(peekTabs() ?? []).toHaveLength(0)
   })
 })

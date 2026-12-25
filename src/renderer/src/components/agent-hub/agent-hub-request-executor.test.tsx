@@ -401,11 +401,12 @@ describe('Agent Hub non-card actions', () => {
     useAppStore.setState({ openFile })
     try {
       await run({ ...base, kind: 'peek', link: 'notes.md' })
-      const item = readAgentHubPeek()?.history.at(-1)
-      if (!item) {
+      const tab = readAgentHubPeek()
+      const item = tab?.history.at(-1)
+      if (!tab || !item) {
         throw new Error('Missing agent Peek item')
       }
-      fallbackAgentHubPeek(item)
+      fallbackAgentHubPeek(tab.id, item)
       expect(openFile).toHaveBeenCalledWith({
         filePath: '/repo/wt-1/notes.md',
         relativePath: 'notes.md',

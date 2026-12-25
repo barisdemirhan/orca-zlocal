@@ -23,7 +23,7 @@ import {
   type AgentHubPeekLinkSource
 } from './agent-hub-peek-routing'
 import {
-  closeAgentHubPeek,
+  closeAgentHubPeekTab,
   goBackAgentHubPeek,
   isAgentHubPeekHostMounted,
   openAgentHubPeek,
@@ -69,7 +69,8 @@ export function executeAgentHubPeekControl(
     return 'nothing-open'
   }
   if (action === 'close') {
-    closeAgentHubPeek()
+    // Only the tab the agent can see; the user may keep others open.
+    closeAgentHubPeekTab(shown.peek.id)
     return 'closed'
   }
   if (shown.peek.index === 0) {

@@ -21,6 +21,52 @@ export function isAgentHubPeekOpenedPage(tabId: string): boolean {
   return peekOpenedPages.has(tabId)
 }
 
+let creating = false
+
+/** Creation notifies subscribers before the caller knows its page's id; popups wait it out. */
+export function createAgentHubPeekPage(create: () => void): void {
+  creating = true
+  try {
+    create()
+  } finally {
+    creating = false
+  }
+}
+
+function peekPageUrl(tabId: string): string | null {
+  const state = useAppStore.getState()
+  const tab = state.browserTabsByWorktree[AGENT_HUB_PEEK_WORKTREE_ID]?.find(
+    (entry) => entry.id === tabId
+  )
+  const page = state.browserPagesByWorkspace[tabId]?.find(
+    (entry) => entry.id === (tab?.activePageId ?? tabId)
+  )
+  return page?.url ?? null
+}
+
+/** A page's new tab lands in Peek's own (unrendered) workspace, where it would go unseen. */
+export function watchAgentHubPeekPopups(onOpenPage: (url: string) => void): () => void {
+  // Why: a late frame from main can draw a popup again after it was closed here.
+  const moved = new Set<string>()
+  return useAppStore.subscribe((state, previous) => {
+    const tabs = state.browserTabsByWorktree[AGENT_HUB_PEEK_WORKTREE_ID]
+    if (creating || tabs === previous.browserTabsByWorktree[AGENT_HUB_PEEK_WORKTREE_ID]) {
+      return
+    }
+    for (const tab of tabs ?? []) {
+      if (isAgentHubPeekOpenedPage(tab.id)) {
+        continue
+      }
+      const opened = peekPageUrl(tab.id)
+      closeAgentHubPeekBrowserTab(tab.id)
+      if (opened && opened !== 'about:blank' && !moved.has(tab.id)) {
+        moved.add(tab.id)
+        onOpenPage(opened)
+      }
+    }
+  })
+}
+
 /** Main draws the page later, or refuses it: `answered` runs once it did either. */
 export function trackAgentHubPeekPage(tabId: string, answered: () => void): void {
   peekOpenedPages.add(tabId)

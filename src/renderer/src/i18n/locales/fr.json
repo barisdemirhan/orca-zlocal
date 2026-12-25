@@ -37971,7 +37971,10 @@
       "hostAddress": "Cette adresse est uniquement disponible sur son hôte. Ouverture dans le navigateur de l’espace de travail.",
       "workspaceFallback": "Cet aperçu n’est pas disponible ici. Ouverture dans l’espace de travail.",
       "unavailable": "Impossible d’ouvrir ce lien.",
-      "backToMirror": "Fermer Peek et revenir à ce miroir"
+      "backToMirror": "Fermer Peek et revenir à ce miroir",
+      "newTab": "Nouvel onglet",
+      "closeTab": "Fermer l’onglet",
+      "tabs": "Onglets de l’aperçu"
     },
     "orb": {
       "mini": {

@@ -15,20 +15,21 @@ import {
   type AgentHubPeekLinkSource
 } from './agent-hub-peek-routing'
 import {
-  closeAgentHubPeek,
+  closeAgentHubPeekTab,
   openAgentHubPeek,
   peekReadRuntimeEnvironmentId,
+  readAgentHubPeek,
+  type AgentHubPeekContent,
   type AgentHubPeekItem
 } from './agent-hub-peek-store'
 
-/** Returns false for links the Markdown viewer handles itself, including same-page anchors. */
-export function openAgentHubPeekMarkdownLink(item: AgentHubPeekItem, href: string): boolean {
-  if (item.content.kind !== 'markdown' && item.content.kind !== 'notebook') {
-    return false
-  }
-  const content = item.content
+/** Where a peeked file lives, for opening something else from the same place. */
+export function agentHubPeekFileSource(
+  item: AgentHubPeekItem,
+  content: Exclude<AgentHubPeekContent, { kind: 'web' }>
+): AgentHubPeekLinkSource {
   const runtimeEnvironmentId = peekReadRuntimeEnvironmentId(content.readContext)
-  const source: AgentHubPeekLinkSource = {
+  return {
     worktreeId: item.worktreeId,
     onPairedRuntime: runtimeEnvironmentId !== null,
     sourceOwner: runtimeEnvironmentId
@@ -40,6 +41,16 @@ export function openAgentHubPeekMarkdownLink(item: AgentHubPeekItem, href: strin
     openInWorkspace: item.openInWorkspace,
     openExternally: null
   }
+}
+
+/** Returns false for links the Markdown viewer handles itself, including same-page anchors. */
+export function openAgentHubPeekMarkdownLink(item: AgentHubPeekItem, href: string): boolean {
+  if (item.content.kind !== 'markdown' && item.content.kind !== 'notebook') {
+    return false
+  }
+  const content = item.content
+  const runtimeEnvironmentId = peekReadRuntimeEnvironmentId(content.readContext)
+  const source = agentHubPeekFileSource(item, content)
   const route = agentHubPeekSourceRoute(source)
   const worktreePath = resolveWorkspaceDirectory(
     useAppStore.getState(),
@@ -103,7 +114,10 @@ export function openAgentHubPeekMarkdownLink(item: AgentHubPeekItem, href: strin
       content: { ...next.content, initialAnchor: resolved?.hash.slice(1) || null }
     })
   } else {
-    closeAgentHubPeek()
+    const tab = readAgentHubPeek()
+    if (tab) {
+      closeAgentHubPeekTab(tab.id)
+    }
     source.openInWorkspace()
   }
   return true

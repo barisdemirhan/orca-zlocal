@@ -13,6 +13,7 @@ import {
 } from '../../../../shared/execution-host/execution-host'
 import { classifyRemotePairingHostname } from '../../../../shared/remote-runtime/pairing/remote-pairing-address'
 import { getRuntimeSshAccess } from '../../../../shared/remote-runtime/host-catalog/runtime-environments'
+import { isBlankBrowserUrl } from '../../../../shared/browser/browser-blank-page'
 import { AGENT_HUB_PEEK_WORKTREE_ID } from '../../../../shared/agent-hub-peek-workspace'
 import type { AgentHubPeekLinkSource } from './agent-hub-peek-routing'
 import type { AgentHubPeekContent } from './agent-hub-peek-store'
@@ -148,6 +149,10 @@ export function agentHubPeekBrowserRoute(
       routeHostId: host.id,
       routingWorktreeId: source.worktreeId
     }
+  }
+  // A blank page has no host to reach; what is typed there loads from this device.
+  if (isBlankBrowserUrl(url)) {
+    return { kind: 'web', url, hostId: 'local' }
   }
   const parsed = new URL(url)
   if (!isHostOnlyAddress(parsed.hostname)) {

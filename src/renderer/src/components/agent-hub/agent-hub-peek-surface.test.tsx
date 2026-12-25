@@ -444,10 +444,11 @@ describe('private Peek pages', () => {
     const onUnavailable = vi.fn()
     const view = render(
       <AgentHubPeekBrowser
+        peekTabId="peek-tab-test"
+        active
         url="http://localhost:5173/"
         hostId="ssh:workhost-ssh"
         routingWorktreeId={WORKSPACE_ID}
-        onOpenPage={vi.fn()}
         onUnavailable={onUnavailable}
       />
     )
@@ -481,10 +482,11 @@ describe('private Peek pages', () => {
     const onUnavailable = vi.fn()
     render(
       <AgentHubPeekBrowser
+        peekTabId="peek-tab-test"
+        active
         url="https://site.dev.test/"
         hostId="local"
         resolveNameHere
-        onOpenPage={vi.fn()}
         onUnavailable={onUnavailable}
       />
     )
