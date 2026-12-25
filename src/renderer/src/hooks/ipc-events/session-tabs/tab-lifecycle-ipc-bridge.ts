@@ -1,7 +1,7 @@
 import { dispatchWorkspaceTabCommand } from '@/lib/workspace/tabs/workspace-tab-commands'
 import { replayAppKeyDown } from '@/lib/keyboard/app-keyboard-router'
 import { activateTabNumberShortcut } from '@/lib/keyboard/tab-number-shortcuts'
-import { closeAgentHubPeekTabFromShortcut } from '@/components/agent-hub/agent-hub-peek-tab-actions'
+import { offerAgentHubPeekCloseShortcut } from '@/components/agent-hub/agent-hub-peek-close-shortcut'
 import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../../../shared/workspace/identity/floating-workspace-id'
 import { isModalBackdropShown } from '@/lib/overlay-interaction/visible-overlay'
 
@@ -40,7 +40,7 @@ export function registerTabLifecycleIpcBridge(unsubs: (() => void)[]): void {
       if (isModalBackdropShown()) {
         return
       }
-      if (closeAgentHubPeekTabFromShortcut(payload?.sourceId)) {
+      if (offerAgentHubPeekCloseShortcut(payload?.sourceId)) {
         return
       }
       dispatchWorkspaceTabCommand({
