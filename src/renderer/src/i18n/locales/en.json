@@ -37246,7 +37246,10 @@
       "hostAddress": "This address is only available on its host. Opening in the workspace browser.",
       "workspaceFallback": "This preview is unavailable here. Opening in the workspace.",
       "unavailable": "This link could not be opened.",
-      "backToMirror": "Close Peek and go back to this mirror"
+      "backToMirror": "Close Peek and go back to this mirror",
+      "newTab": "New tab",
+      "closeTab": "Close tab",
+      "tabs": "Peek tabs"
     },
     "dictation": {
       "here": "Dictating here"

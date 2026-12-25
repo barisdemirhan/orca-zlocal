@@ -37226,7 +37226,10 @@
       "hostAddress": "Bu adres yalnızca kendi ana makinesinde kullanılabilir. Çalışma alanı tarayıcısında açılıyor.",
       "workspaceFallback": "Bu önizleme burada kullanılamıyor. Çalışma alanında açılıyor.",
       "unavailable": "Bu bağlantı açılamadı.",
-      "backToMirror": "Önizlemeyi kapat ve bu aynaya dön"
+      "backToMirror": "Önizlemeyi kapat ve bu aynaya dön",
+      "newTab": "Yeni sekme",
+      "closeTab": "Sekmeyi kapat",
+      "tabs": "Önizleme sekmeleri"
     },
     "dictation": {
       "here": "Burada dikte ediliyor"

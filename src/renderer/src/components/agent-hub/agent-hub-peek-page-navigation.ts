@@ -1,6 +1,7 @@
 import { translate } from '@/i18n/i18n'
 import { openWorkspaceBrowserTab } from '@/lib/browser/workspace/workspace-browser-tab-open'
 import { toast } from 'sonner'
+import { isBlankBrowserUrl } from '../../../../shared/browser/browser-blank-page'
 import type { AgentHubPeekItem } from './agent-hub-peek-store'
 
 export function agentHubPeekPageTitle(url: string): string {
@@ -10,6 +11,12 @@ export function agentHubPeekPageTitle(url: string): string {
   } catch {
     return url
   }
+}
+
+/** Main and the page may write one address two ways; only a real move counts. */
+export function isAgentHubPeekPageMoved(openedUrl: string, url: string): boolean {
+  const plain = (value: string): string => value.replace(/\/$/, '')
+  return !isBlankBrowserUrl(url) && plain(openedUrl) !== plain(url)
 }
 
 /** A popup follows the browser already hosting it, including a forwarded local origin. */

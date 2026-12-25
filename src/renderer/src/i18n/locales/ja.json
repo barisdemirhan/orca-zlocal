@@ -37282,7 +37282,10 @@
       "hostAddress": "このアドレスはホストでのみ利用できます。ワークスペースのブラウザーで開きます。",
       "workspaceFallback": "ここではプレビューを表示できません。ワークスペースで開きます。",
       "unavailable": "このリンクを開けませんでした。",
-      "backToMirror": "Peek を閉じてこのミラーに戻る"
+      "backToMirror": "Peek を閉じてこのミラーに戻る",
+      "newTab": "新しいタブ",
+      "closeTab": "タブを閉じる",
+      "tabs": "プレビューのタブ"
     },
     "orb": {
       "mini": {

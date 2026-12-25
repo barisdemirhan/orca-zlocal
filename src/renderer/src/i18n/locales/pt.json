@@ -37844,7 +37844,10 @@
       "hostAddress": "Este endereço só está disponível no host dele. Abrindo no navegador do espaço de trabalho.",
       "workspaceFallback": "Esta prévia não está disponível aqui. Abrindo no espaço de trabalho.",
       "unavailable": "Não foi possível abrir este link.",
-      "backToMirror": "Fechar o Peek e voltar a este espelho"
+      "backToMirror": "Fechar o Peek e voltar a este espelho",
+      "newTab": "Nova aba",
+      "closeTab": "Fechar aba",
+      "tabs": "Abas da prévia"
     },
     "dictation": {
       "here": "Ditando aqui"

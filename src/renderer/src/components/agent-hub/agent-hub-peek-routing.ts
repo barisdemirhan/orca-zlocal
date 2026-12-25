@@ -24,7 +24,7 @@ import { agentHubPeekFileKind } from './agent-hub-peek-file-kind'
 export { agentHubPeekFileKind } from './agent-hub-peek-file-kind'
 import {
   isAgentHubPeekHostMounted,
-  closeAgentHubPeek,
+  closeAgentHubPeekTab,
   openAgentHubPeek,
   type AgentHubPeekItem
 } from './agent-hub-peek-store'
@@ -205,8 +205,9 @@ function openPeekUrlWithFeedback(url: string, source: AgentHubPeekLinkSource): v
   )
 }
 
-export function fallbackAgentHubPeek(item: AgentHubPeekItem): void {
-  closeAgentHubPeek()
+/** Closes only the tab that cannot show its item. */
+export function fallbackAgentHubPeek(tabId: string, item: AgentHubPeekItem): void {
+  closeAgentHubPeekTab(tabId)
   toast.info(
     item.content.kind === 'web' && item.content.resolveNameHere
       ? translate(

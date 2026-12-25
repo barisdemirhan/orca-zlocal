@@ -37156,7 +37156,10 @@
       "hostAddress": "Diese Adresse ist nur auf ihrem Host verfügbar. Wird im Browser des Arbeitsbereichs geöffnet.",
       "workspaceFallback": "Diese Vorschau ist hier nicht verfügbar. Wird im Arbeitsbereich geöffnet.",
       "unavailable": "Dieser Link konnte nicht geöffnet werden.",
-      "backToMirror": "Peek schließen und zu diesem Spiegel zurückkehren"
+      "backToMirror": "Peek schließen und zu diesem Spiegel zurückkehren",
+      "newTab": "Neuer Tab",
+      "closeTab": "Tab schließen",
+      "tabs": "Vorschau-Tabs"
     },
     "dictation": {
       "here": "Diktat läuft hier"

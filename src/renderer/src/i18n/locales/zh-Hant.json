@@ -37220,7 +37220,10 @@
       "hostAddress": "此位址僅在其主機上可用。正在工作區瀏覽器中開啟。",
       "workspaceFallback": "此預覽在此無法使用。正在工作區中開啟。",
       "unavailable": "無法開啟此連結。",
-      "backToMirror": "關閉預覽並返回此鏡像"
+      "backToMirror": "關閉預覽並返回此鏡像",
+      "newTab": "新增分頁",
+      "closeTab": "關閉分頁",
+      "tabs": "預覽分頁"
     },
     "dictation": {
       "here": "在此聽寫"
