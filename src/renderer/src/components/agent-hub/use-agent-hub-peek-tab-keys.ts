@@ -4,6 +4,7 @@ import { addAppKeyListener, removeAppKeyListener } from '@/lib/keyboard/app-keyb
 import { getShortcutPlatform } from '@/lib/keyboard/shortcut-platform'
 import { keybindingMatchesAction } from '../../../../shared/keybindings/matching'
 import type { KeybindingActionId } from '../../../../shared/keybindings/types'
+import { setAgentHubPeekTabCloser } from './agent-hub-peek-close-shortcut'
 import {
   closeAgentHubPeekTabFromShortcut,
   cycleAgentHubPeekTab,
@@ -52,6 +53,10 @@ export function useAgentHubPeekTabKeys(open: boolean): void {
       event.stopImmediatePropagation()
     }
     addAppKeyListener('keydown', onKeyDown, { first: true })
-    return () => removeAppKeyListener('keydown', onKeyDown)
+    setAgentHubPeekTabCloser(closeAgentHubPeekTabFromShortcut)
+    return () => {
+      removeAppKeyListener('keydown', onKeyDown)
+      setAgentHubPeekTabCloser(null)
+    }
   }, [open])
 }
