@@ -127,7 +127,9 @@ export const BOT_HANDLERS: Record<string, CommandHandler> = {
       excludeWorkers: true,
       ...callerChat(),
       ...(botId ? { botId } : {}),
-      ...(flags.has('all') ? { all: true } : {})
+      ...(flags.has('all') ? { all: true } : {}),
+      ...(flags.has('archived') ? { archived: true } : {}),
+      ...(getOptionalStringFlag(flags, 'tag') ? { tag: getOptionalStringFlag(flags, 'tag') } : {})
     })
     printResult(result, json, (value) => formatBotChats(value, followUpServerFlag(flags)))
   },

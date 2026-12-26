@@ -1,4 +1,5 @@
 import type { WorktreeStatus } from '../worktree/row-display/worktree-status-rollup'
+import { botChatArchived } from './chat-manage/bot-chat-meta'
 import { LOCAL_EXECUTION_HOST_ID } from '../execution-host/execution-host'
 import { CHAT_TREE_CAPS, type BotChatTreeChat, type BotChatTreeWorker } from './bot-chat-tree'
 import { botWorkspaceHostKey } from './bot-workspace-chats'
@@ -22,7 +23,11 @@ export function withViewerChatTabs(
 /** The chats the sidebar lists: Home always, on any agent, owned or shared, made yet or not; the rest
  *  only with an open tab (an older host doesn't say, so its open chats all list). */
 export function botSidebarListedChats(chats: readonly BotChatTreeChat[]): BotChatTreeChat[] {
-  return chats.filter((chat) => !chat.closed && (chat.origin === 'home' || chat.tab !== false))
+  const now = Date.now()
+  return chats.filter(
+    (chat) =>
+      !chat.closed && !botChatArchived(chat, now) && (chat.origin === 'home' || chat.tab !== false)
+  )
 }
 
 /** The viewer's own live lines: 0 while one waits on the owner, 1 while one works. */

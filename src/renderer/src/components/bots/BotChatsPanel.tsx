@@ -23,6 +23,8 @@ import type { BotChatSearchResult } from '../../../../shared/bots/bot-chat-searc
 import { openBotSession } from './bot-session-open'
 import { BotChatRows } from './BotChatRows'
 import { BotChatTreeGroup } from './BotChatTreeGroup'
+import { BotChatsArchived, BotChatTagFilter } from './BotChatsArchive'
+import { splitArchivedBotChats } from '../../../../shared/bots/chat-manage/bot-chat-archive-view'
 import {
   BotUsageLimitStopsContext,
   indexUsageLimitStops,
@@ -33,10 +35,6 @@ import { BotChatTreeWorkerRow } from './BotChatTreeWorkerRow'
 import { BotChatPaging } from './BotChatRowControls'
 import { useBotOwnChatTree } from './use-bot-chat-tree'
 import { useBotForWorkspace } from './bot-workspace'
-import { BotPanelHeader } from './BotPanelHeader'
-import { useBotNeedsYouCount, useBotNow } from './use-bot-now'
-import { updateBotReporting } from './bot-update-reporting'
-import { useBotPictureSetting } from '../settings/bots/use-bot-picture-setting'
 import { BotChatsSkeleton } from './BotChatsSkeleton'
 import { BotChatsPersonFilter } from './BotChatsPersonFilter'
 import { botPersonPickName, useBotPeoplePick } from './access/BotPersonPickItems'
@@ -49,31 +47,12 @@ import {
 
 const useBotChatSearch = createBotChatSearchHook({ useCallback, useEffect, useMemo, useState })
 
-const NOTE = 'px-2 pt-1 text-2xs text-muted-foreground [overflow-wrap:anywhere]'
-const HEADING = 'px-2 pt-2.5 pb-1 text-xs font-medium text-muted-foreground'
-
-/** Activity's header, for a bot whose server is down: it says why the tab's actions are off. */
-function OfflineHeader({ bot }: { bot: Bot }): React.JSX.Element {
-  const now = useBotNow(bot)
-  const needsYou = useBotNeedsYouCount(bot, now)
-  const picture = useBotPictureSetting(bot, (updates) => updateBotReporting(bot, updates))
-  return (
-    <BotPanelHeader bot={bot} now={{ needsYou, working: now.working }} picture={picture} offline />
-  )
-}
-
-/** Why this bot's chats couldn't be listed. */
-function ChatsReadNote({ retry }: { retry: () => void }): React.JSX.Element {
-  const t = useTranslate()
-  return (
-    <p className={NOTE} role="status">
-      {t('bots.chats.readFailed', "Couldn't read this bot's chats.")}{' '}
-      <Button variant="link" size="inlineText" onClick={retry}>
-        {t('bots.chats.searchRetry', 'Try again')}
-      </Button>
-    </p>
-  )
-}
+import {
+  BOT_CHATS_HEADING as HEADING,
+  BOT_CHATS_NOTE as NOTE,
+  BotChatsOfflineHeader as OfflineHeader,
+  BotChatsReadNote as ChatsReadNote
+} from './BotChatsPanelParts'
 
 export default function BotChatsPanel(): React.JSX.Element | null {
   const workspaceId = useAppStoreKey('activeWorktreeId')
@@ -103,7 +82,12 @@ export function BotChatsTab({
   const pick = botPersonPick(entries, picked)
   const own = entries?.[0] !== undefined && sameBotPersonPick(pick, entries[0].pick)
   const pickName = entries && !own ? botPersonPickName(pick, entries) : null
-  const { chats } = tree
+  const [tag, setTag] = useState<string | null>(null)
+  const {
+    active: chats,
+    archived,
+    tags
+  } = useMemo(() => splitArchivedBotChats(tree.chats, tag), [tree.chats, tag])
   // Its home's chats and runs, and each listed worker's own workspace.
   const stopWorkspaces = useMemo(
     () => [
@@ -282,6 +266,7 @@ export function BotChatsTab({
             ) : null}
           </div>
         </div>
+        <BotChatTagFilter tags={tags} picked={tag} onPick={setTag} />
         <div
           ref={scroller}
           className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto px-2 pt-0.5 pb-3"
@@ -383,6 +368,23 @@ export function BotChatsTab({
                 ) : null}
               </div>
             ) : null}
+            {searching ? null : (
+              <BotChatsArchived
+                chats={archived}
+                renderChat={(chat) => (
+                  <BotChatTreeGroup
+                    bot={bot}
+                    workspaceId={workspaceId}
+                    chat={chat}
+                    hidePerson={!entries || pick.kind !== 'everyone'}
+                    unfolded={workers.get(chat.chatId)?.open ?? false}
+                    limit={workers.get(chat.chatId)?.limit}
+                    onFold={(open, limit) => fold(chat.chatId, open, limit)}
+                    loadMore={tree.loadMore}
+                  />
+                )}
+              />
+            )}
             <BotChatPaging
               more={
                 older > 0

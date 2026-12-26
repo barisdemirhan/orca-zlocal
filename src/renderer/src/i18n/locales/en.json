@@ -25933,7 +25933,16 @@
         "phasePosition": "Phase {{position}}/{{phases}}",
         "notListed": "{{count}} more not listed"
       },
-      "spokenMessage": "Spoken message"
+      "spokenMessage": "Spoken message",
+      "chatDeleteOffer": {
+        "heading": "Delete chat",
+        "untitled": "New chat",
+        "keep": "Keep",
+        "delete": "Delete",
+        "deleted": "Deleted",
+        "kept": "Kept",
+        "body": "{{name}} asks to delete this chat. It cannot be undone."
+      }
     },
     "tab": {
       "bar": {
@@ -34634,7 +34643,26 @@
         "everyone": "Everyone"
       },
       "kindConnector": "{{source}} chat",
-      "emptyHint": "New chats, automation runs, and their workers will appear here."
+      "emptyHint": "New chats, automation runs, and their workers will appear here.",
+      "rename": "Rename",
+      "pin": "Pin",
+      "unpin": "Unpin",
+      "tags": "Tags",
+      "tagsPlaceholder": "billing, urgent",
+      "snooze": "Snooze",
+      "snoozeFor": {
+        "hours": "In 3 hours",
+        "tomorrow": "Tomorrow",
+        "week": "In a week"
+      },
+      "handoff": "Hand off",
+      "handoffNoBots": "There is no other bot on this computer.",
+      "handoffNote": "Add a note (optional)",
+      "archive": "Archive",
+      "unarchive": "Unarchive",
+      "archived": "Archived",
+      "tagFilter": "Filter by tag",
+      "pinned": "Pinned"
     },
     "cloudSignIn": {
       "automationScheduledOnly": "Runs on its schedule only: its events are paused while signed out of Orca",

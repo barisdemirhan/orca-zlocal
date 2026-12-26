@@ -25762,7 +25762,16 @@
         "phasePosition": "Aşama {{position}}/{{phases}}",
         "notListed": "{{count}} tanesi daha listelenmiyor"
       },
-      "spokenMessage": "Sesli mesaj"
+      "spokenMessage": "Sesli mesaj",
+      "chatDeleteOffer": {
+        "heading": "Sohbeti sil",
+        "untitled": "Yeni sohbet",
+        "keep": "Kalsın",
+        "delete": "Sil",
+        "deleted": "Silindi",
+        "kept": "Bırakıldı",
+        "body": "{{name}} bu sohbeti silmek istiyor. Geri alınamaz."
+      }
     },
     "tab": {
       "bar": {
@@ -32586,7 +32595,26 @@
         "everyone": "Herkes"
       },
       "kindConnector": "{{source}} sohbeti",
-      "emptyHint": "Yeni sohbetler, otomasyon çalıştırmaları ve bunların çalışanları burada görünür."
+      "emptyHint": "Yeni sohbetler, otomasyon çalıştırmaları ve bunların çalışanları burada görünür.",
+      "rename": "Yeniden adlandır",
+      "pin": "Sabitle",
+      "unpin": "Sabitlemeyi kaldır",
+      "pinned": "Sabitlendi",
+      "tags": "Etiketler",
+      "tagsPlaceholder": "fatura, acil",
+      "snooze": "Ertele",
+      "snoozeFor": {
+        "hours": "3 saat sonra",
+        "tomorrow": "Yarın",
+        "week": "Bir hafta sonra"
+      },
+      "handoff": "Devret",
+      "handoffNoBots": "Bu bilgisayarda başka bot yok.",
+      "handoffNote": "Not ekle (isteğe bağlı)",
+      "archive": "Arşivle",
+      "unarchive": "Arşivden çıkar",
+      "archived": "Arşiv",
+      "tagFilter": "Etikete göre süz"
     },
     "needs": {
       "chat": "{{name}} ile sohbetiniz",

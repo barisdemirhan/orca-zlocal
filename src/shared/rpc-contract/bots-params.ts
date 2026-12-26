@@ -1,4 +1,5 @@
 import { botTidyUp, patchTidyUp } from '../bots/bot-tidy-up'
+import { BOT_CHATS_LIST_FILTER_FIELDS } from '../bots/chat-manage/bot-chat-manage-params'
 import * as z from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
 import {
@@ -106,7 +107,8 @@ export const BotChats = lazyZodSchema(() =>
     /** The CLI lists conversations. Mention pickers also need reachable workers. */
     excludeWorkers: OptionalBoolean,
     /** Closed chats too. */
-    all: OptionalBoolean
+    all: OptionalBoolean,
+    ...BOT_CHATS_LIST_FILTER_FIELDS
   })
 )
 
