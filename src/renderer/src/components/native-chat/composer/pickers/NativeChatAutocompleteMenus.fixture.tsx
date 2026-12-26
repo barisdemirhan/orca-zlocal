@@ -4,7 +4,7 @@ import StarterKit from '@tiptap/starter-kit'
 import { defineFixture } from '../../../../component-fixtures/component-fixture'
 import { NativeChatPickerMenu } from './NativeChatAutocompleteMenus'
 import { NativeChatMentionMenu } from './NativeChatMentionMenu'
-import { BotAvatarTile } from '../../../bots/BotAvatar'
+import { BotAvatarTile } from '../../../bots/avatars/BotAvatar'
 import { NativeChatRoomContext } from '../../native-chat-room-context'
 import { NativeChatProjectMentionsContext } from '../../project-mentions/native-chat-project-mentions-context'
 import { NativeChatProjectMentionChip } from '../../project-mentions/NativeChatProjectMentionChip'
@@ -66,6 +66,15 @@ function CommandMenu({ invertedAccent = false }: { invertedAccent?: boolean }) {
                 token: '/demo',
                 description: 'Plan or implement a change',
                 argumentHint: '[plan|implement] [ref ...]',
+                sources: []
+              },
+              {
+                kind: 'skill',
+                id: 'skill:cartographer',
+                name: 'cartographer',
+                token: '/cartographer',
+                displayName: 'Картограф',
+                description: 'Map the codebase',
                 sources: []
               }
             ]

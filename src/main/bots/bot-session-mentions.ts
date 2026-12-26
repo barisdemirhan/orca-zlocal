@@ -13,7 +13,8 @@ import {
 import { soulSpecialty } from '../../shared/bot-roster'
 import { botHomeFolder, localBotHomeFilesystem } from './bot-home'
 import { messageWords } from '../../shared/agent-session/lifecycle/stopping/agent-session-stopped-history'
-import type { KnownPairedBotRoster } from './paired-bot-rosters'
+import type { KnownPairedBotRoster } from './hosts/paired-bot-rosters'
+import { withProjectSessionMentions } from '../native-chat/agent-session-wire/project-session-mentions'
 
 /** A picked chat as the host's own list has it: `--chat` only for one of the bot's chats that takes
  *  mail; any doubt (an unread list included) says it can't, and never falls back to the Home Chat. */
@@ -116,4 +117,11 @@ export function createBotSessionMentions(deps: {
       }))
     ])
   }
+}
+
+export function createBotAndProjectSessionMentions(
+  deps: Parameters<typeof createBotSessionMentions>[0] &
+    Parameters<typeof withProjectSessionMentions>[1]
+): ReturnType<typeof createBotSessionMentions> {
+  return withProjectSessionMentions(createBotSessionMentions(deps), deps)
 }

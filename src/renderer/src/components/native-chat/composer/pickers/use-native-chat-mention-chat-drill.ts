@@ -2,6 +2,9 @@
 // edits the text: this holds which row is open and where, and the filter is whatever is typed after
 // that point, spaces included.
 import { useCallback, useEffect, useMemo, useState, type KeyboardEvent } from 'react'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
+import { nativeChatSendShortcut } from '../../../../../../shared/native-chat/input/composer/native-chat-send-shortcut'
+
 /** What a row holds one level down; `id` is the open row's. */
 export type NativeChatMentionDrillSource = {
   offers: (id: string) => boolean
@@ -61,6 +64,7 @@ export function useNativeChatMentionChatDrill({
   /** Replaces `from` to the caret with `token` and a space. */
   complete: (from: number, token: string) => void
 }): NativeChatMentionChatDrill {
+  const enterAddsLine = useAppStoreKey('settings', nativeChatSendShortcut) !== 'enter'
   const [drill, setDrill] = useState<DrillAt | null>(null)
   // The highlighted option, for the row and filter it was moved under.
   const [moved, setMoved] = useState<{ key: string; index: number } | null>(null)
@@ -176,9 +180,12 @@ export function useNativeChatMentionChatDrill({
           if (event.shiftKey) {
             return false
           }
+          const chosen = options[Math.min(activeIndex, options.length - 1)]
+          if (!chosen && event.key === 'Enter' && enterAddsLine) {
+            return false
+          }
           // Nothing to pick (still loading, or nothing matches) is no send either.
           event.preventDefault()
-          const chosen = options[Math.min(activeIndex, options.length - 1)]
           if (chosen !== undefined) {
             pick(chosen)
           }
@@ -206,6 +213,7 @@ export function useNativeChatMentionChatDrill({
       caret,
       draft,
       enter,
+      enterAddsLine,
       filter,
       mentionOpen,
       openId,
