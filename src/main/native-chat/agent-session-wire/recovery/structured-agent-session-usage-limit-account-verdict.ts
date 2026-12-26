@@ -1,11 +1,14 @@
 import * as demandEval from '../../../../shared/agent-accounts/next-account-in-order'
 import type { ProviderRateLimits } from '../../../../shared/agent-usage/rate-limits/rate-limit-types'
 import { withoutResetWindows } from '../../../../shared/agent-usage/rate-limits/without-reset-windows'
+import { NATIVE_CHAT_USAGE_LIMIT_MAX_OVERDUE_MS } from '../../../../shared/native-chat/transcript/continuation/native-chat-usage-limit-cut'
+import type { UsageLimitHoldCut } from './structured-agent-session-usage-limit-chain'
 import {
-  NATIVE_CHAT_USAGE_LIMIT_MAX_OVERDUE_MS,
-  type NativeChatUsageLimitCut
-} from '../../../../shared/native-chat/transcript/continuation/native-chat-usage-limit-cut'
-import type { SwitchReset } from './structured-agent-session-usage-limit-chain'
+  deadlineOnlyStopRecovered,
+  stoppedOnAnotherModel,
+  stoppingWindowRecovered,
+  stoppingWindowRenewed
+} from './structured-agent-session-usage-limit-stopping-window'
 import type {
   UsageLimitAccountScope,
   UsageLimitAccountVerdict
@@ -34,33 +37,24 @@ export type UsageLimitAccountHold = {
 const GRACE_MS = 15_000
 const READING_WAIT_MS = 120_000
 const UNKNOWN_RESET_ASK_MS = 10 * 60_000
-// A reading can still lag a little under 100% right after a limit; a plan upgrade drops far below.
-const RECOVERED_MAX_USED_PERCENT = 50
-
-/** Only the window that stopped the turn counts: account room says nothing about a model's limit. */
-const stoppingWindowRecovered = (
-  { window }: Pick<NativeChatUsageLimitCut, 'window'>,
-  reading: ProviderRateLimits
-) =>
-  (window === 'session' || window === 'weekly') &&
-  (reading[window]?.usedPercent ?? 100) <= RECOVERED_MAX_USED_PERCENT
 
 export function accountHoldVerdict({
   cut,
   movedCut,
   awaitingRoom,
   relaunched,
+  unnamedAfter = 0,
   scope,
   hold,
   demand,
   now,
   roomAt
 }: {
-  cut: { turnItemId: string; resetsAt: number; turnEndedAt?: number } & SwitchReset &
-    Pick<NativeChatUsageLimitCut, 'window'>
+  cut: UsageLimitHoldCut
   movedCut: boolean
   awaitingRoom: boolean
   relaunched: boolean
+  unnamedAfter?: number
   scope: UsageLimitAccountScope | undefined
   hold: UsageLimitAccountHold
   demand?: demandEval.AccountQuotaDemand
@@ -154,7 +148,14 @@ export function accountHoldVerdict({
     currentReading &&
     currentReading.updatedAt >
       Math.max(cut.turnEndedAt, hold.spentSeenAt ?? Number.NEGATIVE_INFINITY) &&
-    stoppingWindowRecovered(cut, currentReading)
+    (stoppingWindowRecovered(
+      cut,
+      currentReading,
+      cut.chain === 0 && cut.turnEndedAt > unnamedAfter
+    ) ||
+      deadlineOnlyStopRecovered(cut, cut.turnEndedAt, currentReading, account?.redeemedAt) ||
+      stoppingWindowRenewed(cut, cut.turnEndedAt, currentReading) ||
+      stoppedOnAnotherModel(cut, demand))
   // Room too old to schedule from never replaces the reset; the normal reading wait asks again.
   const room =
     !relaunched &&
