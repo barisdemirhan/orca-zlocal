@@ -5,7 +5,10 @@ import type { MessageRow } from './db/orchestration-records'
 import type { OrchestrationDb } from './db/orchestration-db'
 import { ORCHESTRATION_DELIVERY_BATCH_LIMIT } from './db/messages/mailbox-routing-page'
 import { getMessagesByIds } from './db/messages/messages-by-id'
-import { selectOrchestrationPointerOwnership } from './mailbox/terminal-pointer/mailbox-pointer-eligibility'
+import {
+  isQuietOrchestrationPointerBatch,
+  selectOrchestrationPointerOwnership
+} from './mailbox/terminal-pointer/mailbox-pointer-eligibility'
 import type { StructuredMailboxPointerHost } from './mailbox/structured-pointer/structured-mailbox-pointer-host-contract'
 import type { QueuedMessageOwed } from '../../native-chat/agent-session-journal/queued-messages/queued-message-consume-error'
 
@@ -45,12 +48,17 @@ export async function selectOwnedMail(
       selection.db.markAsDelivered(ended, mailboxHandle)
     }
     const last = page.at(-1)
-    if (messages.length || held || !last || page.length < ORCHESTRATION_DELIVERY_BATCH_LIMIT) {
-      const offered = getMessagesByIds(
+    const lastPage = held || !last || page.length < ORCHESTRATION_DELIVERY_BATCH_LIMIT
+    if (messages.length || lastPage) {
+      const rows = getMessagesByIds(
         selection.db,
         messages.map(({ id }) => id)
       )
-      return messages.flatMap(({ id }) => offered.get(id) ?? [])
+      const offered = messages.flatMap(({ id }) => rows.get(id) ?? [])
+      const quiet = isQuietOrchestrationPointerBatch(offered, waiters)
+      if (!quiet || lastPage) {
+        return quiet ? [] : offered
+      }
     }
     afterSequence = last.sequence
     await setImmediate()
