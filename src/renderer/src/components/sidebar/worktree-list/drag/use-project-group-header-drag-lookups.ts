@@ -1,11 +1,13 @@
 import { useMemo } from 'react'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
-import { getCrossHostProjectGroupMerge } from '../../../../../../shared/sidebar-list/sections/cross-host-project-group-merge'
-import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
+import { isSecondaryAppWindow } from '@/lib/workspace/ownership/window-ownership-client'
 import {
-  getRepoExecutionHostId,
-  type ExecutionHostId
-} from '../../../../../../shared/execution-host/execution-host'
+  getCrossHostProjectGroupMerge,
+  resolveDisplayProjectGroupId
+} from '../../../../../../shared/sidebar-list/sections/cross-host-project-group-merge'
+import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
+import { getRepoExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
+import { getProjectGroupsInSidebarOrder } from './project-group-header-drop'
 import type { WorktreeGroupBy } from '../../../../../../shared/sidebar-list/row-types'
 
 export function useProjectGroupHeaderDragLookups(args: {
@@ -24,28 +26,16 @@ export function useProjectGroupHeaderDragLookups(args: {
       new Set([...projectGroups, ...repos].map((row) => getRepoExecutionHostId(row))).size > 1,
     [groupBy, hasProjectGroups, projectGroups, repos]
   )
-  const projectGroupByIdForHeaderDrag = useMemo(
-    () =>
-      new Map(
-        [...projectGroups, ...getCrossHostProjectGroupMerge(headerProjectGroups).displayGroups].map(
-          (group) => [group.id, group]
-        )
-      ),
-    [headerProjectGroups, projectGroups]
-  )
-  // Why: an id shared by two hosts has no single owner, so leave it unrouted rather than guess.
-  const projectGroupOwnerHostIdByGroupId = useMemo(() => {
-    const byGroupId = new Map<string, ExecutionHostId | null>()
-    for (const group of projectGroups) {
-      const hostId = getRepoExecutionHostId(group)
-      const existing = byGroupId.get(group.id)
-      byGroupId.set(group.id, existing === undefined || existing === hostId ? hostId : null)
-    }
-    return byGroupId
-  }, [projectGroups])
-  return {
-    canDropProjectsOnGroupHeaders,
-    projectGroupByIdForHeaderDrag,
-    projectGroupOwnerHostIdByGroupId
-  }
+  // Other windows list only some groups, but order them among all.
+  const everyGroup =
+    useAppStoreKey('projectGroups', (s) => (isSecondaryAppWindow() ? s : null)) ?? projectGroups
+  const groupById = useMemo(() => {
+    const headers = getCrossHostProjectGroupMerge(headerProjectGroups).displayGroups
+    const listed = new Set(headers.map(({ id }) => resolveDisplayProjectGroupId(everyGroup, id)))
+    const unlisted = getCrossHostProjectGroupMerge(everyGroup).displayGroups.filter(
+      ({ id }) => !listed.has(id)
+    )
+    return getProjectGroupsInSidebarOrder([...headers, ...unlisted])
+  }, [everyGroup, headerProjectGroups])
+  return { canDropProjectsOnGroupHeaders, everyGroup, groupById }
 }

@@ -3,9 +3,11 @@ import {
   computeWorktreeSidebarHeaderDropPreview,
   type WorktreeSidebarHeaderDropPreview
 } from './worktree-sidebar-header-drop-preview'
+import { placeRanks } from '../../../../../../shared/sidebar-list/place-ranks'
+import { compareProjectGroups } from '../../../../../../shared/sidebar-list/sections/project-group-tree'
 import type { Row } from '../../../../../../shared/sidebar-list/row-types'
 import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
-import { getCrossHostProjectGroupMembers } from '../../../../../../shared/sidebar-list/sections/cross-host-project-group-merge'
+import { mapSidebarDropIndexToSiblingInsertIndex } from './sibling-insert-index'
 
 export type ProjectGroupHeaderDragBucketKey = string
 
@@ -21,10 +23,8 @@ export type ProjectGroupHeaderDragRect = {
 
 export type ProjectGroupHeaderDropPreview = WorktreeSidebarHeaderDropPreview
 
-/** What the drag reads of a header: its bucket and its order. The Bots section's rows reuse it. */
-export type ProjectGroupHeaderDragItem = Pick<ProjectGroup, 'parentGroupId' | 'tabOrder'>
-
-const isProjectGroup = (item: ProjectGroupHeaderDragItem): item is ProjectGroup => 'name' in item
+/** What the drag reads of a header: its bucket. The Bots section's rows reuse it. */
+export type ProjectGroupHeaderDragItem = Pick<ProjectGroup, 'parentGroupId'>
 
 export type ProjectGroupTabOrderUpdate = {
   groupId: string
@@ -39,6 +39,13 @@ function isConcreteProjectGroup(
   projectGroup: SidebarProjectGroupHeader
 ): projectGroup is ProjectGroup {
   return typeof projectGroup?.id === 'string'
+}
+
+/** By id; the order settles equal ranks as the sidebar does. */
+export function getProjectGroupsInSidebarOrder(
+  groups: readonly ProjectGroup[]
+): Map<string, ProjectGroup> {
+  return new Map(groups.toSorted(compareProjectGroups).map((group) => [group.id, group]))
 }
 
 export function getProjectGroupHeaderDragBucketKey(
@@ -77,25 +84,12 @@ export function getSidebarOrderedProjectGroupHeaderIdsByBucket(
   return buckets
 }
 
-export function mapSidebarProjectGroupDropIndexToSiblingInsertIndex(args: {
-  sidebarDropIndex: number
-  sourceIndex: number
-  siblingCount: number
-}): number {
-  // Convert the row-model insertion slot to the sibling list with the dragged header removed.
-  const adjustedDropIndex =
-    args.sourceIndex >= 0 && args.sidebarDropIndex > args.sourceIndex
-      ? args.sidebarDropIndex - 1
-      : args.sidebarDropIndex
-  return Math.max(0, Math.min(args.siblingCount, adjustedDropIndex))
-}
-
-export function getProjectGroupTabOrderUpdatesForSidebarDrop(args: {
+/** The listed siblings as the drop orders them; none when it moves nothing. */
+export function getHeaderOrderForSidebarDrop(args: {
   sidebarProjectGroupHeaderIds: readonly string[]
   draggedGroupId: string
   sidebarDropIndex: number
-  projectGroupById: ReadonlyMap<string, ProjectGroupHeaderDragItem>
-}): ProjectGroupTabOrderUpdate[] {
+}): string[] {
   const sourceIndex = args.sidebarProjectGroupHeaderIds.indexOf(args.draggedGroupId)
   if (sourceIndex === -1) {
     return []
@@ -103,7 +97,7 @@ export function getProjectGroupTabOrderUpdatesForSidebarDrop(args: {
   const siblingIds = args.sidebarProjectGroupHeaderIds.filter(
     (groupId) => groupId !== args.draggedGroupId
   )
-  const siblingDropIndex = mapSidebarProjectGroupDropIndexToSiblingInsertIndex({
+  const siblingDropIndex = mapSidebarDropIndexToSiblingInsertIndex({
     sidebarDropIndex: args.sidebarDropIndex,
     sourceIndex,
     siblingCount: siblingIds.length
@@ -112,27 +106,23 @@ export function getProjectGroupTabOrderUpdatesForSidebarDrop(args: {
   if (siblingDropIndex === sourceIndexInSiblings) {
     return []
   }
+  return siblingIds.toSpliced(siblingDropIndex, 0, args.draggedGroupId)
+}
 
-  const orderedIds = siblingIds.slice()
-  orderedIds.splice(siblingDropIndex, 0, args.draggedGroupId)
-
-  const items = [...args.projectGroupById.values()]
-  // The Bots section's items are not project groups and never merge across hosts.
-  const allGroups = items.every(isProjectGroup) ? items : null
-  const updates: ProjectGroupTabOrderUpdate[] = []
-  for (const [index, groupId] of orderedIds.entries()) {
-    const group = args.projectGroupById.get(groupId)
-    if (!group) {
-      continue
-    }
-    // Equal legacy ranks require updating the full order to represent an interior insertion.
-    // Why every member: a header's other hosts can be behind even when its leader is already in place.
-    const members = allGroups ? getCrossHostProjectGroupMembers(allGroups, groupId) : [group]
-    if (members.some((m) => m.tabOrder !== index)) {
-      updates.push({ groupId, tabOrder: index })
-    }
+export function getProjectGroupTabOrderUpdates(
+  orderedIds: readonly string[],
+  draggedGroupId: string,
+  projectGroupById: ReadonlyMap<string, Pick<ProjectGroup, 'parentGroupId' | 'tabOrder'>>
+): ProjectGroupTabOrderUpdate[] {
+  const bucketOf = (id: string): string | undefined => {
+    const group = projectGroupById.get(id)
+    return group && getProjectGroupHeaderDragBucketKey(group, projectGroupById)
   }
-  return updates
+  const siblings = [...projectGroupById]
+    .filter(([id]) => bucketOf(id) === bucketOf(draggedGroupId))
+    .map(([id, { tabOrder }]) => ({ id, rank: tabOrder }))
+    .sort((left, right) => left.rank - right.rank)
+  return placeRanks(siblings, orderedIds).map(({ id, rank }) => ({ groupId: id, tabOrder: rank }))
 }
 
 export function measureProjectGroupHeaderDragRects(

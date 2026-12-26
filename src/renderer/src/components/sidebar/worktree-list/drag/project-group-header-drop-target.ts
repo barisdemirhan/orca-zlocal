@@ -4,7 +4,6 @@ import type {
   RepoDragState
 } from './project-header-drag-contract'
 import { computeProjectHeaderDropPreview } from './project-header-drop'
-import type { WorktreeSidebarHeaderDrag } from './use-header-drag'
 
 /** The group header under the pointer that a dragged project can join, if any. */
 export function findProjectGroupHeaderDropTarget(args: {
@@ -57,49 +56,4 @@ export function computeProjectHeaderPointerDrop(args: {
     contentBottom: container.scrollHeight
   })
   return preview && { ...preview, dropProjectGroupId: null }
-}
-
-export function getProjectHeaderDragFlags(
-  headerDrag: Pick<
-    WorktreeSidebarHeaderDrag,
-    | 'canDropProjectsOnGroupHeaders'
-    | 'canReorderRepoHeaders'
-    | 'repoDrag'
-    | 'sidebarRepoHeaderIdsByBucket'
-  >,
-  header: {
-    projectId: string | undefined
-    bucketKey: string | undefined
-    projectGroupId: string | undefined
-    /** Overrides the bucket's sibling count when a root-level drag spans mixed headers. */
-    siblingCount?: number
-  }
-): {
-  isDraggableRepoHeader: boolean
-  isDraggingThis: boolean
-  /** The highlight of a group header a dragged project would join, else false. */
-  projectGroupDropTargetClass: string | false
-} {
-  const { draggingRepoId, dropProjectGroupId } = headerDrag.repoDrag.state
-  const siblingCount =
-    header.siblingCount ??
-    (header.bucketKey
-      ? (headerDrag.sidebarRepoHeaderIdsByBucket.get(
-          header.bucketKey as Parameters<typeof headerDrag.sidebarRepoHeaderIdsByBucket.get>[0]
-        )?.length ?? 0)
-      : 0)
-  return {
-    isDraggableRepoHeader: Boolean(
-      header.projectId &&
-      header.bucketKey &&
-      (headerDrag.canDropProjectsOnGroupHeaders ||
-        (headerDrag.canReorderRepoHeaders &&
-          (Boolean(window.api?.ownership?.dropTarget) || siblingCount > 1)))
-    ),
-    isDraggingThis: draggingRepoId !== null && draggingRepoId === header.projectId,
-    projectGroupDropTargetClass:
-      header.projectGroupId !== undefined &&
-      dropProjectGroupId === header.projectGroupId &&
-      'rounded-md bg-worktree-sidebar-accent ring-1 ring-worktree-sidebar-ring/40'
-  }
 }

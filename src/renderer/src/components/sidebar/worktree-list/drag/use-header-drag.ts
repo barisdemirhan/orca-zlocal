@@ -17,6 +17,7 @@ import {
   getRootProjectHeaderSectionEndByKey,
   getRepoHeaderSectionEndByRepoId
 } from '../viewport/worktree-header-section-boundaries'
+import { projectGroupWindowDrop } from './sidebar-window-drop'
 import { useHostHeaderDrag } from './host-header-drag'
 import { useRepoHeaderDrag } from './project-header-drag'
 import { getSidebarOrderedRepoHeaderIdsByBucket } from './project-header-drop'
@@ -29,8 +30,7 @@ import {
   getSidebarRootProjectHeaderKeys
 } from './root-project-header-drop'
 
-const getAppStoreState = (): ReturnType<typeof useAppStore.getState> => useAppStore.getState()
-const readLiveRepos = (): readonly Repo[] => getAppStoreState().repos
+const readLiveRepos = (): readonly Repo[] => useAppStore.getState().repos
 
 const EMPTY_BUCKET_MAP = new Map<string, string[]>()
 const EMPTY_INDEX_MAP = new Map<string, number>()
@@ -113,16 +113,14 @@ export function useWorktreeSidebarHeaderDrag(args: {
     [hasProjectGroups, projectOrderBy, rows]
   )
   const headerProjectGroups = visibleProjectGroups ?? projectGroups
-  const {
-    canDropProjectsOnGroupHeaders,
-    projectGroupByIdForHeaderDrag,
-    projectGroupOwnerHostIdByGroupId
-  } = useProjectGroupHeaderDragLookups({
-    groupBy,
-    hasProjectGroups,
-    projectGroups,
-    headerProjectGroups
-  })
+  const { canDropProjectsOnGroupHeaders, everyGroup, groupById } = useProjectGroupHeaderDragLookups(
+    {
+      groupBy,
+      hasProjectGroups,
+      projectGroups,
+      headerProjectGroups
+    }
+  )
   const rootProjectHeaderCountByOccurrenceKey = useMemo(
     () => getRootProjectHeaderCountByOccurrenceKey(rootProjectHeaderKeys),
     [rootProjectHeaderKeys]
@@ -164,9 +162,9 @@ export function useWorktreeSidebarHeaderDrag(args: {
   const sidebarProjectGroupHeaderIdsByBucket = useMemo(
     () =>
       hasProjectGroups
-        ? getSidebarOrderedProjectGroupHeaderIdsByBucket(nonHostRows, projectGroupByIdForHeaderDrag)
+        ? getSidebarOrderedProjectGroupHeaderIdsByBucket(nonHostRows, groupById)
         : EMPTY_BUCKET_MAP,
-    [hasProjectGroups, nonHostRows, projectGroupByIdForHeaderDrag]
+    [hasProjectGroups, nonHostRows, groupById]
   )
   const repoHeaderIndexByRepoId = useMemo(
     () => indexById(sidebarRepoHeaderIdsByBucket),
@@ -193,8 +191,8 @@ export function useWorktreeSidebarHeaderDrag(args: {
     [preview]
   )
   const { commitProjectGroupHeaderOrder, commitMoveToProjectGroup } = useProjectGroupHeaderCommits({
-    projectGroups,
-    projectGroupOwnerHostIdByGroupId,
+    projectGroups: everyGroup,
+    groupById,
     onScrollIntent
   })
   const commitRootProjectOrder = useCallback(
@@ -210,8 +208,8 @@ export function useWorktreeSidebarHeaderDrag(args: {
     },
     [onScrollIntent, preview]
   )
-  // Drag applies only in manual order; still construct the controller inert for stable hook order.
   const repoDrag = useRepoHeaderDrag({
+    canReorder: canReorderRepoHeaders,
     orderedRepoIds: allRepoIds,
     sidebarRepoHeaderIdsByBucket,
     repoById: repoMap,
@@ -231,8 +229,9 @@ export function useWorktreeSidebarHeaderDrag(args: {
   })
   const projectGroupDrag = useProjectGroupHeaderDrag({
     sidebarProjectGroupHeaderIdsByBucket,
-    projectGroupById: projectGroupByIdForHeaderDrag,
-    onCommitProjectGroupTabOrder: commitProjectGroupHeaderOrder,
+    projectGroupById: groupById,
+    onCommitHeaderOrder: commitProjectGroupHeaderOrder,
+    ...projectGroupWindowDrop,
     rootProjectHeaderKeys,
     onCommitRootProjectOrder: commitRootProjectOrder,
     getScrollContainer: () => scrollRef.current

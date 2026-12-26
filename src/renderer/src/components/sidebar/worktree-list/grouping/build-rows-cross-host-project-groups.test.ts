@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { buildRows } from './build-rows.test-fixture'
+import { createSidebarPRGroupReader } from './pr-group-key'
+import { planSidebarRows } from '../../../../../../shared/sidebar-list/sidebar-row-plan'
+import { cloneDefaultWorkspaceStatuses } from '../../../../../../shared/workspace/status/workspace-statuses'
+import { LOCAL_EXECUTION_HOST_ID } from '../../../../../../shared/execution-host/execution-host'
 import { worktree } from './worktree-list-groups-test-fixtures'
 import { getProjectGroupHeaderKey } from '../../../../../../shared/sidebar-list/sections/group-keys'
 import type { Row } from '../../../../../../shared/sidebar-list/row-types'
@@ -84,21 +87,30 @@ function rowsFor(options: {
   repos: readonly Repo[]
   collapsed?: Set<string>
 }): string[] {
-  const rows: Row[] = buildRows(
-    'repo',
-    options.repos.map(mainWorktree),
-    new Map(options.repos.map((repo) => [repo.id, repo])),
-    null,
-    options.collapsed ?? new Set<string>(),
-    undefined,
-    undefined,
-    'manual',
-    {},
-    undefined,
-    false,
-    undefined,
-    options.groups
-  )
+  const worktrees = options.repos.map(mainWorktree)
+  const repoMap = new Map(options.repos.map((repo) => [repo.id, repo]))
+  const rows: Row[] = planSidebarRows({
+    groupBy: 'repo',
+    sortBy: 'smart',
+    worktrees,
+    repoMap,
+    repos: options.repos,
+    prGroupOf: createSidebarPRGroupReader(repoMap, null),
+    workspaceStatuses: cloneDefaultWorkspaceStatuses(),
+    projectOrderBy: 'manual',
+    lineageById: {},
+    worktreeMap: new Map(worktrees.map((worktree) => [worktree.id, worktree])),
+    nestLineage: false,
+    projectGroups: options.groups,
+    placeholderRepoIds: new Set(),
+    importedWorktreesByRepo: new Map(),
+    newExternalWorktreesInboxByRepo: new Map(),
+    pendingCreations: [],
+    folderWorkspaces: [],
+    defaultHostId: LOCAL_EXECUTION_HOST_ID,
+    pinnedDisplayPolicy: 'single-location',
+    filterRepoIds: []
+  }).render(options.collapsed ?? new Set<string>())
   return rows.flatMap((row) => {
     if (row.type === 'header') {
       return [

@@ -21,6 +21,7 @@ import { resolveDisplayProjectGroupId } from '../../../../../../shared/sidebar-l
 export function createProjectHeaderDragSession(args: {
   event: PointerEvent<HTMLElement>
   repo: Repo
+  canReorder: boolean
   sidebarRepoHeaderIdsByBucket: ReadonlyMap<ProjectHeaderDragBucketKey, readonly string[]>
   rootProjectHeaderKeys?: readonly string[]
   groupDrop: Pick<ProjectHeaderGroupDrop, 'projectGroups' | 'canDropOnProjectGroupHeaders'>
@@ -46,9 +47,9 @@ export function createProjectHeaderDragSession(args: {
   )
   const sidebarRepoHeaderIds =
     rootProjectHeaderKeys ?? args.sidebarRepoHeaderIdsByBucket.get(bucketKey) ?? []
-  // A lone project cannot move within its bucket; preserve the collapse click unless it can change group or window.
+  // A project with nowhere to go keeps its collapse click.
   if (
-    sidebarRepoHeaderIds.length <= 1 &&
+    (!args.canReorder || sidebarRepoHeaderIds.length <= 1) &&
     !args.groupDrop.canDropOnProjectGroupHeaders &&
     !window.api?.ownership?.dropTarget
   ) {
@@ -86,7 +87,7 @@ export function createProjectHeaderDragSession(args: {
     handleEl,
     startX: args.event.clientX,
     startY: args.event.clientY,
-    latestPointerY: args.event.clientY,
+    latestPoint: args.event.nativeEvent,
     promoted: false
   }
 }

@@ -3,7 +3,7 @@ import {
   computeProjectHeaderPointerDrop,
   findProjectGroupHeaderDropTarget
 } from './project-group-header-drop-target'
-import { getProjectGroupTabOrderUpdatesForSidebarDrop } from './project-group-header-drop'
+import { getProjectGroupHeaderOrders } from './project-group-header-orders'
 import { getProjectHeaderDragBucketKey } from './project-header-drop'
 import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
 
@@ -131,15 +131,16 @@ describe('reordering a merged project group header', () => {
     ]
 
     expect(
-      getProjectGroupTabOrderUpdatesForSidebarDrop({
-        sidebarProjectGroupHeaderIds: ['a', 'b', 'work'],
-        draggedGroupId: 'work',
-        sidebarDropIndex: 1,
-        projectGroupById: new Map(groups.map((entry) => [entry.id, entry]))
+      getProjectGroupHeaderOrders({
+        orderedIds: ['a', 'work', 'b'],
+        draggedId: 'work',
+        groupById: new Map(groups.slice(0, 3).map((entry) => [entry.id, entry])),
+        projectGroups: groups
       })
     ).toEqual([
-      { groupId: 'work', tabOrder: 1 },
-      { groupId: 'b', tabOrder: 2 }
+      { groupId: 'b', tabOrder: 2, ownerHostId: 'local' },
+      { groupId: 'work', tabOrder: 1, ownerHostId: 'local' },
+      { groupId: 'work-remote', tabOrder: 1, ownerHostId: 'runtime:env-b' }
     ])
   })
 })

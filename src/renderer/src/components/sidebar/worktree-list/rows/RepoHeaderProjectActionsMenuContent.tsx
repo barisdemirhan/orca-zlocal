@@ -6,7 +6,6 @@ import {
   EyeOff,
   FolderInput,
   FolderTree,
-  // `Shapes` is lucide-react's own export name; exempted in config/oxlint-anti-slop.json.
   Shapes,
   SlidersHorizontal,
   Trash2
@@ -29,7 +28,6 @@ import type {
   WorktreeVisibilityDefaults
 } from '../../../../../../shared/repository/repo-types'
 import { isGitRepoKind } from '../../../../../../shared/repository/repo-kind'
-import '../../../../../../shared/worktree/visibility/ownership'
 import {
   effectiveExternalWorktreeVisibility,
   isLegacyRepoForExternalWorktreeVisibility
@@ -123,7 +121,7 @@ export function RepoHeaderProjectActionsMenuContent({
             <FolderInput className="size-3.5" />
             {t('auto.components.sidebar.WorktreeList.4a08fb55f2', 'Move to group')}
           </DropdownMenuSubTrigger>
-          <DropdownMenuSubContent>
+          <DropdownMenuSubContent scrollable>
             <ProjectGroupMoveMenuItems
               projectGroups={projectGroups}
               currentGroupId={repo.projectGroupId}

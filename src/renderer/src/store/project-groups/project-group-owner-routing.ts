@@ -1,5 +1,6 @@
 import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
 import type { ProjectGroup } from '../../../../shared/project/groups/project-group-types'
+import type { Repo } from '../../../../shared/repository/repo-types'
 import {
   getRepoExecutionHostId,
   LOCAL_EXECUTION_HOST_ID,
@@ -78,6 +79,13 @@ export function getProjectGroupCatalogHostId(
   return catalog ? getRuntimeTargetHostId(catalog) : null
 }
 
+function groupBelongsToCatalog(
+  group: ProjectGroupOwnerRecord,
+  catalogHostId: ExecutionHostId
+): boolean {
+  return getProjectGroupCatalogHostId(group) === catalogHostId
+}
+
 /** Refuse known groups absent from the target catalog; host would silently clear unknown membership. */
 export function isProjectGroupJoinableFromCatalog(
   projectGroups: readonly ProjectGroupOwnerRecord[],
@@ -86,8 +94,36 @@ export function isProjectGroupJoinableFromCatalog(
 ): boolean {
   const catalogHostId = getRuntimeTargetHostId(catalog)
   const copies = projectGroups.filter((group) => group.id === groupId)
-  return (
-    copies.length === 0 ||
-    copies.some((group) => getProjectGroupCatalogHostId(group) === catalogHostId)
-  )
+  return copies.length === 0 || copies.some((group) => groupBelongsToCatalog(group, catalogHostId))
+}
+
+/** Host each Move to group entry is saved on, keyed by group id; empty when the project can join them all. */
+export function getProjectGroupMoveTargetHosts(
+  projectGroups: readonly ProjectGroupOwnerRecord[],
+  moveTargets: readonly ProjectGroupOwnerRecord[],
+  project: Pick<Repo, 'connectionId' | 'executionHostId'>
+): ReadonlyMap<string, ExecutionHostId> {
+  const hosts = new Map<string, ExecutionHostId>()
+  const catalog = ipcOrRuntimeTargetForHostId(getRepoExecutionHostId(project))
+  if (!catalog) {
+    return hosts
+  }
+  const catalogHostId = getRuntimeTargetHostId(catalog)
+  const joinableById = new Map<string, boolean>()
+  for (const group of projectGroups) {
+    const id = group.id
+    if (!joinableById.get(id)) {
+      joinableById.set(id, groupBelongsToCatalog(group, catalogHostId))
+    }
+  }
+  let hasOtherHost = false
+  for (const group of moveTargets) {
+    const joinable = joinableById.get(group.id) ?? true
+    hasOtherHost ||= !joinable
+    // An SSH group is saved in this app's catalog, not on the SSH host it is stamped with.
+    const groupHostId = getRepoExecutionHostId(group)
+    const savedIn = joinable ? catalog : ipcOrRuntimeTargetForHostId(groupHostId)
+    hosts.set(group.id, savedIn ? getRuntimeTargetHostId(savedIn) : groupHostId)
+  }
+  return hasOtherHost ? hosts : new Map()
 }
