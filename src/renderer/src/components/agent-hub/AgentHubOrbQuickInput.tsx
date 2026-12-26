@@ -10,7 +10,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { translate } from '@/i18n/i18n'
-import { BotAvatar } from '../bots/BotAvatar'
+import { BotAvatar } from '../bots/avatars/BotAvatar'
 import { NativeChatPromptPill } from '../native-chat/composer/editor/NativeChatPromptPill'
 import { AgentHubOrbBotPicker } from './AgentHubOrbBotPicker'
 import { useAgentHubOrbName } from './use-agent-hub-orb-identity'

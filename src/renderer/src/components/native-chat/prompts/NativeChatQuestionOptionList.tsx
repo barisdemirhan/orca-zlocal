@@ -4,26 +4,28 @@ import { NativeChatQuestionOptionRow } from '../NativeChatQuestionOptionRow'
 export function NativeChatQuestionOptionList({
   options,
   selected,
+  multiSelect,
   disabled,
   onPick
 }: {
   options: readonly { label: string; description?: string; preview?: string }[]
   selected: readonly number[]
+  multiSelect: boolean
   disabled: boolean
   onPick: (optionIndex: number, via?: 'enter') => void
 }): React.JSX.Element {
   return (
-    // Padded so each tile's outside focus outline clears the scroll clip.
     <div
       // Two choices stay in view to compare before the transcript keeps its larger share.
       data-native-chat-dock-floor-items={2}
-      className="native-chat-question-card-options min-h-0 shrink-0 overflow-visible px-3.5 pt-2.5 pb-1"
+      className="native-chat-question-card-options min-h-0 shrink-0 overflow-visible px-2 py-0.5"
     >
-      <div data-native-chat-dock-content className="flex flex-col gap-1.5">
+      <div data-native-chat-dock-content className="flex flex-col gap-0.5">
         {options.map((opt, i) => (
           <NativeChatQuestionOptionRow
             key={`${i}:${opt.label}`}
-            badge={String(i + 1)}
+            badge={i < 9 ? String(i + 1) : undefined}
+            multiSelect={multiSelect}
             label={opt.label}
             description={opt.description}
             preview={opt.preview}

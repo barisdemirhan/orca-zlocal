@@ -22,22 +22,14 @@ vi.mock('./agent-hub-pane-target', () => ({ resolveAgentHubTerminalInput: () => 
 vi.mock('../dashboard/terminal-preview/AgentTerminalPreview', async () => {
   const { useEffect } = await import('react')
   return {
-    AgentTerminalPreview: ({
-      ptyId,
-      visible,
-      focusOnActivate
-    }: {
-      ptyId: string
-      visible: boolean
-      focusOnActivate: boolean
-    }) => {
+    AgentTerminalPreview: ({ ptyId, visible }: { ptyId: string; visible: boolean }) => {
       useEffect(() => {
         lifecycle.mounted.push(ptyId)
         return () => {
           lifecycle.unmounted.push(ptyId)
         }
       }, [ptyId])
-      return <output data-pty={ptyId} data-visible={visible} data-focus={focusOnActivate} />
+      return <output data-pty={ptyId} data-visible={visible} />
     }
   }
 })
@@ -85,7 +77,6 @@ it('retains visited floating previews across selection and refits only the visib
   expect(view.container.querySelector('[data-pty="one"]')).toBe(first)
   expect(lifecycle.unmounted).toEqual([])
   expect(first?.getAttribute('data-visible')).toBe('true')
-  expect(first?.getAttribute('data-focus')).toBe('false')
   view.rerender(<AgentHubMirrorPreviews windows={[window]} slots={new Map()} visible={false} />)
   expect(view.container.querySelectorAll('[data-visible="true"]')).toHaveLength(0)
   expect(lifecycle.unmounted).toEqual([])

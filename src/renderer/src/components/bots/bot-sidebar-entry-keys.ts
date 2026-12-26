@@ -24,6 +24,25 @@ export function botSidebarEntryKey(owner: { hostId: ExecutionHostId; id: string 
   return `${owner.hostId}/${owner.id}`
 }
 
+function createSharedHostLookup(hosts: readonly SharedBotHostView[]) {
+  if (hosts.length === 0 && readSharedBotHosts().length === 0) {
+    return null
+  }
+  const byHost = new Map<ExecutionHostId, SharedBotHostView | null>(
+    hosts.map((view) => [toRuntimeExecutionHostId(view.environmentId), view])
+  )
+  // A partial list falls back to the live catalog. Remember misses for this sort too.
+  return (hostId: ExecutionHostId): SharedBotHostView | null => {
+    const known = byHost.get(hostId)
+    if (known !== undefined) {
+      return known
+    }
+    const live = sharedBotHostOf(hostId)
+    byHost.set(hostId, live)
+    return live
+  }
+}
+
 /** The Bots section's entries with `id` keyed by host and id, for ordering, drag and Cmd+J; no other
  *  computer's Orb. A shared agent uses this viewer's local `sidebarOrder` if placed, else sorts by its
  *  local Accept `placedAt`. */
@@ -33,27 +52,21 @@ export function getHostKeyedBotSidebarEntries(
   workspaces: readonly FolderWorkspace[],
   sharedHosts: readonly SharedBotHostView[] = readSharedBotHosts()
 ): BotSidebarEntry<Bot, BotGroup, FolderWorkspace>[] {
-  const sharedByHostId =
-    sharedHosts.length > 0
-      ? new Map<ExecutionHostId, SharedBotHostView>(
-          sharedHosts.map((view) => [toRuntimeExecutionHostId(view.environmentId), view])
-        )
-      : null
-  const sharedOf = (hostId: ExecutionHostId): SharedBotHostView | undefined =>
-    sharedByHostId?.get(hostId) ?? sharedBotHostOf(hostId) ?? undefined
-  const viewedBots = sharedByHostId
-    ? bots.map((bot) => {
-        const sharedOrder = sharedOf(bot.hostId)?.sidebarOrder
-        return sharedOrder !== undefined && bot.sidebarOrder !== sharedOrder
-          ? { ...bot, sidebarOrder: sharedOrder }
-          : bot
-      })
-    : bots
+  const sharedOf = createSharedHostLookup(sharedHosts)
+  const viewedBots =
+    sharedOf && sharedHosts.length > 0
+      ? bots.map((bot) => {
+          const sharedOrder = sharedOf(bot.hostId)?.sidebarOrder
+          return sharedOrder !== undefined && bot.sidebarOrder !== sharedOrder
+            ? { ...bot, sidebarOrder: sharedOrder }
+            : bot
+        })
+      : bots
   return getBotSidebarEntries(
     withoutOtherComputersOrbs(viewedBots),
     groups,
     workspaces,
-    (owner) => sharedOf(owner.hostId)?.placedAt
+    sharedOf ? (owner) => sharedOf(owner.hostId)?.placedAt : undefined
   ).map((entry) => ({
     ...entry,
     id: botSidebarEntryKey(entry.kind === 'bot' ? entry.bot : entry.group)

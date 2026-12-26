@@ -1,7 +1,7 @@
 import { translate } from '@/i18n/i18n'
 import { activityThreadRowCopy } from '../activity/threads/activity-thread-presentation'
 import type { AgentPaneThread } from '../activity/threads/activity-thread-types'
-import { botConnectorTitleText } from '../bots/bot-connector-titles'
+import { botConnectorTitleText } from '../bots/connectors/bot-connector-titles'
 import { formatAgentTypeLabel } from '../../../../shared/agent-status/presentation/agent-type-label'
 import type { Bot } from '../../../../shared/bot-types'
 import {

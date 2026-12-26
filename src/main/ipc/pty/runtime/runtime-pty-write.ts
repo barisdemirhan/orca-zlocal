@@ -1,8 +1,8 @@
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
 import { readOrbOperations } from '../../../runtime/agent-hub/agent-hub-orb-operations'
 import type { IPtyProvider } from '../../../providers/pty/provider-contract'
-import { ptyOwnership } from '../provider/ownership-state'
-import { getProviderForPty } from '../provider/registry'
+import { ptyOwnership } from '../../../providers/pty/ownership-state'
+import { getProviderForPty } from '../../../providers/pty/registry'
 import type { PtyRuntimeControllerDeps } from './controller-deps'
 import {
   writeRefused,

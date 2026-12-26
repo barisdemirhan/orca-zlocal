@@ -7,7 +7,7 @@ import {
   getRepoDisplayLabelKey,
   getRepoDisplayLabelsByPath
 } from '../../../../shared/repository/appearance/repo-display-labels'
-import { getDeleteStateForWorktreeHost } from '../sidebar/workspace-actions/deletion/worktree-delete-state-host-match'
+import { getDeleteStateForWorktreeHost } from '../../store/slices/worktrees/teardown/worktree-delete-state-host-match'
 import {
   folderWorkspaceRepoId,
   folderWorkspaceToWorktree

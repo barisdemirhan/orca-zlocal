@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react'
-import { showLinkOpenInGroupRefusedToast } from '@/components/terminal-pane/links/files/terminal-file-open-in-group-toast'
+import { showLinkOpenInGroupRefusedToast } from '@/lib/files/open/terminal-file-open-in-group-toast'
 import { beginLinkOpenRequest } from '../../links/link-open-request'
 import { translate } from '@/i18n/i18n'
 import {

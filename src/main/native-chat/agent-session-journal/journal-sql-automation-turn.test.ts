@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { messageFixture, target } from './journal-sql-message.test-fixture'
-import { JournalSqlStatusContext } from './journal-sql-status-context'
-import { JournalSqlScope } from './journal-sql-scope'
-import { readJournalSqlStatusState } from './journal-sql-status-state'
+import { messageFixture, target } from './writing/journal-sql-message.test-fixture'
+import { JournalSqlStatusContext } from './status/journal-sql-status-context'
+import { JournalSqlScope } from './chat-reads/journal-sql-scope'
+import { readJournalSqlStatusState } from './status/journal-sql-status-state'
 import {
   automationTurnJournal,
   type AutomationTurnFixture

@@ -198,6 +198,8 @@ const FILE = {
   externalSshTargetId: own('file', 'externalSshTargetId'),
   dirtyDraftContent: own('editorDraft', 'dirtyDraftContent'),
   lastKnownDiskSignature: own('editorDraft', 'lastKnownDiskSignature'),
+  strandedDrafts: own('editorDraft', 'strandedDrafts'),
+  fromProjectMove: own('file', 'fromProjectMove'),
   readOnly: own('file', 'readOnly'),
   liveTail: own('file', 'liveTail'),
   isUntitled: own('file', 'isUntitled'),
@@ -333,11 +335,11 @@ type FromOf<Entry> = Entry extends { from: infer From }
   ? From | (Entry extends { orFrom: infer OrFrom } ? OrFrom : never)
   : never
 
+type BesideField = Exclude<keyof typeof SESSION_FIELD_OWNERS, LayoutOwnedSessionField>
+
 /** Sources no disk field is written from; must stay `never`. */
 export type UnwrittenLayoutSource = Exclude<
   LayoutSource,
   | FromOf<TableEntry | (typeof LAYOUT_SESSION)[LayoutOwnedSessionField]>
-  | Prefixed<'view', Exclude<keyof typeof SESSION_FIELD_OWNERS, LayoutOwnedSessionField>>
-  | Prefixed<'facts', Exclude<keyof typeof SESSION_FIELD_OWNERS, LayoutOwnedSessionField>>
-  | Prefixed<'carried', Exclude<keyof typeof SESSION_FIELD_OWNERS, LayoutOwnedSessionField>>
+  | Prefixed<'view' | 'facts' | 'carried', BesideField>
 >

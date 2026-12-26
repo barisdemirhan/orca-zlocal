@@ -6,9 +6,9 @@ import { useBotForChat, useBotGroupForWorkspace } from '@/components/bots/bot-wo
 import { openBotItem } from '@/components/bots/items/bot-item-open'
 import { useAgentHubChatDestination } from '@/components/agent-hub/agent-hub-chat-destinations'
 import { openBotItemInMirror } from '@/components/agent-hub/agent-hub-mirror-bot-item-open'
-import { botItemQuestionLine } from '../../../../../shared/bots/bot-item-ask'
-import type { Bot } from '../../../../../shared/bot-types'
-import type { NativeChatBotAskedItem } from '../../../../../shared/native-chat/transcript/bot-chat/native-chat-bot-chat-rows'
+import { botItemQuestionLine } from '#shared/bots/bot-item-ask'
+import type { Bot } from '#shared/bot-types'
+import type { NativeChatBotAskedItem } from '#shared/native-chat/transcript/bot-chat/native-chat-bot-chat-rows'
 import { useNativeChatVisualOwner } from '../media/visuals/native-chat-visual-owner'
 import {
   NATIVE_CHAT_TIMELINE_ICON_SLOT_CLASS,

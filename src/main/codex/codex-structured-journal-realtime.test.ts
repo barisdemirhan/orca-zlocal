@@ -15,7 +15,7 @@ import { testEventSinkLogging } from '../native-chat/agent-session-wire/host/tes
 import {
   readTestJournalItems,
   readTestJournalSnapshot
-} from '../native-chat/agent-session-journal/journal-observation.test-support'
+} from '../native-chat/agent-session-journal/chat-reads/journal-observation.test-support'
 import { createCodexJournalTranslator } from './structured/journal/codex-structured-journal-translation'
 import type { CodexTimelineEntry } from './codex-structured-realtime-timeline'
 

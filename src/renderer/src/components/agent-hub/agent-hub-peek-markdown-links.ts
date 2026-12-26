@@ -3,7 +3,7 @@ import { openRoutedHttpLink } from '@/lib/browser/navigation/http-link-destinati
 import { resolveWorkspaceDirectory } from '@/lib/workspace/paths/workspace-directory'
 import { useAppStore } from '@/store'
 import { toast } from 'sonner'
-import { resolveMarkdownLinkTarget } from '../editor/markdown/link-routing/markdown-internal-links'
+import { resolveMarkdownLinkTarget } from '../../lib/editor/markdown/markdown-internal-links'
 import { resolveMarkdownPreviewHref } from '../editor/markdown/link-routing/markdown-preview-links'
 import { openDetectedFilePath } from '../terminal-pane/links/files/terminal-file-open-routing'
 import { agentHubPeekSourceRoute } from './agent-hub-peek-browser-route'

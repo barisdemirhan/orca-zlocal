@@ -9,7 +9,6 @@ export type StructuredAgentSessionPrepareRuntime = Pick<
   OrcaRuntimeService,
   | 'resolveStructuredAgentSessionCreateIntent'
   | 'getAgentProviderSessionRows'
-  | 'resolveStructuredAgentSessionLocalWorkspacePath'
   | 'getStructuredAgentCliSourceRoute'
 >
 

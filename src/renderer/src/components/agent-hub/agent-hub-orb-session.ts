@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useAppStore } from '@/store'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useNow } from '@/lib/window-activity/use-now'
 import { getStructuredAgentSessionStatusFeed } from '@/runtime/native-chat/status/structured-agent-session-status-feed'
 import type { AgentHubOrbSession } from '../../../../shared/agent-hub-orb'
@@ -19,8 +19,8 @@ import { readAgentHubOrbLaunchAction } from './agent-hub-orb-launch-action'
 
 export function useAgentHubOrb(threads: readonly AgentPaneThread[]) {
   const [session, setSession] = useState<AgentHubOrbSession | null>(null)
-  const enabled = useAppStore((s) => s.settings?.agentHubAgentControl !== false)
-  const tabs = useAppStore((s) => s.unifiedTabsByWorktree)
+  const enabled = useAppStoreKey('settings', (settings) => settings?.agentHubAgentControl !== false)
+  const tabs = useAppStoreKey('unifiedTabsByWorktree')
   const opening = useAgentHubOrbPanel((s) => s.opening)
   const generation = useRef(0)
   const invalidate = useCallback(() => {
@@ -92,12 +92,16 @@ export function useAgentHubOrb(threads: readonly AgentPaneThread[]) {
     isVisible: session !== null && enabled,
     isViewed: false
   })
-  const native = useStructuredAgentSessionTransportState(read.state, session !== null && enabled)
+  const thread = threads.find((entry) => agentHubOrbThread(entry, session?.tabId))
+  const native = useStructuredAgentSessionTransportState(
+    read.state,
+    session !== null && enabled,
+    thread?.agentType ?? 'claude'
+  )
   const requests = useAgentHubRequests()
   const dictation = useAgentHubDictationSession()
   const [now, setNow] = useState(Date.now)
   const currentTime = useNow(1000, session !== null && enabled)
-  const thread = threads.find((entry) => agentHubOrbThread(entry, session?.tabId))
   const state = deriveAgentHubOrbState({
     sessionId: enabled ? (session?.sessionId ?? null) : null,
     items: native.journalItems,

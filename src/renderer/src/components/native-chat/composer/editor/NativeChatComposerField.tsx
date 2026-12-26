@@ -25,6 +25,7 @@ import {
 } from './native-chat-prompt-suggestion-accept'
 import { nativeChatComposerEditorClassName } from './native-chat-composer-editor-class-name'
 import { NativeChatPromptSuggestionBadge } from './NativeChatPromptSuggestionBadge'
+import { noteComposerKey } from '../../prompts/native-chat-prompt-card-draft-handoff'
 import { useNativeChatDockJoinedCard } from '../../pane/dock/native-chat-dock-joined-card'
 
 function noop(): void {}
@@ -147,6 +148,7 @@ export function NativeChatComposerField({
     placeholderHint == null &&
     suggestion == null
   const editorKeyDownCapture = useLatestHandler((event: React.KeyboardEvent<HTMLDivElement>) => {
+    noteComposerKey(event)
     if (
       !imeEnterGesture.ownsKeyDown(event) &&
       !acceptNativeChatPromptSuggestion(

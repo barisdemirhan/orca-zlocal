@@ -145,6 +145,11 @@ export function buildMirroredAgentStatusPatch(
             providerSession:
               existing.providerSession ??
               (hostIdentityPredatesCurrentTurn ? undefined : entry.providerSession),
+            executionHost: existing.providerSession
+              ? existing.executionHost
+              : hostIdentityPredatesCurrentTurn
+                ? undefined
+                : entry.executionHost,
             // Only hooks mint message content and OSC blanks it; take host-first even behind the client fence (#12906), unlike providerSession.
             lastAssistantMessage:
               (hostIdentityPredatesCurrentTurn ? undefined : entry.lastAssistantMessage) ??
@@ -270,8 +275,7 @@ export function buildMirroredAgentStatusPatch(
       existing.spawnedBy?.paneKey !== entry.spawnedBy?.paneKey ||
       doneAttentionChanged ||
       isMirroredCommandCodeTurnBump(existing, entry)
-    aggregateRelevantChange =
-      aggregateRelevantChange || entrySortRelevantChange || workingModeChanged || verdictChanged
+    aggregateRelevantChange ||= entrySortRelevantChange || workingModeChanged || verdictChanged
     sortRelevantChange = sortRelevantChange || entrySortRelevantChange
   }
 

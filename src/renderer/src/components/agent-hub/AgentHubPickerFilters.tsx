@@ -1,6 +1,6 @@
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
-import { BotAvatar } from '../bots/BotAvatar'
+import { BotAvatar } from '../bots/avatars/BotAvatar'
 import type { AgentHubPickerBot } from './agent-hub-picker-bot-filter'
 import type { AgentHubPickerProject } from './agent-hub-picker-project-filter'
 import { AgentHubPickerChipFilter } from './AgentHubPickerChipFilter'

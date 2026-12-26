@@ -5,7 +5,7 @@ import type { Bot } from '../../../../shared/bot-types'
 import type { BotItem } from '../../../../shared/bots/bot-items'
 import type { HostAccessRequest } from '@/lib/bot-access-requests'
 import type { Suggestion } from '../../../../shared/bots/bot-look-around'
-import type { BotConnectorEntry } from '../bots/bot-connector-entries'
+import type { BotConnectorEntry } from '../bots/connectors/bot-connector-entries'
 import { parseExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import { agentHubIsApproval, agentHubStateSince, type AgentHubLists } from './agent-hub-lists'
 import {

@@ -1,5 +1,6 @@
 import { useCallback, useSyncExternalStore } from 'react'
 import { returnRetainedPaneDestinationHome } from '../../tab-group/retained-pane-destinations'
+import { createListenerSet } from '../../../../../shared/collections/listener-set'
 
 export type ActivityTerminalPortalTarget = {
   owner?: 'activity' | 'agent-hub'
@@ -17,7 +18,7 @@ export type ActivityTerminalPortalTarget = {
 
 let currentTargets: ActivityTerminalPortalTarget[] = []
 const emptyTargets: ActivityTerminalPortalTarget[] = []
-const subscribers = new Set<() => void>()
+const subscribers = createListenerSet()
 
 type ActivityTerminalPortalFieldEquals = (
   left: ActivityTerminalPortalTarget,
@@ -67,9 +68,7 @@ export function setActivityTerminalPortals(targets: ActivityTerminalPortalTarget
     }
   }
   currentTargets = targets
-  for (const subscriber of subscribers) {
-    subscriber()
-  }
+  subscribers.notify()
 }
 
 // The Agent Hub's mirror windows: honored in every view, not only while Activity is open.
@@ -92,9 +91,7 @@ export function setAgentHubTerminalPortals(targets: ActivityTerminalPortalTarget
     }
   }
   agentHubTargets = targets
-  for (const subscriber of subscribers) {
-    subscriber()
-  }
+  subscribers.notify()
 }
 
 // Why cached: useSyncExternalStore needs the same array until either list changes.
@@ -112,26 +109,14 @@ function withAgentHubTargets(
   return combined.targets
 }
 
-function subscribeActivityTerminalPortals(onStoreChange: () => void): () => void {
-  subscribers.add(onStoreChange)
-  return () => {
-    subscribers.delete(onStoreChange)
-  }
-}
-
 export function useActivityTerminalPortals(enabled: boolean): ActivityTerminalPortalTarget[] {
   // Subscribe directly to module state so Terminal can consume targets without app-store routing.
-  const subscribe = useCallback(
-    (onStoreChange: () => void): (() => void) => subscribeActivityTerminalPortals(onStoreChange),
-    []
-  )
-
   const getSnapshot = useCallback(
     () => withAgentHubTargets(enabled ? currentTargets : emptyTargets),
     [enabled]
   )
 
-  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
+  return useSyncExternalStore(subscribers.subscribe, getSnapshot, getSnapshot)
 }
 
 export function findActivityTerminalPortal(

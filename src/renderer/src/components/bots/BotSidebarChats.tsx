@@ -1,20 +1,19 @@
+import { useBotHostDown } from '@/lib/bot-host-views'
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useShallow } from '@/store/shallow'
 import { AttachedWorktreeCards } from '@/components/sidebar/AttachedWorktreeCards'
 import { useAppStoreFields } from '@/store/use-app-store-keys'
-import type { Bot } from '../../../../shared/bot-types'
-import { botChatFoldKey } from '../../../../shared/bots/bot-chat-tree'
+import type { Bot } from '#shared/bot-types'
+import { botChatFoldKey } from '#shared/bots/bot-chat-tree'
 import {
   botLiveWorkspaceIds,
   botSidebarListedChats,
   type BotLineLive
-} from '../../../../shared/bots/bot-sidebar-chat-groups'
-import {
-  buildBotSidebarTree,
-  type BotSidebarChatView
-} from '../../../../shared/bots/bot-sidebar-tree'
-import type { Worktree } from '../../../../shared/worktree/types'
+} from '#shared/bots/bot-sidebar-chat-groups'
+import { buildBotSidebarTree, type BotSidebarChatView } from '#shared/bots/bot-sidebar-tree'
+import type { Worktree } from '#shared/worktree/types'
 import { useBotWorkerLines } from './use-bot-worker-lines'
+import { useConfirmedBotOthersWorkScope } from '@/lib/bot-own-work'
 import type { BotChatTree } from './use-bot-chat-tree'
 import { botSidebarEntryKey } from './bot-sidebar-entry-keys'
 import {
@@ -22,7 +21,7 @@ import {
   toRevealHeld,
   useBotsRevealRequest
 } from './bots-sidebar-reveal-context'
-import { BotSidebarOlderToggle } from './BotSidebarOlderChats'
+import { BotSidebarOlderToggle, olderRowView } from './BotSidebarOlderChats'
 import { BotSidebarChat } from './BotSidebarChat'
 import {
   useBotHomeFrontTab,
@@ -53,6 +52,7 @@ export function BotSidebarChats({
   showOlder,
   onToggleOlder,
   onOpen,
+  onFrontRowShown,
   onShortcutWorkersChange
 }: {
   bot: Bot
@@ -70,6 +70,8 @@ export function BotSidebarChats({
   showOlder: boolean
   onToggleOlder: () => void
   onOpen: () => void
+  /** Whether one of the rows drawn here is the chat in front. */
+  onFrontRowShown?: (shown: boolean) => void
   onShortcutWorkersChange?: BotWindowEntryWorkersHandler
 }): React.JSX.Element | null {
   const { chats, workspaceChats, workspaceChatsByHost: byHost } = tree
@@ -145,9 +147,21 @@ export function BotSidebarChats({
     activeLineId: activeLine?.id ?? null,
     reveal: revealHeld,
     front,
-    fresh: tree.state === 'ready' && tree.landed && !tree.refreshFailed && !tree.changeUnread,
+    fresh: tree.state === 'ready' && tree.landed && !tree.refreshFailed,
+    changes: tree.changes,
     held
   })
+  const frontRowShown =
+    front !== null &&
+    (showOlder ? [...recent, ...older] : recent).some(({ chat }) => chat.chatId === front.entityId)
+  // Before paint, so the bot's card and the row never both draw as current.
+  useLayoutEffect(() => {
+    if (!frontRowShown || !onFrontRowShown) {
+      return
+    }
+    onFrontRowShown(true)
+    return () => onFrontRowShown(false)
+  }, [frontRowShown, onFrontRowShown])
   useLayoutEffect(() => {
     const ids = new Set(older.map((chatView) => chatView.chat.chatId))
     // A chat that leaves the older list no longer counts as a focused older row, even if it folds again.
@@ -203,6 +217,8 @@ export function BotSidebarChats({
     lineageChildrenByParentIdentity
   )
 
+  const others = useConfirmedBotOthersWorkScope(bot)
+  const down = useBotHostDown(bot.hostId)
   const workerLines = useBotWorkerLines(view.notes, tree.workspaceTasks, hostId)
 
   const chatRow = (chatView: BotSidebarChatView<Worktree>, folded: boolean): React.JSX.Element => (
@@ -217,6 +233,7 @@ export function BotSidebarChats({
       active={front?.entityId === chatView.chat.chatId}
       onOlderFocus={setOlderFocused}
       workerLines={workerLines}
+      others={down ? null : others}
       lineageChildrenByParentIdentity={lineageChildrenByParentIdentity}
       onStep={(next) => onStep(chatView.chat.chatId, next)}
       onOpen={onOpen}
@@ -263,17 +280,4 @@ export function BotSidebarChats({
       ) : null}
     </div>
   )
-}
-
-/** An older chat's row with nothing under it: no fold, no workspace lines, its time at the edge. */
-function olderRowView(chatView: BotSidebarChatView<Worktree>): BotSidebarChatView<Worktree> {
-  const at = chatView.chat.lastActiveAt
-  return {
-    ...chatView,
-    foldable: false,
-    open: false,
-    lines: [],
-    paging: null,
-    trailing: at > 0 ? { kind: 'time', at } : null
-  }
 }

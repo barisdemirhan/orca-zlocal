@@ -1,23 +1,20 @@
 import { describe, expect, it } from 'vitest'
-import { parseClaudeUsageRecord } from './transcript-record-parser'
 import { aggregateClaudeUsage, mergeClaudeSessions } from './usage-aggregation'
 import type { ClaudeUsageAttributedTurn, ClaudeUsageSession } from './types'
 
 function turn(model: string, hour: number, isSidechain?: boolean): ClaudeUsageAttributedTurn {
-  const parsed = parseClaudeUsageRecord(
-    JSON.stringify({
-      type: 'assistant',
-      sessionId: 'parent',
-      timestamp: `2026-10-13T${hour}:00:00.000Z`,
-      ...(isSidechain !== undefined ? { isSidechain } : {}),
-      message: { model, usage: { input_tokens: 100, output_tokens: 20 } }
-    })
-  )
-  if (!parsed) {
-    throw new Error('Fixture did not parse')
-  }
   return {
-    ...parsed,
+    sessionId: 'parent',
+    timestamp: `2026-10-13T${hour}:00:00.000Z`,
+    model,
+    ...(isSidechain !== undefined ? { isSidechain } : {}),
+    cwd: null,
+    gitBranch: null,
+    inputTokens: 100,
+    outputTokens: 20,
+    cacheReadTokens: 0,
+    cacheWriteTokens: 0,
+    cacheWrite1hTokens: 0,
     day: '2026-10-13',
     projectKey: 'cwd:/repo',
     projectLabel: 'repo',

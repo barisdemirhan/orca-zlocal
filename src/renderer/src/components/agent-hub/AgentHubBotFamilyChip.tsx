@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { ChevronDown, X } from 'lucide-react'
 import { translate } from '@/i18n/i18n'
-import { BotAvatar } from '../bots/BotAvatar'
+import { BotAvatar } from '../bots/avatars/BotAvatar'
 import { Popover, PopoverAnchor, PopoverContent } from '../ui/popover'
 import { HubStateIndicator } from './AgentHubStateMarks'
 import { HubCrumb } from './AgentHubInlineLabels'

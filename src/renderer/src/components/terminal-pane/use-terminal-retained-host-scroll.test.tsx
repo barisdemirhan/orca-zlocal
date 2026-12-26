@@ -14,7 +14,7 @@ vi.mock('@/lib/pane-manager/terminal-scroll/pane-scroll-snapshot', () => ({
   captureScrollState: scroll.capture
 }))
 vi.mock('@/lib/pane-manager/terminal-scroll/pane-scroll', () => ({
-  restoreScrollStateAfterLayout: scroll.restore
+  restoreScrollStateAfterFit: scroll.restore
 }))
 afterEach(() => {
   cleanup()
@@ -49,7 +49,7 @@ it('captures content before reparenting and restores through the existing layout
   )
   moveRetainedPaneContent(container, mirror, participants)
   expect(scroll.capture).toHaveBeenCalledWith(terminal)
-  expect(scroll.restore).toHaveBeenCalledWith(terminal, marker)
+  expect(scroll.restore).toHaveBeenCalledWith(terminal, marker, expect.anything())
   moveRetainedPaneContent(container, mirror, participants)
   expect(scroll.capture).toHaveBeenCalledOnce()
   view.unmount()

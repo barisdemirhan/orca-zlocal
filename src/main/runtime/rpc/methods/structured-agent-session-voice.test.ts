@@ -2,12 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AGENT_SESSION_CODEX_VOICE_RUNTIME_CAPABILITY } from '../../../../shared/agent-session-voice'
 import { DESKTOP_RENDERER_RUNTIME_CLIENT_CAPABILITIES } from '../../../ipc/runtime-client/desktop-renderer-runtime-capabilities'
 import { ELECTRON_REMOTE_RUNTIME_CLIENT_CAPABILITIES } from '../../../../shared/remote-runtime/protocol/electron-remote-runtime-client-capabilities'
+import { setStructuredAgentSessionHost } from '../../../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import type { StructuredAgentSessionHost } from '../../../native-chat/agent-session-wire/host/structured-agent-session-host'
 import {
   call as callStructured,
   clearStructuredHostStub,
   hostCalls,
-  installStructuredHostStub
+  hostStub
 } from './structured-sessions/protocol/structured-agent-session-rpc.test-fixture'
 import {
   envelope,
@@ -31,7 +32,7 @@ const CURRENT = {
 }
 
 beforeEach(() => {
-  installStructuredHostStub()
+  setStructuredAgentSessionHost(hostStub())
   hostCalls.voiceCapability = vi.fn(async () => ({ supported: true, accountAccess: 'unchecked' }))
   hostCalls.startVoice = vi.fn(async () => ({ ok: true, value: { ...OWNER, state: 'connecting' } }))
   hostCalls.stopVoice = vi.fn(async () => ({ ok: true, value: { ...OWNER, state: 'off' } }))

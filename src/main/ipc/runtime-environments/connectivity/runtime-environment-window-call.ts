@@ -45,6 +45,8 @@ export type WindowCallArgs = {
   expectedEnvironmentRuntimeId?: string
   background?: boolean
   wake?: boolean
+  personAsked?: boolean
+  directSendQueuedAt?: number
   /** An orchestration write's retry key, as local IPC's `orchestration.requestId`. */
   orchestrationRequestId?: string
 }
@@ -149,7 +151,13 @@ export async function callFromWindow(
         expectedEnvironmentRuntimeId: expectedRuntimeId,
         responseTimeoutMs: args.responseTimeoutMs,
         background: args.background === true,
-        wake: args.wake === true
+        wake: args.wake === true,
+        personAsked: args.personAsked === true,
+        ...(args.method === 'status.get' &&
+        Number.isFinite(args.directSendQueuedAt) &&
+        !args.background
+          ? { directSendQueuedAt: args.directSendQueuedAt }
+          : {})
       }
     )
   } catch (error) {

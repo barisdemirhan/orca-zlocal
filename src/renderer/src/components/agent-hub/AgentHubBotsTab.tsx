@@ -83,10 +83,7 @@ export function AgentHubBotsTab({ onClose }: { onClose: () => void }): React.JSX
       saved.map((entry) => ({ home: entry.home, bot: entry.kind === 'bot' ? entry.bot : null })),
     [saved]
   )
-  const savedHomeWorkers = useBotHomeWorkers(
-    savedHomes,
-    savedHomes.filter((entry) => entry.bot).length
-  )
+  const savedHomeWorkers = useBotHomeWorkers(savedHomes)
   const homeWorkersByHostIdentity = useMemo(
     () =>
       new Map(

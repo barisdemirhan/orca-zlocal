@@ -2,7 +2,7 @@ import { useAppStore } from '@/store'
 import { readBots } from '@/lib/bot-catalog'
 import { showBotHome } from '../agent-hub/agent-hub-bot-page-open'
 import { routeBotOpen } from '@/lib/workspace/ownership/route-bot-open'
-import { botConnectorRowKey, openBotConnectorPage } from './bot-connector-page'
+import { botConnectorRowKey, openBotConnectorPage } from './connectors/bot-connector-page'
 import type { Bot } from '../../../../shared/bot-types'
 import {
   type BotSettingsHost,

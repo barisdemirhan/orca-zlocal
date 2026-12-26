@@ -6,8 +6,8 @@ import {
   getAutomationTargetFromHostId,
   runAutomationNowForTarget
 } from '../automations/hosts/automation-host-client'
-import { manageConnectors } from '../bots/AddConnectorDialog'
-import { botConnectorTitleText } from '../bots/bot-connector-titles'
+import { manageConnectors } from '../bots/connectors/AddConnectorDialog'
+import { botConnectorTitleText } from '../bots/connectors/bot-connector-titles'
 import { openBotSession } from '../bots/bot-session-open'
 import { openBotItemInHome } from '../bots/items/bot-item-open'
 import { botItemChatName } from '../bots/items/BotItemsFilter'

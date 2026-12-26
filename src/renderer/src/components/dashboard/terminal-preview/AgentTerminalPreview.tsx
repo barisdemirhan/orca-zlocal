@@ -1,7 +1,6 @@
 import {
   usePreviewPresentation,
   createPreviewActivation,
-  focusPreviewAfterReplay,
   observePreviewBox,
   usePreviewAppearance,
   type AgentTerminalPreviewProps
@@ -55,7 +54,6 @@ export function AgentTerminalPreview({
   ptyId,
   terminalInput = null,
   visible = true,
-  focusOnActivate,
   className,
   onRequestClose,
   linkSource,
@@ -67,7 +65,7 @@ export function AgentTerminalPreview({
   const t = useTranslate()
   const containerRef = useRef<HTMLDivElement>(null)
   const terminalRef = useRef<Terminal | null>(null)
-  const { presentationRef, activateRef } = usePreviewPresentation(visible, focusOnActivate)
+  const { presentationRef, activateRef } = usePreviewPresentation(visible)
   const boxFitRef = useRef<ReturnType<typeof createPreviewBoxFit> | null>(null)
   const gridClaimRef = useRef<ReturnType<typeof createPreviewGridClaim> | null>(null)
   const [linkRequest, setLinkRequest] = useState<LinkActionRequest | null>(null)
@@ -252,7 +250,6 @@ export function AgentTerminalPreview({
       })
       boxFit.schedule()
       gridClaim.schedule()
-      focusPreviewAfterReplay(presentationRef.current, terminal, replaceExisting)
     }
 
     const releaseTerminal = (): void => {
@@ -274,12 +271,7 @@ export function AgentTerminalPreview({
       }
     })
 
-    activateRef.current = createPreviewActivation(
-      presentationRef,
-      () => terminal,
-      boxFit,
-      gridClaim
-    )
+    activateRef.current = createPreviewActivation(boxFit, gridClaim)
     return () => {
       unsubscribe()
       activateRef.current = null
@@ -305,7 +297,7 @@ export function AgentTerminalPreview({
     <div
       data-agent-terminal-preview
       className={cn(
-        'relative h-[calc(100vh-140px)] w-full overflow-hidden bg-background p-1.5',
+        'relative h-[calc(100vh-140px)] w-full overflow-hidden bg-background p-1.5 focus-within:ring-1 focus-within:ring-ring focus-within:ring-inset',
         className
       )}
       style={terminalTheme?.background ? { backgroundColor: terminalTheme.background } : undefined}

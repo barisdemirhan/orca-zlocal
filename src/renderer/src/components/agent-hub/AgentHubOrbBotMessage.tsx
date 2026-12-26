@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { translate } from '@/i18n/i18n'
-import { useAppStore } from '@/store'
+import { useAppStoreFields } from '@/store/use-app-store-keys'
 import { getTerminalQuickCommandHostOptions } from '@/lib/terminal/quick-commands/use-terminal-quick-command-hosts'
-import { BotAvatar, CarriedBotAvatar } from '../bots/BotAvatar'
+import { BotAvatar, CarriedBotAvatar } from '../bots/avatars/BotAvatar'
 import type { Bot } from '../../../../shared/bot-types'
 import { NativeChatMarkdown } from '../native-chat/markdown/NativeChatMarkdown'
 import { NativeChatCodeBlock } from '../native-chat/markdown/code/NativeChatCodeBlock'
@@ -31,7 +31,8 @@ export function AgentHubOrbBotMessage({
   text: string
 }): React.JSX.Element {
   const [thread, setThread] = useState(false)
-  const hostCount = useAppStore(
+  const hostCount = useAppStoreFields(
+    ['settings', 'runtimeEnvironments'],
     (s) => getTerminalQuickCommandHostOptions(s.settings, s.runtimeEnvironments).length
   )
   const lines = text.split('\n')

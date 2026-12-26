@@ -4,7 +4,11 @@ import {
 } from '@/lib/browser/navigation/http-link-destinations'
 import { canShowWorkspaceFileBrowserAction } from '@/lib/browser/documents/file-preview'
 import { beginLinkOpenRequest } from '@/lib/links/link-open-request'
-import { statConfinedFile, type TerminalFileOpenDeps } from './terminal-file-open-deps'
+import {
+  isLiveCwdLink,
+  statConfinedFile,
+  type TerminalFileOpenDeps
+} from './terminal-file-open-deps'
 import { openDetectedFilePath } from './terminal-file-open-routing'
 import {
   getTerminalFileContext,
@@ -16,6 +20,7 @@ import { isHtmlFilePath, localHtmlFileDestinations } from './local-html-file-des
 import { isTerminalLinkDirectActivation } from '../gestures/terminal-link-activation'
 import { requestTerminalLinkAction } from '../terminal-link-action-request'
 import type { TerminalLinkActionContext } from '../terminal-link-action-request'
+import { lookUpLiveCwdPath } from './terminal-live-cwd-copy-path'
 import { resolveKnownWorktreeRootPathLink } from './terminal-worktree-path-link'
 import { translate } from '@/i18n/i18n'
 import {
@@ -27,7 +32,6 @@ import {
   getLocalPathOpenOwnerForRoute,
   isLocalPathOpenBlocked
 } from '@/lib/files/os-open/local-path-open-guard'
-import '@/store/slices/editor/tabs/editor-open-target-group'
 import { canOpenLinkInSourceGroup } from '@/lib/links/placement/link-open-intent'
 import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
 import {
@@ -114,7 +118,10 @@ export function handleTerminalFileLink(
   return requestTerminalLinkAction(event, actionContext, {
     ...actions,
     destination: actionDestination ?? actions.destination,
-    copyValue: actions.destination
+    copyValue: actions.destination,
+    ...(actions.kind === 'file' && isLiveCwdLink(deps)
+      ? { lookUpCopyValue: () => lookUpLiveCwdPath(deps, actions.destination) }
+      : {})
   })
 }
 
@@ -155,6 +162,8 @@ export function buildFileLinkActions(
   const mayBeFolder = line === null && !/\.[^./\\]+$/.test(mappedPath)
   const isMac = navigator.userAgent.includes('Mac')
 
+  const openWithDefaultApp = () =>
+    openDetectedFilePath(filePath, line, column, { ...deps, openWithSystemDefault: true })
   // Remote default-app opens download first because the OS can only launch local files.
   const systemDefaultRow = !fileContext.sourceHostResolved
     ? null
@@ -170,8 +179,7 @@ export function buildFileLinkActions(
                   'auto.components.terminal.pane.TerminalLinkActionPopover.openFolder',
                   'Open folder'
                 ),
-            run: () =>
-              openDetectedFilePath(filePath, line, column, { ...deps, openWithSystemDefault: true })
+            run: openWithDefaultApp
           }
         : null
       : // Why: "Open folder" may list it in Orca, so a local folder keeps its own OS row.
@@ -183,11 +191,7 @@ export function buildFileLinkActions(
                 'auto.components.terminal.pane.TerminalLinkActionPopover.openWithDefaultApp',
                 'Open with default app'
               ),
-              run: () =>
-                openDetectedFilePath(filePath, line, column, {
-                  ...deps,
-                  openWithSystemDefault: true
-                })
+              run: openWithDefaultApp
             }
           : {
               label: t(
@@ -195,11 +199,7 @@ export function buildFileLinkActions(
                 'Download & open with default app'
               ),
               // Why the open flow, not a direct download: a path the host disowns may be on this computer.
-              run: () =>
-                openDetectedFilePath(filePath, line, column, {
-                  ...deps,
-                  openWithSystemDefault: true
-                })
+              run: openWithDefaultApp
             }
   // Why: a paired web client has no local disk to save into.
   const downloadRow =

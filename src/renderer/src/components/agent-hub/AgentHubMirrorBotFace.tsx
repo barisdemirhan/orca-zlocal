@@ -1,5 +1,5 @@
 import { AgentHubOrbBotFace } from './AgentHubOrbBotFace'
-import { BotAvatar } from '../bots/BotAvatar'
+import { BotAvatar } from '../bots/avatars/BotAvatar'
 import type { Bot } from '../../../../shared/bot-types'
 
 /** The bot's face at any size: the Orb's sphere for the Orb bot, else its avatar. */

@@ -212,15 +212,14 @@ export function useBotsSidebarReveal(
         return
       }
       const target = readSidebarRevealTarget()
-      const keyboardBot =
-        detail?.target?.type === 'active-workspace' ? detail.target.keyboardBotEntryKey : undefined
+      const keyboardBot = detail?.target?.keyboardBotEntryKey
       if (target.section !== 'bots' || (keyboardBot && keyboardBot !== target.entryKey)) {
         return
       }
       beforeRevealRef.current()
       const store = useAppStore.getState()
-      const preserveFolds = keyboardBot ? store.collapsedGroups : undefined
-      const plan = planBotsRevealTarget(target, entriesRef.current, preserveFolds)
+      const folds = keyboardBot ? store.collapsedGroups : undefined
+      const plan = planBotsRevealTarget(target, entriesRef.current, folds, detail?.keepFolds)
       for (const key of plan.toUnfold) {
         if (store.collapsedGroups.has(key)) {
           store.toggleCollapsedGroup(key)
@@ -231,6 +230,7 @@ export function useBotsSidebarReveal(
       const next: BotsRevealRequest = {
         target: plan.target,
         nonce: nonceRef.current,
+        keepFolds: detail?.keepFolds,
         beginRename:
           plan.homeOwned &&
           (detail as { beginRename?: boolean } | undefined)?.beginRename === true &&

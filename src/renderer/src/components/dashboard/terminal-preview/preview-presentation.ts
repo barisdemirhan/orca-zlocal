@@ -5,46 +5,27 @@ import type { GlobalSettings } from '../../../../../shared/settings/global-setti
 import { buildPreviewLiveAppearanceOptions } from '../../standalone-terminal/rendering/preview-terminal-options'
 import { syncPreviewTerminalLigatures } from '../../standalone-terminal/rendering/preview-terminal-ligatures'
 
-type PreviewPresentation = { visible: boolean; focusOnActivate: boolean | undefined }
+type PreviewPresentation = { visible: boolean }
 
-export function usePreviewPresentation(visible: boolean, focusOnActivate: boolean | undefined) {
-  const presentationRef = useRef<PreviewPresentation>({ visible, focusOnActivate })
+export function usePreviewPresentation(visible: boolean) {
+  const presentationRef = useRef<PreviewPresentation>({ visible })
   const activateRef = useRef<(() => void) | null>(null)
   useLayoutEffect(() => {
-    presentationRef.current = { visible, focusOnActivate }
+    presentationRef.current = { visible }
     if (visible) {
       activateRef.current?.()
     }
-  }, [visible, focusOnActivate])
+  }, [visible])
   return { presentationRef, activateRef }
 }
 
 export function createPreviewActivation(
-  presentation: React.RefObject<PreviewPresentation>,
-  getTerminal: () => Terminal | null,
   boxFit: { schedule: () => void },
   gridClaim: { schedule: () => void }
 ): () => void {
   return () => {
     boxFit.schedule()
     gridClaim.schedule()
-    if (presentation.current.focusOnActivate !== false) {
-      getTerminal()?.focus()
-    }
-  }
-}
-
-export function focusPreviewAfterReplay(
-  presentation: PreviewPresentation,
-  terminal: Terminal,
-  replaceExisting: boolean
-): void {
-  if (
-    (!replaceExisting || presentation.focusOnActivate === undefined) &&
-    presentation.visible &&
-    presentation.focusOnActivate !== false
-  ) {
-    terminal.focus()
   }
 }
 
@@ -52,7 +33,6 @@ export type AgentTerminalPreviewProps = {
   ptyId: string
   terminalInput?: DashboardCardTerminalInput | null
   visible?: boolean
-  focusOnActivate?: boolean
   className?: string
   onRequestClose?: () => void
 }

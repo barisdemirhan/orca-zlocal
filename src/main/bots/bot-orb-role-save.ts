@@ -1,5 +1,5 @@
 import type { Bot } from '../../shared/bot-types'
-import { readBotHomePicture } from './bot-avatar-revision'
+import { readBotHomePicture } from './avatars/bot-avatar-revision'
 import type { BotControllerDependencies } from './bot-controller-dependencies'
 import { requireBotStore, requireStoredBot } from './bot-controller-store'
 import { botHomeFolder, writeBotHome } from './bot-home'

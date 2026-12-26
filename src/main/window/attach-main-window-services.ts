@@ -18,7 +18,7 @@ import type {
   CodexHomePtySpawnedLifecycleArgs,
   GetSelectedCodexHomePath,
   PrepareCodexSessionResume
-} from '../ipc/pty/host-env/types'
+} from '../pty/host-env/types'
 import { registerLazyDaemonManagementHandlers } from '../ipc/pty/ipc/lazy-pty-management-ipc'
 import { registerSshHandlers } from '../ipc/ssh/ssh'
 import { getLoadedBrowserHub } from '../browser/hub/browser-hub-loader'
@@ -49,6 +49,7 @@ import { installPluginDesktopFrameServices } from '../plugins/panels/desktop-act
 import { registerBotAlertCapture } from '../diagnostics/bot-alert-capture-ipc'
 import { hasFullTrustWindow, isFullTrustWindowSender } from './app-window-registry'
 import { LOCAL_EXECUTION_HOST_ID } from '../../shared/execution-host/execution-host'
+import { errorMessage } from '../../shared/errors/error-message'
 import { registerAppReloadHandler } from './app-reload-ipc'
 
 const OPENCODE_CONFIG_DIR_GC_DELAY_MS = 3 * 60_000
@@ -124,7 +125,7 @@ export async function attachMainWindowServices(
   attachMainPtyWindow(mainWindow, {
     isRecoveryReloadInFlight: options?.isRecoveryReloadInFlight
   })
-  // Register after PTY handlers so macOS reactivation reinstalls management IPC (docs/daemon-staleness-ux.md §Phase 1).
+  // Register after PTY handlers so macOS reactivation reinstalls management IPC.
   registerLazyDaemonManagementHandlers()
   // Background git worktree list can trigger protected-folder prompts on macOS; use remembered IDs.
   void import('../pty/history/terminal-history-gc').then(({ scheduleHistoryGc }) => {
@@ -165,10 +166,7 @@ export async function attachMainWindowServices(
     )
   if (localPtyProviderStartupReady) {
     void localPtyProviderStartupReady.then(hydrateLocalPty).catch((error) => {
-      console.warn(
-        '[memory] Deferred pty-registry hydration skipped:',
-        error instanceof Error ? error.message : String(error)
-      )
+      console.warn('[memory] Deferred pty-registry hydration skipped:', errorMessage(error))
     })
   } else {
     void hydrateLocalPty()

@@ -3,7 +3,7 @@ import { isOrbPtyInputProtected } from '../../agent-hub/agent-hub-orb-operation-
 import type { ConnectPanePtySession } from './connect-pane-pty-session'
 
 export function dropProtectedPtyInput(
-  session: ConnectPanePtySession,
+  session: Pick<ConnectPanePtySession, 'clearPendingTerminalInputIntent'>,
   ptyId: string | null
 ): boolean {
   if (!ptyId || (!isPtyLocked(ptyId) && !isOrbPtyInputProtected(ptyId))) {

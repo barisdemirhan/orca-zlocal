@@ -9,7 +9,7 @@ import {
   useHiddenBotAsksVersion
 } from '../native-chat/bot-items/native-chat-bot-ask-later'
 import type { AgentPaneThread } from '../activity/threads/activity-thread-types'
-import type { BotConnectorEntry } from '../bots/bot-connector-entries'
+import type { BotConnectorEntry } from '../bots/connectors/bot-connector-entries'
 import type { Bot } from '../../../../shared/bot-types'
 import type { BotItem } from '../../../../shared/bots/bot-items'
 import type { Suggestion } from '../../../../shared/bots/bot-look-around'
