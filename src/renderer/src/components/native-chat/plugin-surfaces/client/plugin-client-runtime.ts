@@ -155,21 +155,25 @@ export class PluginClientRuntime {
         this.fail(oneLine(message.reason, 200), 'load')
         break
       case 'tree':
-        if (this.live.has(id) && typeof message.text === 'string') {
-          if (message.text.length <= MAX_TREE_CHARS) {
-            this.sink.onTree(id, {
-              text: message.text,
-              key: message.key === true,
-              pointer: message.pointer === true
-            })
-          }
+        if (
+          this.live.has(id) &&
+          typeof message.text === 'string' &&
+          message.text.length <= MAX_TREE_CHARS
+        ) {
+          this.sink.onTree(id, {
+            text: message.text,
+            key: message.key === true,
+            pointer: message.pointer === true
+          })
         }
         break
       case 'post':
-        if (this.live.has(id) && typeof message.text === 'string') {
-          if (message.text.length <= MAX_POST_CHARS) {
-            this.sink.onPost(id, message.text)
-          }
+        if (
+          this.live.has(id) &&
+          typeof message.text === 'string' &&
+          message.text.length <= MAX_POST_CHARS
+        ) {
+          this.sink.onPost(id, message.text)
         }
         break
       case 'fault':
