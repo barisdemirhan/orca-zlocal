@@ -1,8 +1,9 @@
-import '../../db/contract-constants'
 import { ORCHESTRATION_DELIVERY_BATCH_LIMIT } from '../../db/messages/mailbox-routing-page'
-import { selectUndeliveredUnreadMessageIds } from '../../db/messages/undelivered-inbox-query'
-import '../../db/dispatch-row-writer'
-import '../../db/attempt-outcome-projection'
+import {
+  selectUndeliveredMailOwnership,
+  selectUndeliveredUnreadMessageIds,
+  type MailOwnershipRow
+} from '../../db/messages/undelivered-inbox-query'
 import type { MessageRow, MessageType } from '../../db/orchestration-records'
 import type { OrchestrationDb } from '../../db/orchestration-db'
 
@@ -41,7 +42,7 @@ export type OrchestrationPointerBatch = {
  * A status row is the default type of an untyped send, so it must not wake a reader blocked for the
  * actionable types. It stays unread and rides along with the next pointer or `check`.
  */
-function isQuietOrchestrationPointerBatch(
+export function isQuietOrchestrationPointerBatch(
   messages: readonly { type: string }[],
   waiters: ReadonlySet<OrchestrationMessageWaiter> | undefined
 ): boolean {
@@ -62,9 +63,6 @@ type PointerSelection = {
   reservedTypes: ReadonlySet<string> | undefined
   /** A terminal's own mailbox leaves rows a Run owns undelivered for routing to move. */
   excludeRunOwnedDirect?: boolean
-  newestFirst?: boolean
-  /** Only these types, by the typed inbox index. */
-  types?: MessageType[]
 }
 
 function pointerExclusions(input: PointerSelection, excludeIds?: readonly string[]) {
@@ -107,13 +105,12 @@ export function selectOrchestrationPointerMessageIds(
     : input.excludeIds
   return selectUndeliveredUnreadMessageIds(input.db, input.mailboxHandle, {
     ...pointerExclusions(input, excludeIds),
-    newestFirst: input.newestFirst,
     limit: ORCHESTRATION_DELIVERY_BATCH_LIMIT
   })
 }
 
 export function selectOrchestrationPointerBatch(
-  input: PointerSelection
+  input: PointerSelection & { types?: MessageType[] }
 ): OrchestrationPointerBatch {
   if (hasUnfilteredOrchestrationWaiter(input.waiters)) {
     return { messages: [], heldDeliveryId: undefined }
@@ -124,7 +121,6 @@ export function selectOrchestrationPointerBatch(
     input.db.getUndeliveredUnreadMessages(input.mailboxHandle, input.types, {
       ...exclusions,
       excludeTypes,
-      newestFirst: input.newestFirst,
       limit
     })
   const batch = unread(exclusions.excludeTypes, ORCHESTRATION_DELIVERY_BATCH_LIMIT)
@@ -138,6 +134,28 @@ export function selectOrchestrationPointerBatch(
       ? unread([...exclusions.excludeTypes, 'status'], ORCHESTRATION_DELIVERY_BATCH_LIMIT)
       : []
   return { messages: actionable, heldDeliveryId: held?.id }
+}
+
+/** A pointer batch without bodies, for a session owner to decide what it takes. */
+export function selectOrchestrationPointerOwnership(
+  input: PointerSelection & {
+    /** Only these types, by the typed inbox index. */
+    types?: MessageType[]
+    urgentOnly?: boolean
+    /** The previous page's last sequence. */
+    afterSequence?: number
+  }
+): MailOwnershipRow[] {
+  if (hasUnfilteredOrchestrationWaiter(input.waiters)) {
+    return []
+  }
+  const held = input.db.getOutstandingMailboxDelivery?.(input.mailboxHandle)
+  return selectUndeliveredMailOwnership(input.db, input.mailboxHandle, input.types, {
+    ...pointerExclusions(input, held?.messageIds),
+    urgentOnly: input.urgentOnly,
+    afterSequence: input.afterSequence,
+    limit: ORCHESTRATION_DELIVERY_BATCH_LIMIT
+  })
 }
 
 export function shouldReleaseOrchestrationPointer(
