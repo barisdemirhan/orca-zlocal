@@ -2,6 +2,7 @@ import React from 'react'
 import { ProjectHeaderHostLabel, ProjectHeaderHostTooltip } from './ProjectHeaderHostLabel'
 import type { VirtualItem } from '@tanstack/react-virtual'
 import { cn } from '@/lib/class-names'
+import { CrossHostProjectGroupHostMarks } from './CrossHostProjectGroupHostMarks'
 import { RepoForkIndicator } from '@/components/repo/repo-fork-indicator'
 
 import { getRepoExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
@@ -155,6 +156,8 @@ export function renderWorktreeSectionHeaderRow(
               ctx.highlightedRevealRowKey === row.key &&
                 'rounded-md bg-worktree-sidebar-accent ring-1 ring-worktree-sidebar-ring/50',
               drag.isDragging && 'opacity-50',
+              drag.isProjectDropTarget &&
+                'rounded-md bg-worktree-sidebar-accent ring-1 ring-worktree-sidebar-ring/40',
               headerWorkspaceStatus &&
                 ctx.dragOverStatus === headerWorkspaceStatus &&
                 'rounded-md bg-worktree-sidebar-accent ring-1 ring-worktree-sidebar-ring/40',
@@ -232,6 +235,7 @@ export function renderWorktreeSectionHeaderRow(
                   </div>
                   {isPinnedHeader ? collapseAffordance : null}
                   {hostContext ? <ProjectHeaderHostLabel context={hostContext} /> : null}
+                  <CrossHostProjectGroupHostMarks groupId={projectGroupId} ctx={ctx} />
                   <RepoForkIndicator upstream={row.repo?.upstream} />
                   <FolderPathStatusIndicator status={projectGroupPathStatus} />
                   <FolderGroupWslBridgeOfflineIndicator

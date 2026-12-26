@@ -12,6 +12,8 @@ import type { WorktreeSidebarHeaderDrag } from '../drag/use-header-drag'
 type SectionHeaderDragModel = {
   isDraggable: boolean
   isDragging: boolean
+  /** A project dragged over this group header would join it. */
+  isProjectDropTarget: boolean
   /** The drag code finds and measures headers by these. */
   headerAttributes: Record<`data-${string}`, string | number | undefined>
   /** Marks where a press starts a drag. */
@@ -59,6 +61,7 @@ export function sectionHeaderDragModel({
     repo?.id &&
     repoBucket &&
     (windowsAcceptDrops ||
+      headerDrag.canDropProjectsOnGroupHeaders ||
       (headerDrag.canReorderRepoHeaders &&
         (rootSiblingCount ?? headerDrag.sidebarRepoHeaderIdsByBucket.get(repoBucket)?.length ?? 0) >
           1))
@@ -87,6 +90,9 @@ export function sectionHeaderDragModel({
       headerDrag.repoDrag.state.draggingRepoId === repo?.id ||
       (headerDrag.canReorderProjectGroupHeaders &&
         headerDrag.projectGroupDrag.state.draggingGroupId === groupId),
+    isProjectDropTarget:
+      projectGroupId !== undefined &&
+      headerDrag.repoDrag.state.dropProjectGroupId === projectGroupId,
     headerAttributes: {
       'data-root-project-header-key': rootKey,
       'data-root-project-header-host': rootKey ? (row.hostId ?? '') : undefined,
@@ -99,6 +105,7 @@ export function sectionHeaderDragModel({
       'data-repo-header-section-end': repo?.id
         ? headerDrag.repoHeaderSectionEndByRepoId.get(repo.id)
         : undefined,
+      'data-project-group-drop-id': projectGroupId,
       'data-project-group-header-id': groupId,
       'data-project-group-header-index':
         groupId === undefined

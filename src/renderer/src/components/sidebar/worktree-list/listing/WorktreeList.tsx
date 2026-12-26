@@ -1,7 +1,7 @@
 import { useAppStoreWithHostStatuses } from '@/store/slices/runtime-status/views/use-runtime-status-view'
 import { hasMultipleVisibleProjects } from '../../../../../../shared/project/catalog/hidden-projects'
 import { getProjectGroupingSettings } from '../../../../../../shared/project/grouping/project-grouping-settings'
-import React, { useCallback, useEffect, useMemo } from 'react'
+import React, { useEffect, useMemo } from 'react'
 import { createPortal } from 'react-dom'
 import { useAppStore } from '@/store'
 import { appStoreActions } from '@/store/actions'
@@ -23,10 +23,7 @@ import {
 } from '../../../../../../shared/execution-host/execution-host'
 import { getActiveSidebarWorkspaceId } from '../../../../../../shared/workspace/identity/workspace-scope'
 import { getPinnedWorktreeDisplayPolicy } from '../../../../../../shared/sidebar-list/row-types'
-import {
-  getProjectGroupHeaderKey,
-  isProjectSectionGroupKey
-} from '../../../../../../shared/sidebar-list/sections/group-keys'
+import { isProjectSectionGroupKey } from '../../../../../../shared/sidebar-list/sections/group-keys'
 import { useMarkedSidebarRows } from './use-marked-sidebar-rows'
 import { selectWorktreeListReviewCacheInputs } from './review-cache-inputs'
 import type { WorktreeListProps } from './WorktreeListGate'
@@ -52,6 +49,8 @@ import { useWorkspaceBoardStatuses } from '../../workspace-status/presentation/u
 import { ProjectsCollapseAllButton } from '../controls/ProjectsCollapseAllButton'
 import { useProjectsCollapseShortcut } from '../controls/use-projects-collapse-shortcut'
 import { useProjectsCollapseAllAnnouncement } from '../controls/use-projects-collapse-all-announcement'
+import { getProjectGroupHeaderCollapseKeys } from './project-collapse-all'
+import { useProjectGroupCollapseToggle } from './use-project-group-collapse-toggle'
 import { useToggleAllProjects } from './use-toggle-all-projects'
 import {
   selectDetectedWorktreesByRepo,
@@ -131,11 +130,7 @@ const WorktreeList = React.memo(function WorktreeList({
   const boardStatuses = useWorkspaceBoardStatuses()
   const sortBy = useAppStoreKey('sortBy')
   const projectOrderBy = useAppStoreKey('projectOrderBy')
-  const {
-    clearPendingRevealWorktreeId,
-    clearPendingRevealSidebarRow,
-    toggleCollapsedGroup: toggleGroup
-  } = appStoreActions
+  const { clearPendingRevealWorktreeId, clearPendingRevealSidebarRow } = appStoreActions
   const pendingRevealWorktree = useAppStoreKey('pendingRevealWorktree')
   const pendingRevealSidebarRow = useAppStoreKey('pendingRevealSidebarRow')
   const collapsedGroups = useAppStoreKey('collapsedGroups')
@@ -203,12 +198,12 @@ const WorktreeList = React.memo(function WorktreeList({
     () =>
       new Set([
         ...rowModel.occurrencePlan.sections.map(({ key }) => key).filter(isProjectSectionGroupKey),
-        ...visibleScope.visibleProjectGroupsForRows.map(({ id }) => getProjectGroupHeaderKey(id))
+        ...getProjectGroupHeaderCollapseKeys(visibleScope.visibleProjectGroupsForRows)
       ]).size,
     [rowModel.occurrencePlan, visibleScope.visibleProjectGroupsForRows]
   )
   const { allProjectsCollapsed, handleToggleAllProjects, recordSectionToggleScrollAnchorRef } =
-    useToggleAllProjects(projectCollapseKeys, effectiveCollapsedGroups)
+    useToggleAllProjects(projectCollapseKeys, effectiveCollapsedGroups, projectGroups)
   // Full-page Tasks/Activity views have no selected worktree card; the shortcut starts from the same one.
   const activeCardWorktreeId = useAppStore(selectSidebarCycleOrigin)
   const selection = useSidebarWorktreeSelection({
@@ -253,13 +248,10 @@ const WorktreeList = React.memo(function WorktreeList({
       projectSectionCount > 1 &&
       !filtersHideAllRows
   )
-  const handleToggleGroup = useCallback(
-    (groupKey: string) => {
-      toggleGroup(groupKey)
-      announceProjectCollapse(groupKey)
-    },
-    [announceProjectCollapse, toggleGroup]
-  )
+  const handleToggleGroup = useProjectGroupCollapseToggle({
+    projectGroups,
+    announceProjectCollapse
+  })
   // Clear Filters must outrank empty project headers when filtering hides every workspace.
   const showEmptyState =
     projectWindowScope?.kind === 'pending' || markedSectionRows.length === 0 || filtersHideAllRows

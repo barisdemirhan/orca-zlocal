@@ -71,12 +71,19 @@ export function runtimeTargetForProjectGroupOwner(
   return owner ? ipcOrRuntimeTargetForHostId(hostId ?? getRepoExecutionHostId(owner)) : null
 }
 
+/** The host whose catalog stores this group; direct SSH groups live in this app's catalog. */
+export function getProjectGroupCatalogHostId(
+  group: ProjectGroupOwnerRecord
+): ExecutionHostId | null {
+  const catalog = ipcOrRuntimeTargetForHostId(getRepoExecutionHostId(group))
+  return catalog ? getRuntimeTargetHostId(catalog) : null
+}
+
 function groupBelongsToCatalog(
   group: ProjectGroupOwnerRecord,
   catalogHostId: ExecutionHostId
 ): boolean {
-  const groupCatalog = ipcOrRuntimeTargetForHostId(getRepoExecutionHostId(group))
-  return groupCatalog !== null && getRuntimeTargetHostId(groupCatalog) === catalogHostId
+  return getProjectGroupCatalogHostId(group) === catalogHostId
 }
 
 /** Refuse known groups absent from the target catalog; host would silently clear unknown membership. */

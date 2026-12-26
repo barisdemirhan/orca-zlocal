@@ -3964,7 +3964,8 @@
           "removeProjectHostUnreachable": "無法連線至此專案的伺服器。可立即從這台電腦移除，Orca 會在伺服器重新連線後將專案從伺服器移除。",
           "removeProjectLocallyNow": "立即從這台電腦移除",
           "removeProjectHostDisconnected": "此專案的伺服器已中斷連線。可立即從這台電腦移除，重新連線後 Orca 會將專案從伺服器移除。",
-          "actionNotLoaded": "請再試一次。如果仍然失敗，請重新啟動 Orca。"
+          "actionNotLoaded": "請再試一次。如果仍然失敗，請重新啟動 Orca。",
+          "moveToGroupHostUnreachable": "Orca 無法在該專案所在的電腦上建立此群組。請在重新連線後再試一次。"
         },
         "settings": {
           "e12dab333b": "切換伺服器失敗"
@@ -9812,7 +9813,9 @@
           "hideChildWorkspaces_one": "隱藏 {{count}} 個子工作區",
           "childCount_one": "{{count}} 個子項目",
           "groupProjectsRemained_one": "刪除群組後，原先內含的 {{count}} 個專案中仍保留了 {{remaining}} 個。",
-          "projectGroupRefreshSuccess_one": "已將 {{count}} 個專案新增至 {{group}}"
+          "projectGroupRefreshSuccess_one": "已將 {{count}} 個專案新增至 {{group}}",
+          "groupDeletePartial": "無法在所有電腦上刪除該群組",
+          "groupDeletePartialDesc": "該群組仍保留在 Orca 無法連線的電腦上。請在重新連線後再次刪除。"
         },
         "WorktreeMetaDialog": {
           "3db0a2a593": "取消",

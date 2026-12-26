@@ -3927,7 +3927,8 @@
           "pendingRemovalRefused": "Sunucu, çevrimdışı olduğu sırada kaldırdığınız bir projeyi tutmaya devam etti",
           "removeProjectHostUnreachable": "Projenin sunucusuna ulaşılamıyor. Şimdi bu masaüstünden kaldırın; Orca yeniden bağlandığında sunucudan da kaldırır.",
           "removeProjectLocallyNow": "Şimdi bu masaüstünden kaldır",
-          "removeProjectHostDisconnected": "Projenin sunucusunun bağlantısı kesildi. Şimdi bu masaüstünden kaldırın; yeniden bağlandığınızda Orca sunucudan da kaldırır."
+          "removeProjectHostDisconnected": "Projenin sunucusunun bağlantısı kesildi. Şimdi bu masaüstünden kaldırın; yeniden bağlandığınızda Orca sunucudan da kaldırır.",
+          "moveToGroupHostUnreachable": "Orca bu grubu projenin bilgisayarında oluşturamadı. Yeniden bağlandıktan sonra tekrar deneyin."
         },
         "settings": {
           "e12dab333b": "Sunucular arasında geçiş yapılamadı"
@@ -9728,7 +9729,9 @@
           "hostVmWaking": "Uyandırılıyor…",
           "hostVmProvisioning": "Hazırlanıyor…",
           "groupCreateFailed": "Grup oluşturulamadı",
-          "groupCreateFailedDesc": "Orca, proje ana makinesinde yeni grubun oluşturulduğunu doğrulayamadı. Yeniden denemeden önce tekrar bağlanıp grupları kontrol edin."
+          "groupCreateFailedDesc": "Orca, proje ana makinesinde yeni grubun oluşturulduğunu doğrulayamadı. Yeniden denemeden önce tekrar bağlanıp grupları kontrol edin.",
+          "groupDeletePartial": "Grup her bilgisayarda silinemedi",
+          "groupDeletePartialDesc": "Grup, Orca'nın ulaşamadığı bir bilgisayarda duruyor. Yeniden bağlandıktan sonra tekrar silin."
         },
         "WorktreeMetaDialog": {
           "3db0a2a593": "İptal",

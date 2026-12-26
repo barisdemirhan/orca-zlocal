@@ -3927,7 +3927,8 @@
           "pendingRemovalRefused": "Der Server hat ein Projekt beibehalten, das entfernt wurde, während er offline war",
           "removeProjectHostUnreachable": "Der Server ist nicht erreichbar. Das Projekt jetzt von diesem Desktop entfernen; Orca entfernt es vom Server, sobald die Verbindung wiederhergestellt ist.",
           "removeProjectLocallyNow": "Jetzt von diesem Desktop entfernen",
-          "removeProjectHostDisconnected": "Der Server ist getrennt. Das Projekt jetzt von diesem Desktop entfernen; Orca entfernt es vom Server, sobald die Verbindung wiederhergestellt wird."
+          "removeProjectHostDisconnected": "Der Server ist getrennt. Das Projekt jetzt von diesem Desktop entfernen; Orca entfernt es vom Server, sobald die Verbindung wiederhergestellt wird.",
+          "moveToGroupHostUnreachable": "Orca konnte diese Gruppe nicht auf dem Computer des Projekts erstellen. Versuche es nach dem erneuten Verbinden noch einmal."
         },
         "settings": {
           "e12dab333b": "Serverwechsel fehlgeschlagen"
@@ -9730,7 +9731,9 @@
           "hostVmWaking": "Wird aufgeweckt…",
           "hostVmProvisioning": "Wird bereitgestellt…",
           "groupCreateFailed": "Gruppe konnte nicht erstellt werden",
-          "groupCreateFailedDesc": "Orca konnte die neue Gruppe beim Host des Projekts nicht bestätigen. Prüfe die Gruppen nach dem erneuten Verbinden, bevor du es noch einmal versuchst."
+          "groupCreateFailedDesc": "Orca konnte die neue Gruppe beim Host des Projekts nicht bestätigen. Prüfe die Gruppen nach dem erneuten Verbinden, bevor du es noch einmal versuchst.",
+          "groupDeletePartial": "Die Gruppe konnte nicht auf allen Computern gelöscht werden",
+          "groupDeletePartialDesc": "Die Gruppe befindet sich noch auf einem Computer, den Orca nicht erreichen konnte. Lösche sie nach dem erneuten Verbinden noch einmal."
         },
         "WorktreeMetaDialog": {
           "3db0a2a593": "Abbrechen",

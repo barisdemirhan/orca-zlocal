@@ -20,10 +20,12 @@ import {
   DropdownMenuSubTrigger
 } from '@/components/ui/dropdown-menu'
 import { useTranslate } from '@/i18n/use-translate'
-import { getProjectGroupMoveTargets } from '../../../../../../shared/project/groups/project-group-move-targets'
+import {
+  getCrossHostProjectGroupMerge,
+  isInProjectGroupHeader,
+  resolveDisplayProjectGroupId
+} from '../../../../../../shared/sidebar-list/sections/cross-host-project-group-merge'
 import { isFolderRepo } from '../../../../../../shared/repository/repo-kind'
-import { getProjectGroupMoveTargetHosts } from '@/store/project-groups/project-group-owner-routing'
-import { ProjectGroupMoveTargetName } from '../../worktree-list/rows/ProjectGroupMoveTargetName'
 import type { WorktreeContextMenuModel } from './use-worktree-context-menu-model'
 import {
   getWorktreeParentPickerLabel,
@@ -124,8 +126,6 @@ export function WorktreeProjectGroupSubMenu({ model }: { model: WorktreeContextM
   if (!repo) {
     return null
   }
-  const moveChoices = getProjectGroupMoveTargets(projectGroups, repo)
-  const moveChoiceHosts = getProjectGroupMoveTargetHosts(projectGroups, moveChoices, repo)
   return (
     <DropdownMenuSub>
       <DropdownMenuSubTrigger disabled={isDeleting}>
@@ -143,27 +143,31 @@ export function WorktreeProjectGroupSubMenu({ model }: { model: WorktreeContextM
             {t('auto.components.sidebar.WorktreeContextMenu.d35dfeae58', 'Remove from group')}
           </DropdownMenuItem>
         ) : null}
-        {moveChoices.length > 0 ? (
+        {projectGroups.length > 0 ? (
           <>
             <DropdownMenuSeparator />
             <DropdownMenuLabel>
               {t('auto.components.sidebar.WorktreeContextMenu.76865d827f', 'Move to group')}
             </DropdownMenuLabel>
             <DropdownMenuRadioGroup
-              value={repo.projectGroupId ?? ''}
+              value={
+                repo.projectGroupId
+                  ? resolveDisplayProjectGroupId(projectGroups, repo.projectGroupId)
+                  : ''
+              }
               onValueChange={model.handleMoveProjectToGroup}
             >
-              {moveChoices.map((group) => (
+              {getCrossHostProjectGroupMerge(projectGroups).displayGroups.map((group) => (
                 <DropdownMenuRadioItem
                   key={group.id}
                   value={group.id}
                   textValue={group.name}
-                  disabled={isDeleting || repo.projectGroupId === group.id}
+                  disabled={
+                    isDeleting ||
+                    isInProjectGroupHeader(projectGroups, repo.projectGroupId, group.id)
+                  }
                 >
-                  <ProjectGroupMoveTargetName
-                    name={group.name}
-                    hostId={moveChoiceHosts.get(group.id)}
-                  />
+                  <span className="max-w-48 truncate">{group.name}</span>
                 </DropdownMenuRadioItem>
               ))}
             </DropdownMenuRadioGroup>

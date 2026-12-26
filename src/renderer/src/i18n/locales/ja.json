@@ -2807,7 +2807,8 @@
           "pendingRemovalRefused": "オフライン中に削除したプロジェクトがサーバーに残っています",
           "removeProjectHostUnreachable": "サーバーに接続できません。今すぐこのデスクトップから削除すると、再接続時に Orca がサーバーからも削除します。",
           "removeProjectLocallyNow": "今すぐこのデスクトップから削除",
-          "removeProjectHostDisconnected": "サーバーとの接続が切断されています。今すぐこのデスクトップから削除すると、再接続時に Orca がサーバーからも削除します。"
+          "removeProjectHostDisconnected": "サーバーとの接続が切断されています。今すぐこのデスクトップから削除すると、再接続時に Orca がサーバーからも削除します。",
+          "moveToGroupHostUnreachable": "Orca はプロジェクトのコンピューターにこのグループを作成できませんでした。再接続してからもう一度お試しください。"
         },
         "settings": {
           "e12dab333b": "サーバーの切り替えに失敗しました"
@@ -8556,7 +8557,9 @@
           "hideChildWorkspaces_one": "{{count}} 件の子ワークスペースを非表示",
           "childCount_one": "子 {{count}} 件",
           "groupProjectsRemained_one": "グループの削除後も、含まれていた {{count}} 件中 {{remaining}} 件のプロジェクトが残りました。",
-          "projectGroupRefreshSuccess_one": "{{group}} に {{count}} 件のプロジェクトを追加しました"
+          "projectGroupRefreshSuccess_one": "{{group}} に {{count}} 件のプロジェクトを追加しました",
+          "groupDeletePartial": "すべてのコンピューターでグループを削除できませんでした",
+          "groupDeletePartialDesc": "Orca が接続できなかったコンピューターにグループが残っています。再接続してからもう一度削除してください。"
         },
         "WorktreeMetaDialog": {
           "3db0a2a593": "キャンセル",

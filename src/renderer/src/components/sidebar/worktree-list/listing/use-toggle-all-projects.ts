@@ -1,12 +1,18 @@
 import { useCallback, useRef } from 'react'
 import { useAppStore } from '@/store'
 import { cancelPendingProjectsReveal } from '../navigation/pending-reveal-inputs'
-import { areAllProjectsCollapsed, setAllProjectsCollapsed } from './project-collapse-all'
+import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
+import {
+  areAllProjectsCollapsed,
+  setAllProjectsCollapsed,
+  withMergedProjectGroupCollapseKeys
+} from './project-collapse-all'
 
 // The button, shortcut and Alt-click share this handler, so each records the viewport's section-toggle anchor.
 export function useToggleAllProjects(
   projectCollapseKeys: readonly string[],
-  effectiveCollapsedGroups: ReadonlySet<string>
+  effectiveCollapsedGroups: ReadonlySet<string>,
+  projectGroups: readonly ProjectGroup[]
 ) {
   const allProjectsCollapsed = areAllProjectsCollapsed(
     projectCollapseKeys,
@@ -23,8 +29,12 @@ export function useToggleAllProjects(
       cancelPendingProjectsReveal()
     }
     state.setCollapsedGroups(
-      setAllProjectsCollapsed(state.collapsedGroups, projectCollapseKeys, collapse)
+      setAllProjectsCollapsed(
+        state.collapsedGroups,
+        withMergedProjectGroupCollapseKeys(projectGroups, projectCollapseKeys),
+        collapse
+      )
     )
-  }, [allProjectsCollapsed, projectCollapseKeys])
+  }, [allProjectsCollapsed, projectCollapseKeys, projectGroups])
   return { allProjectsCollapsed, handleToggleAllProjects, recordSectionToggleScrollAnchorRef }
 }
