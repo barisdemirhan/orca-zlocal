@@ -1,6 +1,6 @@
 import type { AgentHubSettings } from '../../../shared/agent-hub-settings'
 import { runtimeBotChats } from '../../bots/bot-chat-session'
-import { readBotChatTree, runtimeBotChatTreeHost } from '../../bots/bot-chat-tree-host'
+import { readBotChatTree, runtimeBotChatTreeHost } from '../../bots/chat-tree/bot-chat-tree-host'
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 import { closeStructuredAgentSessionChild } from '../../runtime/agent-session/lifecycle/structured-agent-session-close'
 import { botShareCreateDeps } from '../../runtime/rpc/methods/bots-share-create-deps'

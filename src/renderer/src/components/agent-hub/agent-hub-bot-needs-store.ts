@@ -3,7 +3,7 @@ import type { Bot } from '../../../../shared/bot-types'
 import type { BotItem } from '../../../../shared/bots/bot-items'
 import type { Suggestion } from '../../../../shared/bots/bot-look-around'
 import type { HostAccessRequest } from '@/lib/bot-access-requests'
-import type { BotConnectorEntry } from '../bots/bot-connector-entries'
+import type { BotConnectorEntry } from '../bots/connectors/bot-connector-entries'
 
 /** What one bot waits on the owner for, beyond the chats and workers the hub lists as threads. */
 export type AgentHubBotNeeds = {

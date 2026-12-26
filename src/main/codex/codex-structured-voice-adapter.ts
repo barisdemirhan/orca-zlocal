@@ -9,7 +9,7 @@ import {
   type CodexStructuredSessionEvent
 } from './structured/session-lifecycle/codex-structured-session-state'
 import type { CodexJournalTranslationAdmission } from './structured/journal/codex-structured-journal-contracts'
-import { isProviderRecord } from '../provider-process/provider-json-record'
+import { isPlainRecord } from '../../shared/validation/plain-record'
 
 // The template literal keeps other notifications in the caller's false branch.
 type CodexRealtimeEvent = Extract<CodexStructuredSessionEvent, { type: 'notification' }> & {
@@ -131,7 +131,7 @@ export class CodexStructuredVoiceAdapter implements StructuredAgentSessionVoiceA
       event.method === 'thread/realtime/item/completed'
         ? (session.translator?.handle(event) ?? { accepted: true as const })
         : { accepted: true as const }
-    if (admission.accepted && isProviderRecord(event.params)) {
+    if (admission.accepted && isPlainRecord(event.params)) {
       session.realtime?.observe(event.method, event.params)
     }
     return admission

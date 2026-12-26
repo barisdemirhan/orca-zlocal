@@ -34,7 +34,7 @@ import {
   registerRuntimeEnvironmentRemoveHandler,
   type ConnectivityHandlerOptions
 } from './runtime-environment-remove-handler'
-import { sharedHostEndedAnswer } from '../requests/runtime-environment-shared-hosts'
+import { sharedHostEndedAnswer } from '../../../bots/shared-with-me/runtime-environment-shared-hosts'
 import { getRuntimeEnvironmentStatus } from '../status/runtime-environment-status-probe'
 import {
   answerTeammateViewStatus,

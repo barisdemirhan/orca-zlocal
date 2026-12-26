@@ -30,13 +30,6 @@ export function createCodexJournalTranslator(
   return live
 }
 
-export function createCodexHistoryTranslator(
-  deps: CodexJournalTranslatorDeps
-): CodexHistoryTranslator {
-  const { restoreThread, restoreTimeline, dispose } = createCodexTranslation(deps)
-  return { restoreThread, restoreTimeline, dispose }
-}
-
 function createCodexTranslation(
   deps: CodexJournalTranslatorDeps
 ): CodexJournalTranslator & CodexHistoryTranslator {
@@ -85,8 +78,8 @@ function createCodexTranslation(
   const history = createCodexJournalHistoryRestorer({ deps, items, compactions, executions })
   return {
     restoreTimeline: history.restoreTimeline,
-    seedTurnOrdinals: (threadId, turnId, ids) =>
-      ids.forEach((id) => items.ordinals.ordinalFor(threadId, turnId, id)),
+    seedTurnOrdinals: (threadId, turnId, ids, restored) =>
+      items.ordinals.seed(threadId, turnId, ids, restored),
     seedSavedRows: (rows) => rows?.forEach((identity, key) => items.identities.set(key, identity)),
     seedRunningItems: (threadId, turnId, running, identities) =>
       running.map((item, i) => items.seedRunning(threadId, turnId, item, identities?.[i])),

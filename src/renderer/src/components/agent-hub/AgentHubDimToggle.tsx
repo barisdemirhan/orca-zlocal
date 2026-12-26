@@ -13,8 +13,9 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { translate } from '@/i18n/i18n'
-import { TOGGLE_FLOATING_TERMINAL_EVENT } from '@/components/floating-terminal/workspace/floating-workspace-open-intent'
-import { useAppStore } from '@/store'
+import { TOGGLE_FLOATING_TERMINAL_EVENT } from '@/store/workspaces/floating/floating-workspace-open-intent'
+import { appStoreActions } from '@/store/actions'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import {
   agentHubFloatingDimMode,
   type AgentHubFloatingDimMode
@@ -31,7 +32,7 @@ import { requestAgentHubMirrorsDock } from './agent-hub-mirror-store'
 
 const FLOATING_WINDOW = '[data-agent-hub-mirror], [data-floating-terminal-panel]'
 function useDimMode(): AgentHubFloatingDimMode {
-  return useAppStore((s) => agentHubFloatingDimMode(s.settings))
+  return useAppStoreKey('settings', agentHubFloatingDimMode)
 }
 
 /**
@@ -47,9 +48,11 @@ export function AgentHubDimToggle({
   /** False while the window is hidden but still mounted (the floating workspace panel). */
   showing?: boolean
 }): React.JSX.Element | null {
-  const hubEnabled = useAppStore((s) => s.settings?.experimentalAgentHub === true)
+  const hubEnabled = useAppStoreKey(
+    'settings',
+    (settings) => settings?.experimentalAgentHub === true
+  )
   const mode = useDimMode()
-  const updateSettings = useAppStore((s) => s.updateSettings)
   useFloatingWindowPresence(showing)
   // The canvas hides everything behind the floating windows; there is nothing to dim.
   const onCanvas = useAgentHubCanvasOpen()
@@ -89,7 +92,7 @@ export function AgentHubDimToggle({
           onValueChange={(value) => {
             const next = AGENT_HUB_DIM_MODES.find((candidate) => candidate === value)
             if (next) {
-              void updateSettings({ agentHubFloatingDimMode: next })
+              void appStoreActions.updateSettings({ agentHubFloatingDimMode: next })
             }
           }}
         >
@@ -115,7 +118,9 @@ export function AgentHubDimBackdrop({ hidden }: { hidden: boolean }): React.JSX.
   const anyFloating = useAnyFloatingWindowOpen()
   const spotlit = useFloatingWindowsSpotlit()
   // The status bar stays lit and usable: the dock grows out of it, and it is app chrome.
-  const statusBarHeight = useAppStore((s) => (s.statusBarVisible ? STATUS_BAR_RESERVE_HEIGHT : 0))
+  const statusBarHeight = useAppStoreKey('statusBarVisible', (visible) =>
+    visible ? STATUS_BAR_RESERVE_HEIGHT : 0
+  )
   useEffect(() => {
     if (mode !== 'untilClick') {
       return

@@ -1,9 +1,11 @@
 import {
-  isPosixPtyRootStopped,
   getPosixPtyProcessGroups,
   signalPosixPtyProcessGroups
 } from '../../pty/process-retirement/posix-pty-process-groups'
-import { readPosixPtyProcessTable } from '../../pty/process-retirement/posix-pty-process-table'
+import {
+  parseProcessRows,
+  readPosixPtyProcessTable
+} from '../../pty/process-retirement/posix-pty-process-table'
 import type { TerminalSuspensionResult } from '../../../shared/terminal-suspension'
 
 export async function changePosixPtySuspension(
@@ -32,7 +34,10 @@ export async function changePosixPtySuspension(
     if (!isCurrent() || !getPosixPtyProcessGroups(table, pid)?.groups.length) {
       return 'unverifiable'
     }
-    const stopped = isPosixPtyRootStopped(table, pid)
+    const stopped =
+      parseProcessRows(table)
+        .find((row) => row.pid === pid)
+        ?.state?.startsWith('T') === true
     if (suspended !== undefined && stopped !== suspended) {
       return 'unverifiable'
     }

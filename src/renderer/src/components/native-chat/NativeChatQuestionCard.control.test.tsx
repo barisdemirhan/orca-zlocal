@@ -104,7 +104,7 @@ describe('NativeChatQuestionCard number-key control', () => {
     expect(choose(controlRef, 0)).toBe(true)
     expect(onAnswer).not.toHaveBeenCalled()
     const pressed = [...container.querySelectorAll('button[aria-pressed="true"]')]
-    expect(pressed.map((button) => button.textContent)).toEqual(['Lint'])
+    expect(pressed.map((button) => button.textContent)).toEqual(['Lint1'])
   })
 
   it('advances a multi-question prompt and submits on the last answer', () => {

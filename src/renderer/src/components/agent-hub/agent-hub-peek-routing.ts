@@ -1,7 +1,7 @@
 import { translate } from '@/i18n/i18n'
 import type { LinkAction } from '@/components/link-actions/link-action-request'
 import { PictureInPicture2 } from 'lucide-react'
-import { absolutePathToFileUri } from '@/components/editor/markdown/link-routing/markdown-internal-links'
+import { absolutePathToFileUri } from '@/lib/editor/markdown/markdown-internal-links'
 import { getConnectionIdForFile } from '@/lib/workspace/ownership/connection-context'
 import { resolveWorkspaceDirectory } from '@/lib/workspace/paths/workspace-directory'
 import { getTerminalFileContext } from '../terminal-pane/host-files/terminal-file-path-mapping'

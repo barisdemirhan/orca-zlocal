@@ -4,10 +4,7 @@ import { cn } from '@/lib/class-names'
 import { BotItemStatusIcon } from '@/components/bots/items/BotItemStatusIcon'
 import { botItemStatusName } from '@/components/bots/items/bot-item-status-name'
 import { useOpenChipItem } from './use-bot-item-chip-navigation'
-import {
-  botItemNoteStatusItems,
-  type BotItemNoteView
-} from '../../../../../shared/bots/bot-item-note'
+import { botItemNoteStatusItems, type BotItemNoteView } from '#shared/bots/bot-item-note'
 import {
   NATIVE_CHAT_TIMELINE_ICON_SLOT_CLASS,
   NATIVE_CHAT_TIMELINE_ROW_CLASS,

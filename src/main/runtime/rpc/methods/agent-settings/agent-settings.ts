@@ -262,14 +262,12 @@ export const AGENT_SETTINGS_METHODS = [
         throw new InvalidArgumentError('That change was already undone.')
       }
       const { before } = change
-      if (
-        !(
-          typeof before === 'string' ||
-          typeof before === 'number' ||
-          typeof before === 'boolean' ||
-          before === null
-        )
-      ) {
+      if (!(
+        typeof before === 'string' ||
+        typeof before === 'number' ||
+        typeof before === 'boolean' ||
+        before === null
+      )) {
         throw new InvalidArgumentError('There is no earlier value to put back.')
       }
       const bot = change.targetBotId

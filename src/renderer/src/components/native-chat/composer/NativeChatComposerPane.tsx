@@ -316,7 +316,7 @@ export const NativeChatComposerPane = forwardRef<
       ...picker,
       structuredTransport,
       sendStructured,
-      ptyCommandRouting: { ...ptyCommandRouting, setActiveSuggestion },
+      ptyCommandRouting: { ...ptyCommandRouting, setActiveSuggestion, textareaRef },
       setNotice,
       submission: { ...submission, send: sendMessage, goalActive: goalMode.active }
     })
@@ -336,8 +336,8 @@ export const NativeChatComposerPane = forwardRef<
   const sendDraft: typeof send = (intent) => (up.clearRefusals(), send(intent))
   const handleKeyDown = useNativeChatComposerKeyDown({
     inputRef: textareaRef,
-    autocomplete: autocomplete,
-    mentionFiles: mentions.mentionFiles,
+    autocomplete,
+    mentionFiles: mentions.listed,
     completeMention: mentions.chooseMention,
     mentionKey: mentions.handleKey,
     activeSuggestion,

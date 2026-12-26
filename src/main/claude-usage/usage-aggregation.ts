@@ -5,7 +5,7 @@ import type {
   ClaudeUsageSession
 } from './types'
 import { addLongContext, totalClaudeTokens } from './claude-billable-tokens'
-import { longContextTurnTokens } from './claude-model-pricing'
+import { longContextTurnTokens, resolveClaudeSessionModel } from './claude-model-pricing'
 
 function mergeSessionModel(
   target: ClaudeUsageSession,
@@ -23,7 +23,11 @@ function mergeSessionModel(
     (targetSidechain && !sourceSidechain) ||
     (targetSidechain === sourceSidechain && newer && source.model !== null)
   ) {
-    target.model = source.model
+    // A sidechain's model is only a stand-in until a main turn names one.
+    target.model =
+      targetSidechain === sourceSidechain
+        ? resolveClaudeSessionModel(target.model, source.model)
+        : source.model
     target.modelTimestamp = source.modelTimestamp ?? source.lastTimestamp
     target.modelIsSidechain = sourceSidechain
   }

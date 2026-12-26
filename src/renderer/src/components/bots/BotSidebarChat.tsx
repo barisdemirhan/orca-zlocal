@@ -1,17 +1,18 @@
 import React from 'react'
 import { AttachedWorktreeCards } from '@/components/sidebar/AttachedWorktreeCards'
-import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
+import { useTranslate } from '@/i18n/use-translate'
 import { openBotHomeTab } from '@/lib/bot-catalog'
 import { cn } from '@/lib/class-names'
-import type { Bot } from '../../../../shared/bot-types'
-import {
-  botSidebarWorkerPagingLabel,
-  type BotSidebarChatView
-} from '../../../../shared/bots/bot-sidebar-tree'
-import type { Worktree } from '../../../../shared/worktree/types'
+import type { Bot } from '#shared/bot-types'
+import type { BotOthersWorkScope } from '#shared/bots/bot-others-work'
+import type { BotSidebarChatView } from '#shared/bots/bot-sidebar-tree'
+import type { Worktree } from '#shared/worktree/types'
 import type { BotWorkerLines } from './use-bot-worker-lines'
-import { BotChatStatusSlot, useBotChatLabel } from './BotChatOriginIcon'
-import { BotChatPaging, botChatTrailingText, useBotChatPress } from './BotChatRowControls'
+import { BotChatStatusSlot } from './BotChatOriginIcon'
+import { BotWorkerPaging } from './BotWorkerPaging'
+import { BotNeedsYouBadge } from './BotNeedsYouBadge'
+import { useBotChatAsks } from './use-bot-chat-asks'
+import { useBotChatPress } from './BotChatRowControls'
 import { BOT_ROW_END_CLASS_NAME, BotRowText } from './BotRowText'
 import { BotChatContextMenu, BotChatMoreButton, botChatHasMenu } from './BotChatRowMenu'
 import { openBotSession } from './bot-session-open'
@@ -24,6 +25,7 @@ export function BotSidebarChat({
   active,
   onOlderFocus,
   workerLines,
+  others,
   lineageChildrenByParentIdentity,
   onStep,
   onOpen
@@ -37,17 +39,16 @@ export function BotSidebarChat({
   /** The row's chat id when focus enters a listed older row (or its menu), null when it leaves. */
   onOlderFocus: (chatId: string | null) => void
   workerLines: BotWorkerLines
+  others: BotOthersWorkScope | null
   lineageChildrenByParentIdentity: ReadonlyMap<string, Worktree[]>
   onStep: (steps: number) => void
   onOpen: () => void
 }): React.JSX.Element {
-  const intlLocale = useIntlLocale()
   const t = useTranslate()
   const { chat, foldable, open, lines, paging, steps } = view
   const { toggle, highlight } = useBotChatPress(bot, chat.chatId)
   const title = chat.origin === 'home' ? t('bots.chats.home', 'Home Chat') : chat.title
-  const label = useBotChatLabel(chat, title)
-  const trailing = botChatTrailingText(t, view.trailing, intlLocale)
+  const { waiting, running, beside, label } = useBotChatAsks(bot, view, title, others)
   const popOut = useAgentHubBotChatPopout(bot, chat)
   // A press only switches to the chat; only the chevron shows or hides its workers. Pressed while
   // its chat is already in front, it flashes that chat's pane so the press visibly lands.
@@ -77,7 +78,7 @@ export function BotSidebarChat({
         <div
           role="button"
           data-bot-sidebar-chat={chat.chatId}
-          aria-label={[label, trailing].filter(Boolean).join(' · ')}
+          aria-label={label}
           // The chat whose tab is in front reads as the current row, as the open workspace's does.
           aria-current={active ? 'true' : undefined}
           tabIndex={0}
@@ -97,7 +98,8 @@ export function BotSidebarChat({
         >
           <BotChatStatusSlot chat={chat} />
           <BotRowText
-            value={trailing}
+            value={waiting && !running ? null : beside}
+            badge={waiting ? <BotNeedsYouBadge count={waiting} /> : null}
             fold={foldable ? { open, name: title, onToggle: () => toggle(open) } : null}
             wideMenu={popOut !== null}
             menu={
@@ -136,20 +138,9 @@ export function BotSidebarChat({
             {...workerLines}
             onOpen={onOpen}
           />
-          <BotChatPaging
-            more={
-              paging
-                ? [
-                    {
-                      label: botSidebarWorkerPagingLabel(t, paging),
-                      onClick: () => onStep(steps + 1)
-                    }
-                  ]
-                : []
-            }
-            onFewer={steps > 0 ? () => onStep(0) : null}
-            className="pr-2 pb-1 pl-8.75"
-          />
+          {paging || steps > 0 ? (
+            <BotWorkerPaging lines={lines} paging={paging} steps={steps} onStep={onStep} />
+          ) : null}
         </div>
       ) : null}
     </div>

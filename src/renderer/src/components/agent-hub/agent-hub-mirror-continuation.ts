@@ -3,6 +3,7 @@ import { useAppStore } from '@/store'
 import { translate } from '@/i18n/i18n'
 import { getAgentLabel } from '@/lib/agent-catalog/agent-catalog'
 import type { TuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent'
+import type { AgentSessionContinuationMirrorSource } from '../../../../shared/agent-session/conversation-context/agent-session-continuation'
 import { agentHubMirrorWindows, shownAgentHubMirrorTarget } from './agent-hub-mirror-membership'
 import { readAgentHubMirrors } from './agent-hub-mirror-store'
 import {
@@ -42,8 +43,12 @@ export function addLaunchedSessionToAgentHubMirror(args: {
 
 /** Joins a continued session to its source's mirror window, or says it stayed in the workspace. */
 export function joinLaunchedSessionToAgentHubMirror(
-  args: Parameters<typeof addLaunchedSessionToAgentHubMirror>[0]
+  { windowId, tabId: sourceTabId }: AgentSessionContinuationMirrorSource,
+  worktreeId: string,
+  newTabId: string,
+  agent: TuiAgent
 ): void {
+  const args = { windowId, worktreeId, sourceTabId, newTabId, agent }
   if (addLaunchedSessionToAgentHubMirror(args).status !== 'changed') {
     toast.info(
       translate(

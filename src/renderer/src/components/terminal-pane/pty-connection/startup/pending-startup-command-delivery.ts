@@ -2,9 +2,9 @@ import { waitForTerminalOutputParsed } from '@/lib/pane-manager/terminal-output/
 import { executeTerminalStartupCommandPaste } from '../../input/paste/terminal-startup-command-paste'
 import { resolveTerminalPasteRuntime } from '../../input/paste/terminal-paste-runtime'
 import { CLIENT_PLATFORM } from '@/lib/workspace/creation/new-workspace'
-import type { ConnectPanePtySession } from '../connect-pane-pty-session'
+import type { DeferredColdRestoreSession } from '../deferred-cold-restore-and-snapshot-session'
 
-export function bindPendingStartupCommandDelivery(session: ConnectPanePtySession): void {
+export function bindPendingStartupCommandDelivery(session: DeferredColdRestoreSession): void {
   const isStartupPasteTargetCurrent = (ptyId: string | null): boolean =>
     !session.disposed &&
     session.deps.paneTransportsRef.current.get(session.pane.id) === session.transport &&

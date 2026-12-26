@@ -3,7 +3,7 @@ import { ChevronRight } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { useBots } from '@/lib/bot-catalog'
-import { BotAvatar } from '../../bots/BotAvatar'
+import { BotAvatar } from '../../bots/avatars/BotAvatar'
 import { SettingsSegmentedControl } from '../form-controls/SettingsFormControls'
 import {
   resolveAgentSettingsAccess,

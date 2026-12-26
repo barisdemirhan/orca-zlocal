@@ -6,7 +6,7 @@ import type { AgentSettingValue } from '../../../../../shared/agent-settings-acc
 import type { AgentSettingEntry } from '../../../../../shared/agent-settings-access/agent-settings-access'
 import { SettingsUpdate } from '../../../../../shared/rpc-contract/client-ui/client-settings-params'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
-import { assertTeamAllowsBots } from '../../../../bots/bot-team-policy'
+import { assertTeamAllowsBots } from '../../../../bots/access/bot-team-policy'
 import { InvalidArgumentError, type RpcContext } from '../../core'
 import { applyBotUpdate } from '../bots-update'
 
@@ -84,7 +84,7 @@ async function writeClient(context: WriteContext, patch: Record<string, unknown>
   if (!parsed.success) {
     throw new InvalidArgumentError(parsed.error.issues[0]?.message ?? 'Invalid setting')
   }
-  await context.runtime.updateClientSettings(parsed.data)
+  await context.runtime.clientSettings.update(parsed.data)
 }
 
 async function writeBot(
@@ -153,10 +153,13 @@ export async function writeSettingValue(
     return
   }
   if (target.kind === 'client') {
-    if (target.setting === 'defaultTuiAgent' && typeof value === 'string' && value !== 'blank') {
-      if (!isTuiAgent(value)) {
-        throw new InvalidArgumentError(`${value} is not an agent id.`)
-      }
+    if (
+      target.setting === 'defaultTuiAgent' &&
+      typeof value === 'string' &&
+      value !== 'blank' &&
+      !isTuiAgent(value)
+    ) {
+      throw new InvalidArgumentError(`${value} is not an agent id.`)
     }
     if (target.setting === 'botsEnabled' && value === true) {
       assertTeamAllowsBots()

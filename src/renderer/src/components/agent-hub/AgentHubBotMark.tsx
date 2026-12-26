@@ -10,7 +10,7 @@ import {
 } from 'lucide-react'
 import { translate } from '@/i18n/i18n'
 import { useBotHomeWorkspaces } from '@/lib/bot-catalog'
-import { BotAvatar } from '../bots/BotAvatar'
+import { BotAvatar } from '../bots/avatars/BotAvatar'
 import { BotRowLineText, useBotRowLine } from '../bots/BotRowActivityLine'
 import type { Bot } from '../../../../shared/bot-types'
 import type { FolderWorkspace } from '../../../../shared/folder-workspaces/folder-workspace-types'

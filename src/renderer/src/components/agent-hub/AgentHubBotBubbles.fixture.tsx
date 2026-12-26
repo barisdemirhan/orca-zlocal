@@ -10,7 +10,7 @@ import {
 import { AgentHubBotMoreChip, AgentHubBotPendingChip } from './AgentHubBotPendingChips'
 import { AgentHubBotSpeechBubble } from './AgentHubBotSpeechBubble'
 import type { AgentHubBotAskModel } from './use-agent-hub-bot-ask-steps'
-import type { BotConnectorEntry } from '../bots/bot-connector-entries'
+import type { BotConnectorEntry } from '../bots/connectors/bot-connector-entries'
 
 const no = (): void => {}
 const at = Date.now() - 2 * 60_000

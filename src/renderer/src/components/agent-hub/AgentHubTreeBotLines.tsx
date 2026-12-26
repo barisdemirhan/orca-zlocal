@@ -1,6 +1,6 @@
 import { CornerDownLeft } from 'lucide-react'
 import { translate } from '@/i18n/i18n'
-import { BotAvatar } from '../bots/BotAvatar'
+import { BotAvatar } from '../bots/avatars/BotAvatar'
 import type { AgentHubBotChatTally } from './agent-hub-tree-bot-groups'
 
 /** Search found a bot by name: one line that opens it in the Bots tab. */

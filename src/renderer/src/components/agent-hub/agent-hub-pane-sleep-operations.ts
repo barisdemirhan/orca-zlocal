@@ -14,7 +14,7 @@ import { requestBackgroundTerminalWorktreeMount } from '../terminal/workspace-mo
 import {
   getPaneSpawnDeferral,
   subscribePaneSpawnDeferrals
-} from '@/components/terminal-pane/session-restore/spawn-deferral/pane-spawn-deferral-registry'
+} from '@/lib/agent-session/resume/pane-spawn-deferral-registry'
 import { dispatchHibernatedAgentWake } from '@/lib/agent-session/resume/hibernated-agent-wake-owners'
 import { resolveAgentHubPtyId, type AgentHubPaneTarget } from './agent-hub-pane-target'
 import {

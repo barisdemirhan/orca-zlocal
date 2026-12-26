@@ -8,6 +8,7 @@ import {
   agentSessionVoiceStartFields,
   agentSessionVoiceStopFields
 } from '../../../shared/agent-session-voice'
+import type { RpcMethodName } from '../../../shared/rpc-contract/rpc-params-catalog.generated'
 import type { AgentSessionMutationResult } from '../../../shared/agent-session/agent-session-wire'
 import type { RuntimeEnvironmentStatus } from '../../../shared/remote-runtime/host-status/runtime-host-status'
 import { structuredAgentSessionPayloadFingerprint } from '../../../shared/agent-session/lifecycle/operations/structured-agent-session-mutation'
@@ -75,7 +76,7 @@ export function createAgentSessionVoiceClient(
   }
   let cleanup: Cleanup | null = null
   const mutation = async (
-    method: string,
+    method: RpcMethodName,
     fields: Record<string, unknown>,
     observer?: StructuredAgentSessionVoiceStartObserver
   ): Promise<AgentSessionVoiceResult> => {

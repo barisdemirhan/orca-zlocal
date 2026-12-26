@@ -8,7 +8,7 @@ import type {
   RuntimeReadableFileContent
 } from '@/runtime/files/runtime-file-client-types'
 import { ImageViewer, MarkdownPreview, MediaViewer } from '../editor/editor-lazy-views'
-import { absolutePathToFileUri } from '../editor/markdown/link-routing/markdown-internal-links'
+import { absolutePathToFileUri } from '../../lib/editor/markdown/markdown-internal-links'
 import { buildImageDataUri } from '../../../../shared/file-preview/image-data-uri'
 import { peekReadRuntimeEnvironmentId, type AgentHubPeekContent } from './agent-hub-peek-store'
 import { AgentHubPeekDocument } from './AgentHubPeekDocument'

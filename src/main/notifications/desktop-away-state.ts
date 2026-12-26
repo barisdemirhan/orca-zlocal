@@ -45,11 +45,13 @@ export function readDesktopPresence(monitor: IdleMonitor): AgentHubPresence | un
   }
 }
 
-/** Serves the renderer's presence reads (Agent Hub), replacing any earlier handler. */
+/** Serves the renderer's away and presence reads, replacing any earlier handlers. */
 export function handleDesktopPresence(
   ipc: Pick<IpcMain, 'handle' | 'removeHandler'>,
   monitor: IdleMonitor
 ): void {
+  ipc.removeHandler('notifications:getDesktopAwayState')
+  ipc.handle('notifications:getDesktopAwayState', () => readDesktopAwayState(monitor))
   ipc.removeHandler('notifications:getDesktopPresence')
   ipc.handle('notifications:getDesktopPresence', () => readDesktopPresence(monitor))
 }

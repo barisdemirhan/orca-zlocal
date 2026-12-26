@@ -1,12 +1,12 @@
 import { Server } from 'lucide-react'
 import { translate } from '@/i18n/i18n'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
-import { BotAvatar } from '../bots/BotAvatar'
+import { BotAvatar } from '../bots/avatars/BotAvatar'
 import {
   BotAvatarStatusBadge,
   botAvatarBadgeCutout,
   useBotAvatarBadgeSleeping
-} from '../bots/bot-avatar-status-badge'
+} from '../bots/avatars/bot-avatar-status-badge'
 import type { useBotRowDetails } from '../bots/BotHoverDetails'
 import { usageLimitStopBadgeTip } from '../bots/BotUsageLimitMark'
 import type { Bot } from '../../../../shared/bot-types'

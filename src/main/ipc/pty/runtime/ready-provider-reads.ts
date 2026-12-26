@@ -1,6 +1,6 @@
 import { isRemoteRuntimePtyId } from '../../../../shared/remote-runtime/remote-runtime-pty-id'
 import type { IPtyProvider } from '../../../providers/pty/provider-contract'
-import { getProviderForPty, resolvePtyExecutionHost } from '../provider/registry'
+import { getProviderForPty, resolvePtyExecutionHost } from '../../../providers/pty/registry'
 import type { PtyRuntimeControllerDeps } from './controller-deps'
 
 const settledLocalPtyProviderStartups = new WeakSet<Promise<void>>()
@@ -18,7 +18,7 @@ function readReadyPtyProvider(
     }
     const startupPromise = deps.getLocalPtyProviderStartupPromise(resolvePtyExecutionHost(ptyId))
     if (startupPromise && !settledLocalPtyProviderStartups.has(startupPromise)) {
-      // Sync probes cannot await daemon handoff; report unknown until it settles (docs/reference/ssh-execution-boundary.md).
+      // Sync probes cannot await daemon handoff; report unknown until it settles (docs/agents-md-refs/ssh-execution-boundary.md).
       if (!watchedLocalPtyProviderStartups.has(startupPromise)) {
         watchedLocalPtyProviderStartups.add(startupPromise)
         const markSettled = (): void => {

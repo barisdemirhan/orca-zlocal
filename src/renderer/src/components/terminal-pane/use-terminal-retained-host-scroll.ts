@@ -1,6 +1,6 @@
 import { useContext, useLayoutEffect } from 'react'
 import type { PaneManager } from '@/lib/pane-manager/pane-manager'
-import { restoreScrollStateAfterLayout } from '@/lib/pane-manager/terminal-scroll/pane-scroll'
+import { restoreScrollStateAfterFit } from '@/lib/pane-manager/terminal-scroll/pane-scroll'
 import { captureScrollState } from '@/lib/pane-manager/terminal-scroll/pane-scroll-snapshot'
 import { RetainedPaneMoveContext } from '../tab-group/retained-pane-move'
 
@@ -19,7 +19,12 @@ export function useTerminalRetainedHostScroll(
         scroll: captureScrollState(pane.terminal)
       }))
       return () =>
-        snapshots.forEach(({ terminal, scroll }) => restoreScrollStateAfterLayout(terminal, scroll))
+        snapshots.forEach(({ terminal, scroll }) =>
+          restoreScrollStateAfterFit(terminal, scroll, {
+            onRestored: () => {},
+            shouldRestore: () => true
+          })
+        )
     }
     participants.add(capture)
     return () => {

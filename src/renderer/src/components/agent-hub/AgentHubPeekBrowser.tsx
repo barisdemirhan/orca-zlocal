@@ -4,7 +4,7 @@ import { useAppStoreEntry } from '@/store/use-app-store-keys'
 import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import BrowserPane from '../browser-pane/assemble-chrome/browser-workspace-pane'
 import { DeferredBrowserContent } from '../browser-pane/assemble-chrome/DeferredBrowserContent'
-import { requestBrowserFocus } from '../browser-pane/host-guest/input/browser-focus'
+import { requestBrowserFocus } from '../../lib/browser/navigation/browser-focus'
 import { registerBrowserOverlaySlotViewport } from '../browser-pane/host-guest/viewport/browser-page-viewport'
 import { createWorkspaceClientBrowserTab } from '@/lib/workspace-client-browser-tab'
 import { resolveLocalhostHttpLinkDisplayUrl } from '@/lib/browser/navigation/http-link-routing'
@@ -141,7 +141,7 @@ export function AgentHubPeekBrowser({
       data-browser-overlay-tab-id={browserTab.id}
     >
       <div ref={setViewport} className="absolute inset-0 flex min-h-0 flex-col" />
-      <DeferredBrowserContent mountEligible>
+      <DeferredBrowserContent mountEligible retainMounted>
         <BrowserPane
           browserTab={browserTab}
           isActive={active}

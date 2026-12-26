@@ -1,5 +1,6 @@
 import { useAppStore } from '@/store'
-import type { DashboardAgentRow } from '../dashboard/rows/dashboard-agent-row'
+import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
+import type { DashboardAgentRow } from '../../lib/agent-status/presentation/dashboard-agent-row'
 import { openAgentHubMirrorInLayout } from './agent-hub-floating-arrangement'
 import {
   agentHubSidebarPopoutTarget,
@@ -18,12 +19,12 @@ export function AgentHubSidebarPopout({
 }: {
   agent: DashboardAgentRow
 }): React.JSX.Element | null {
-  const enabled = useAppStore((s) => s.settings?.experimentalAgentHub === true)
+  const enabled = useAppStoreKey('settings', (settings) => settings?.experimentalAgentHub === true)
   return enabled ? <SidebarPopout agent={agent} /> : null
 }
 
 function SidebarPopout({ agent }: { agent: DashboardAgentRow }): React.JSX.Element | null {
-  const visibleWorkspace = useAppStore((s) =>
+  const visibleWorkspace = useAppStoreFields(['activeView', 'activeWorktreeId'], (s) =>
     s.activeView === 'terminal' ? s.activeWorktreeId : null
   )
   if (!canPopOutAgentHubSidebarRow(agent, visibleWorkspace)) {

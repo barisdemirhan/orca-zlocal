@@ -10,7 +10,7 @@ import {
 import { computeAgentSessionPayloadFingerprint } from '../../../shared/agent-session/lifecycle/operations/agent-session-mutation-envelope'
 import { codexProviderHandle } from '../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle-encoding'
 import { AGENT_JOURNAL_THREAD_SCOPE } from '../../../shared/agent-session/journal/agent-session-journal-types'
-import { readTestHostJournal } from '../agent-session-journal/journal-observation.test-support'
+import { readTestHostJournal } from '../agent-session-journal/chat-reads/journal-observation.test-support'
 import { claudeAndCodexAgents } from './providers/testing/structured-agent-session-adapter-router.test-fixture'
 import type { StructuredAgentSessionAdapter } from './providers/structured-agent-session-adapter'
 import type { StructuredAgentSessionVoiceAdapter } from './structured-agent-session-voice-adapter'

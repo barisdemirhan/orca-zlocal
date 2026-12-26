@@ -3,7 +3,7 @@ import { botRefKey } from '@/lib/bot-hosts'
 import { cn } from '@/lib/class-names'
 import { BotActivityTab } from '../bots/BotActivityPanel'
 import { BotChatsTab } from '../bots/BotChatsPanel'
-import { BotConnectorsPanelBody } from '../bots/BotConnectorsPanel'
+import { BotConnectorsPanelBody } from '../bots/connectors/BotConnectorsPanel'
 import {
   BotChatOpenOverrideContext,
   type BotChatOpenOverride

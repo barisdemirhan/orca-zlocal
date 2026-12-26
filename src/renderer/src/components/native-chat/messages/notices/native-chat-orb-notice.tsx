@@ -1,4 +1,6 @@
 import { useContext } from 'react'
+import { hostCopyStatusRowText } from '@/lib/host-copy/host-copy-text'
+import type { Translate } from '@/i18n/use-translate'
 import { translate } from '@/i18n/i18n'
 import {
   isCodexMcpStartupNotice,
@@ -35,14 +37,17 @@ function nativeChatOrbNoticeText(block: NativeChatTextBlock): string | null {
   return nativeChatHookErrorSummary(block) ?? nativeChatCodexApiErrorSummary(block)
 }
 
-/** What the Orb changes about a notice; undefined `row` leaves the regular row. */
-export function useNativeChatOrbNotice(block: NativeChatTextBlock): {
+/** What the Orb or a host copy says for a notice; undefined `row` leaves the regular row. */
+export function useNativeChatOrbNotice(
+  block: NativeChatTextBlock,
+  t: Translate
+): {
   row: React.JSX.Element | undefined
-  text: string | undefined
+  text: string | null | undefined
 } {
   const orb = useContext(NativeChatPresentationContext) === 'orb'
   return {
     row: orb ? nativeChatOrbNoticeRow(block) : undefined,
-    text: orb ? (nativeChatOrbNoticeText(block) ?? undefined) : undefined
+    text: (orb ? nativeChatOrbNoticeText(block) : null) ?? hostCopyStatusRowText(block, t)
   }
 }

@@ -7,7 +7,6 @@ export type OrbRuntime = Pick<
   | 'ensureStructuredAgentSessionHost'
   | 'resolveStructuredAgentSessionCreateIntent'
   | 'getAgentProviderSessionRows'
-  | 'resolveStructuredAgentSessionLocalWorkspacePath'
   | 'getStructuredAgentCliSourceRoute'
   | 'publishStructuredAgentSessionTab'
   | 'closeMobileSessionTab'

@@ -25,8 +25,6 @@ import {
   sendPromptWithLegacyCombinedSend
 } from './active-agent-note-send-delivery'
 
-import './active-agent-note-send-result'
-
 const ACTIVE_AGENT_SEND_TIMEOUT_MS = 8000
 const WAKING_AGENT_POLL_MS = 1000
 

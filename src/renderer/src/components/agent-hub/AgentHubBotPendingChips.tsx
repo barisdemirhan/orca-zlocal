@@ -1,5 +1,5 @@
 import { translate } from '@/i18n/i18n'
-import { BotAvatar } from '../bots/BotAvatar'
+import { BotAvatar } from '../bots/avatars/BotAvatar'
 import type { Bot } from '../../../../shared/bot-types'
 
 /** Past this many waiting bots the chips fold into faces and one "+N bots" chip. */

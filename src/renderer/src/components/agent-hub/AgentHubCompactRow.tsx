@@ -1,10 +1,10 @@
 import { CornerDownLeft, SquareTerminal } from 'lucide-react'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
 import { translate } from '@/i18n/i18n'
-import { useAppStore } from '@/store'
+import { useAppStoreFields } from '@/store/use-app-store-keys'
 import { agentTypeToIconAgent } from '../../../../shared/agent-status/presentation/agent-type-icon-agent'
 import type { AgentType } from '../../../../shared/agent-status/contracts/agent-status-types'
-import { BotAvatar } from '../bots/BotAvatar'
+import { BotAvatar } from '../bots/avatars/BotAvatar'
 import { AgentHubPaneSleepAction } from './AgentHubPaneSleepAction'
 import { HubRowAction, HubRowCloseAgent, HubRowMirrorActions } from './AgentHubRowActions'
 import { HubStateIndicator } from './AgentHubStateMarks'
@@ -70,7 +70,8 @@ export function AgentHubCompactRow({
   const progress = useAgentHubProgress(mirrorTarget)
   const bot = useAgentHubBotIdentity(mirrorTarget)
   const presence = findAgentHubMirrorMembership(useAgentHubMirrors(), mirrorTarget)?.presence
-  const current = useAppStore(
+  const current = useAppStoreFields(
+    ['activeView', 'activeWorktreeId'],
     (s) =>
       worktreeId !== undefined && s.activeView === 'terminal' && s.activeWorktreeId === worktreeId
   )
