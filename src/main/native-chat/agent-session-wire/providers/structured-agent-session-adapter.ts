@@ -48,7 +48,6 @@ import type {
 } from '../startup/structured-agent-session-startup-attempt-contract'
 import type { AgentSessionCreatePhaseRecorder } from '../../../observability/agent-session-instrumentation'
 import type { AgentSessionStartFailure } from '../startup/structured-agent-session-start-failure'
-import type { StructuredAgentSessionPluginUiAdapter } from './structured-agent-session-plugin-ui-adapter'
 import type * as ProviderOpen from '../startup/structured-agent-session-provider-open-contract'
 import type { TargetAccount } from '../../../runtime/agent-session/launch/structured-agent-account-route'
 
@@ -337,6 +336,9 @@ export type StructuredAgentSessionAdapter = AdapterControls & {
     agent: string
     accountHome: AgentSessionAccountHome
     prompt: string
+    purpose?: 'conversation-name' | 'prompt-suggestion'
+    model?: string
+    signal?: AbortSignal
     shouldExecute?: () => boolean
   }): Promise<string | null>
   /** Copy the provider conversation without changing the chat’s ID; omit for CLI-based forks. */
@@ -370,7 +372,6 @@ export type StructuredAgentSessionAdapter = AdapterControls & {
   promptSuggestionReaderExpected?(sessionId: string): void
   /** Prepare an open provider session for chat deletion before closing it (e.g. interrupt/unsubscribe subtree). */
   prepareChatDelete?(sessionId: string, rootThreadIds?: readonly string[]): Promise<void>
-  pluginUi?: StructuredAgentSessionPluginUiAdapter
   /** True proves child exit; root/processless verdicts throw only after finalization (stopAgentSessionProviderRoot). */
   closeSession?(
     sessionId: string,

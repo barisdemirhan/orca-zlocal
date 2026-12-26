@@ -26,6 +26,7 @@ import { ClaudePluginSurfaces } from '../../plugin-surfaces/claude-plugin-surfac
 import { ClaudePluginUiBridge } from '../../plugin-surfaces/claude-plugin-ui-bridge'
 import { answerPluginPromptFill } from '../../plugin-surfaces/claude-plugin-ui-prompt-fill'
 import type { AgentSessionPluginSurfaceUpdate } from '../../../../shared/agent-session/plugin-surfaces/agent-session-plugin-surface-wire'
+import { ClaudeLiveSchedules } from '../../child-work/claude-live-schedules'
 import { ClaudeSlashCommandCatalog } from '../../command-catalog/claude-slash-command-catalog'
 import type { ClaudeStructuredLaunch } from '../launch/claude-structured-launch-resolution'
 import type { ClaudeAcquisitionLaunch } from '../launch/claude-structured-acquisition-launch'
@@ -122,6 +123,7 @@ export function createClaudeSessionPublication(input: {
   >
 }): { acquisition: AgentSessionAcquisition; session: ClaudeSession } {
   const acquisitionGeneration = mintClaudeAcquisitionGeneration(input.deps)
+  const childWork = new ClaudeChildWorkDecoder(input.translator?.taskInvocations)
   const linkId = input.deps.mintLinkId?.()
   const link = claudeProviderHandleLink({
     sessionId: input.launch.providerSessionId,
@@ -198,8 +200,11 @@ export function createClaudeSessionPublication(input: {
       dispatchWaiters: [],
       retiredDispatchWaiters: [],
       replayContentFallbackBlocked: false,
-      backgroundTasks: new ClaudeBackgroundTaskTracker(),
-      childWork: new ClaudeChildWorkDecoder(input.translator?.taskInvocations),
+      backgroundTasks: new ClaudeBackgroundTaskTracker(undefined, (id) =>
+        childWork.workflowMembers.has(id)
+      ),
+      childWork,
+      schedules: new ClaudeLiveSchedules(),
       // An unread catalog is unavailable, not empty.
       commands: new ClaudeSlashCommandCatalog(),
       pluginSurfaces: new ClaudePluginSurfaces(),

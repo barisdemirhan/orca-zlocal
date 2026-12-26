@@ -70,6 +70,7 @@ export function emitClaudeStructuredSessionEvent({
   if (event.type === 'ended' || event.type === 'retiring') {
     session?.delivery.dispose()
     session?.childWork.clear()
+    session?.schedules.clear()
     session?.backgroundTasks.clear()
     if (session?.pluginSurfaces.clear()) {
       session.events?.setPluginSurfaces?.({ statuses: [] })
@@ -81,6 +82,7 @@ export function emitClaudeStructuredSessionEvent({
     }
   } else if (event.type === 'message') {
     session?.childWork.observe(event.message, session.translator?.childToolOwner)
+    session?.schedules.observe(event.message)
     session?.backgroundTasks.observe(event.message, event.startsTurn === true)
   } else if (event.type === 'prompt-cancelled') {
     // Clear waiting before journaling cancellation so status cannot wait on a closed card.

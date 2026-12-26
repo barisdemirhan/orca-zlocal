@@ -9,6 +9,7 @@ import {
   withProviderDiagnostic
 } from '../../../shared/agent-session/failures/agent-session-failure'
 import { createClaudeUiControls, type ClaudeUiControls } from './claude-agent-sdk-ui-request'
+import { errorMessage } from '../../../shared/errors/error-message'
 import * as appControls from './claude-agent-sdk-mcp-app-controls'
 import { ClaudeControlRequestError } from './claude-agent-sdk-control-error'
 export { ClaudeControlRequestError } from './claude-agent-sdk-control-error'
@@ -102,7 +103,7 @@ export function runClaudeControl<T>(
   const request = Promise.resolve()
     .then(run)
     .catch((error: unknown) => {
-      const message = error instanceof Error ? error.message : String(error)
+      const message = errorMessage(error)
       if (
         error instanceof ClaudeControlRequestError ||
         error instanceof ClaudeControlRequestTimeoutError ||
@@ -252,11 +253,7 @@ export type ClaudeControlSurface = {
   setPromptSuggestionsPaused?: (paused: boolean, options?: ClaudeControlOptions) => Promise<void>
 }
 
-type InterruptingQuery = {
-  interrupt: (options?: {
-    cancelQueued?: boolean
-  }) => Promise<SDKControlInterruptResponse | undefined>
-}
+type InterruptingQuery = Pick<ClaudeControlSurface, 'interrupt'>
 
 export function createClaudeControlSurface(query: ClaudeControlQuery): ClaudeControlSurface {
   const run: RunControl = (subtype, invoke, timeoutMs = CLAUDE_DEFAULT_REQUEST_TIMEOUT_MS) => {

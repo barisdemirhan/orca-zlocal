@@ -1,3 +1,4 @@
+import { noteStructuredAgentSessionCompacted } from '../host/structured-agent-session-compacted-context'
 import type { AttachedJournal } from './structured-agent-session-attach'
 import type { AttachedOwner } from './structured-agent-session-attach-flow'
 import type { StructuredAgentSessionAttachContext } from './structured-agent-session-attach-context'
@@ -29,16 +30,7 @@ export function structuredAgentSessionAttachEventTarget(
     observeSettledTurns: (listener) =>
       context.sessions.observeSettledTurns(sessionId, attached.journal, listener),
     onCompacted: () => {
-      context.deps.turnContext?.compacted?.(sessionId)
-      void context.deps.store
-        .updateRecord(sessionId, { kind: 'clear-bot-context-keys', fence })
-        .catch((error) =>
-          context.deps.logger.warn('failed to clear bot context keys after compaction', {
-            scope: 'compaction-clear',
-            sessionId,
-            error
-          })
-        )
+      void noteStructuredAgentSessionCompacted(context.deps, sessionId, fence)
     }
   }
 }
