@@ -1,7 +1,7 @@
 /* eslint-disable max-lines -- Why: the personal turn-answer boundary read (about 20 lines) sits on top of upstream's file, already at the limit. */
 import type { SqliteRow } from '../../../sqlite/sqlite-statement'
 import {
-  JOURNAL_ASYNC_QUESTION_ROWS,
+  JOURNAL_ASYNC_QUESTION_SCANS,
   JOURNAL_PERSON_PROMPT_ROWS
 } from '../database/journal-async-question-index'
 import { hasJournalLookupIndex } from '../database/journal-sql-index-presence'
@@ -144,8 +144,10 @@ export function* sqlJournalStatusItems(
       }
       break
     case 'async-question-candidates':
-      // Newest first from the partial index; the shared rule decides which ones are questions.
-      predicates.push(JOURNAL_ASYNC_QUESTION_ROWS)
+    case 'async-question-history':
+      // Newest first; callers stop early, so pages start at one row and grow.
+      predicates.push(JOURNAL_ASYNC_QUESTION_SCANS[selection.kind])
+      limit = 1
       break
     case 'assistant-exists':
       predicates.push("message_role='assistant'")

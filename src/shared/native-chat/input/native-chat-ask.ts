@@ -1,7 +1,10 @@
 import { nativeChatAskScanOrder } from './questions/native-chat-ask-order'
 import { isMultiSelectQuestion } from './questions/native-chat-ask-multi-select'
 import { askOptionPreview } from './questions/native-chat-ask-option-preview'
+import { BotItemAsyncQuestionAnswers } from './questions/bot-item-async-question-answers'
 import type {
+  AsyncQuestionContributor,
+  AsyncQuestionSourceScope,
   AskOption,
   AskPrompt,
   AskQuestion,
@@ -19,6 +22,11 @@ import {
   quotedByQueuedAnswer,
   withoutPendingQueuedAnswers
 } from './questions/native-chat-ask-answer'
+
+export type {
+  AsyncQuestionContributor,
+  AsyncQuestionSourceScope
+} from './questions/native-chat-ask-types'
 
 const QUESTION_TOOL_PARSERS = new Map<string, InteractiveQuestionParser>()
 
@@ -131,24 +139,6 @@ export function extractPendingAsk(messages: readonly NativeChatMessage[]): AskPr
   return scan.blocking ?? aggregateAsyncQuestions(scan.contributors)
 }
 
-export type AsyncQuestionContributor = {
-  sourceRowId: string
-  /** Parsed async-call slot before dedupe, independent of unrelated blocks and question text. */
-  callSlot: number
-  timestamp: number | null
-  questions: AskQuestion[]
-  responseMode: 'message'
-}
-
-export type AsyncQuestionSourceScope =
-  | { kind: 'journal'; agent: string | null; sessionId: string | null; epoch: string | null }
-  | {
-      kind: 'transcript'
-      agent: string | null
-      sessionId: string | null
-      transcriptPath: string | null
-    }
-
 /** Shared source fields only; host/view routing still owns each local dismissal cache. */
 export function asyncQuestionSourceScope(source: AsyncQuestionSourceScope): string {
   return source.kind === 'journal'
@@ -240,6 +230,7 @@ export function createPendingAskScanner(): {
   let answerPending = false
   const asyncSlots = new Map<string, number>()
   const asyncCallIds = new Set<string>()
+  const itemAnswers = new BotItemAsyncQuestionAnswers()
   const resetBlocking = (): void => {
     outstanding = 0
     pendingDepth = -1
@@ -250,6 +241,7 @@ export function createPendingAskScanner(): {
     contributors = []
     answerPending = false
     asyncCallIds.clear()
+    itemAnswers.clear()
   }
   const append = (message: NativeChatMessage): readonly AsyncQuestionContributor[] => {
     const accepted: AsyncQuestionContributor[] = []
@@ -261,6 +253,12 @@ export function createPendingAskScanner(): {
       contributors = withoutPendingQueuedAnswers(contributors, message)
       // A held steer may wait out a long turn: like its queue card, it leaves unquoted questions open.
       answerPending = message.steers ? answerPending : contributors.length > 0
+    }
+    if (message.botItemNote) {
+      contributors = itemAnswers.apply(message.botItemNote, contributors)
+      if (!contributors.length) {
+        answerPending = false
+      }
     }
     for (const block of message.blocks) {
       if (block.type === 'tool-call') {

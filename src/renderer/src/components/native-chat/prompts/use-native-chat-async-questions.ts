@@ -139,6 +139,10 @@ export function useNativeChatAsyncQuestions({
       ),
     [contributors, sourceScope, hidden, heldSteers]
   )
+  const hideAnswered = useCallback(
+    (ids: readonly string[]) => dismissals.hideAsync(scopeKey, ids),
+    [scopeKey]
+  )
   const prompt = useMemo(() => promptForQueue(queuedTexts), [promptForQueue, queuedTexts])
   useEffect(() => {
     const text = scan ? takeNewAsyncQuestions(seen, sourceKey, scan.contributors, structure) : ''
@@ -170,6 +174,7 @@ export function useNativeChatAsyncQuestions({
     heldSteers,
     blocking: scan?.blocking ?? null,
     dismiss,
+    hideAnswered,
     ownerKey: JSON.stringify([scopeKey, viewKey])
   }
 }

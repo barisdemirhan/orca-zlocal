@@ -10,6 +10,8 @@ import {
 } from '../../native-chat/input/native-chat-ask'
 import { isDeliveredNativeChatUserMessage } from '../../native-chat/input/questions/native-chat-ask-answer'
 import { projectStructuredAgentSessionMessages } from './structured-agent-session-message-projection'
+import { projectStructuredItemToNativeChat } from './structured-agent-session-projection'
+import { projectBotItemNoteItem } from '../../structured-automation-saved-projection'
 import type { NativeChatMessage } from '../../native-chat/native-chat-types'
 import { normalizeOptionalMultilineField } from '../../agent-status/contracts/agent-status-field-normalization'
 import { AGENT_STATUS_ASSISTANT_MESSAGE_MAX_LENGTH } from '../../agent-status/contracts/agent-status-types'
@@ -38,7 +40,11 @@ export function newestOpenStructuredAgentSessionAsyncQuestion(
   const messages = projectStructuredAgentSessionMessages(
     items.filter(isStructuredAgentSessionAsyncQuestionRow),
     [],
-    submissions
+    submissions,
+    (rows) =>
+      rows.flatMap(
+        (row) => projectBotItemNoteItem(row) ?? projectStructuredItemToNativeChat(row) ?? []
+      )
   )
   const start = messages.findLastIndex(isDeliveredNativeChatUserMessage)
   const open = scanPendingAsks(messages.slice(Math.max(start, 0))).contributors.at(-1)
