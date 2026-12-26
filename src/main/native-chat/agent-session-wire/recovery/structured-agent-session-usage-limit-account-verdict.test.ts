@@ -110,3 +110,91 @@ it('keeps a stop on several windows held after a redemption', async () => {
     resetsAt
   )
 })
+
+const HOUR = 3_600_000
+const STOPPED = 1_798_196_400_000
+const DEADLINE = 1_798_322_340_000
+const limitWindow = (usedPercent: number, windowMinutes: number, resetsAt: number | null) => ({
+  usedPercent,
+  windowMinutes,
+  resetsAt,
+  resetDescription: null
+})
+const verdictReset = (
+  cut: Partial<Parameters<typeof accountHoldVerdict>[0]['cut']>,
+  windows: Partial<ProviderRateLimits>,
+  model?: string
+) => {
+  const updatedAt = STOPPED + 20 * HOUR
+  const provider = windows.provider ?? 'codex'
+  const reading: ProviderRateLimits = {
+    provider,
+    session: null,
+    weekly: null,
+    updatedAt,
+    status: 'ok',
+    error: null,
+    ...windows
+  }
+  const { resetsAt } = accountHoldVerdict({
+    cut: { turnItemId: 'turn', resetsAt: DEADLINE, turnEndedAt: STOPPED, ...cut },
+    movedCut: false,
+    awaitingRoom: false,
+    relaunched: false,
+    scope: {
+      scope: 'host',
+      account: { key: 'login', read: () => reading, refresh: () => false }
+    },
+    hold: { cut: 'turn' },
+    demand: recordQuotaDemand({ provider, options: { model } }),
+    now: updatedAt + 60_000,
+    roomAt: () => undefined
+  })
+  return resetsAt === updatedAt ? 'continues' : resetsAt === DEADLINE ? 'waits' : resetsAt
+}
+
+it('continues a deadline-only stop once the provider restarts its window early', () => {
+  const nextReset = DEADLINE + 144 * HOUR
+  const weekly = limitWindow(2, 10_080, nextReset)
+  expect(verdictReset({}, { weekly })).toBe('continues')
+  expect(verdictReset({}, { weekly: limitWindow(70, 10_080, nextReset) })).toBe('continues')
+  expect(verdictReset({ window: 'weekly' }, { weekly: limitWindow(70, 10_080, nextReset) })).toBe(
+    'continues'
+  )
+  expect(verdictReset({}, { weekly: limitWindow(100, 10_080, nextReset) })).not.toBe('continues')
+  expect(verdictReset({}, { weekly: limitWindow(2, 10_080, DEADLINE + 60_000) })).toBe('waits')
+  expect(
+    verdictReset(
+      {},
+      {
+        session: limitWindow(1, 300, STOPPED + 24 * HOUR),
+        weekly: limitWindow(80, 10_080, DEADLINE)
+      }
+    )
+  ).toBe('waits')
+  expect(verdictReset({ window: 'credits' }, { weekly })).toBe('waits')
+  expect(verdictReset({}, { weekly, usageMetadata: { source: 'live-session' } })).toBe('waits')
+  // The retry was refused, so an idle window cannot prove a second reset.
+  expect(verdictReset({ chain: 1 }, { weekly: limitWindow(0, 10_080, nextReset) })).toBe('waits')
+})
+
+it('continues a Claude model stop once the chat runs a model with its own room', () => {
+  const windows: Partial<ProviderRateLimits> = {
+    provider: 'claude',
+    session: limitWindow(10, 300, STOPPED + 22 * HOUR),
+    weekly: limitWindow(40, 10_080, DEADLINE),
+    fableWeekly: limitWindow(100, 10_080, DEADLINE)
+  }
+  const cut = usageLimitFromBlockers([
+    { provider: 'claude', scope: 'fableWeekly', resetsAt: DEADLINE }
+  ])
+  expect(verdictReset({ ...cut }, windows, 'claude-opus-5-6')).toBe('continues')
+  expect(verdictReset({ ...cut }, windows, 'claude-fable-5-2')).toBe('waits')
+  expect(
+    verdictReset(
+      { ...cut },
+      { ...windows, weekly: limitWindow(100, 10_080, DEADLINE) },
+      'claude-opus-5-6'
+    )
+  ).toBe('waits')
+})
