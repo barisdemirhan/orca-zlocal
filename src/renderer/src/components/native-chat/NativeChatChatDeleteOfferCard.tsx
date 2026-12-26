@@ -5,7 +5,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { useCardBot } from '@/lib/bot-catalog'
-import { BotAvatar } from '../bots/BotAvatar'
+import { BotAvatar } from '../bots/avatars/BotAvatar'
 import { botErrorMessage } from '../bots/bot-presentation'
 import type { BotChatDeleteOffer } from '../../../../shared/bots/chat-manage/bot-chat-delete-offer'
 import {

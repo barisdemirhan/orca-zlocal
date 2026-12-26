@@ -101,6 +101,7 @@ const chatSchema = lazyZodSchema(() =>
         paneKey: z.string().optional()
       })
     ),
+    foldableRunOf: salvagedOptional('foldableRunOf', z.string()),
     preview: salvagedOptional('preview', z.string()),
     archivedAt: salvagedOptional('archivedAt', z.number()),
     pinnedAt: salvagedOptional('pinnedAt', z.number()),
