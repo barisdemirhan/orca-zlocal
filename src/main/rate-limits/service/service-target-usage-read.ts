@@ -46,6 +46,7 @@ export abstract class RateLimitServiceTargetUsageRead extends RateLimitServiceAc
       return { outcome: 'staleOffer' }
     }
     const generation = this.claudeFetchGeneration
+    const source = this.usageReadingAccounts.claude
     const controller = this.beginFetchCycle()
     this.claudeResetInFlight = true
     try {
@@ -67,10 +68,19 @@ export abstract class RateLimitServiceTargetUsageRead extends RateLimitServiceAc
         resolveAuthPreparation: () => this.claudeAuthPreparationResolver?.(host),
         getCurrentReading: () => this.usageReading('claude'),
         getNetworkProxySettings: () => this.networkProxySettingsResolver?.(),
-        refreshClaude: () =>
-          isStopped()
+        refreshClaude: (redeemed) => {
+          if (
+            redeemed &&
+            source &&
+            source === this.usageReadingAccounts.claude &&
+            generation === this.claudeFetchGeneration
+          ) {
+            this.usageReadingAccounts.claude = { ...source, redeemedAt: Date.now() }
+          }
+          return isStopped()
             ? Promise.resolve()
-            : this.fetchClaudeOnly({ force: true, explicit: true, allowDisabled: true }),
+            : this.fetchClaudeOnly({ force: true, explicit: true, allowDisabled: true })
+        },
         invalidateChargedAccountCache: () => {
           this.inactiveClaudeAccountsGeneration += 1
           const key = options.accountId ?? hostSystemDefaultUsageId('claude', { runtime: 'host' })

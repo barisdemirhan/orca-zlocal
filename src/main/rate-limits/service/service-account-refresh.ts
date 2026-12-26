@@ -63,7 +63,9 @@ export abstract class RateLimitServiceAccountRefresh extends RateLimitServiceIna
   }
 
   /** The home and auth provenance the selected host-runtime reading was taken under. */
-  usageReadingAccount(provider: 'claude' | 'codex'): { home: string; provenance: string } | null {
+  usageReadingAccount(
+    provider: 'claude' | 'codex'
+  ): { home: string; provenance: string; redeemedAt?: number } | null {
     return this.usageReadingAccounts[provider] ?? null
   }
 
