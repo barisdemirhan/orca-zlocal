@@ -35,6 +35,10 @@ const SERVICE_GROUPS = [
     ]
   }),
   group(
+    ['agentSettings.'],
+    async () => (await import('./agent-settings/agent-settings')).AGENT_SETTINGS_METHODS
+  ),
+  group(
     ['clientWrite.'],
     async () => (await import('./client-writes/client-write-methods')).CLIENT_WRITE_METHODS
   ),

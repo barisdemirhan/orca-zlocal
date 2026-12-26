@@ -1,4 +1,5 @@
 import { normalizeJiraQuickFilterState } from '../../../../../shared/jira/jira-quick-filters'
+import * as policy from '../agent-settings/agent-settings-policy'
 import { JiraQuickFilterStateParam } from '../../../../../shared/rpc-contract/jira/jira-quick-filter-params'
 import {
   normalizeJiraSavedFilterState,
@@ -118,8 +119,8 @@ export const CLIENT_UI_METHODS = [
     permission: 'settings-write',
     share: 'not-shared',
     params: AgentLaunchSettingsMutation,
-    handler: async (params, { runtime }) => ({
-      settings: await runtime.clientSettings.mutateAgentLaunch(params)
+    handler: async (params, { runtime, caller }) => ({
+      settings: await runtime.clientSettings.mutateAgentLaunch(policy.humanOnly(caller, params))
     })
   }),
   defineMethod({
@@ -155,19 +156,15 @@ export const CLIENT_UI_METHODS = [
       ) {
         throw new Error('Change automatic account switching from Orca Settings on desktop.')
       }
-      // The URL names the server that receives ORCA_GITEA_TOKEN, so only a person may repoint it.
-      if (params.giteaApiBaseUrl !== undefined && (plugin || isAgentRpcCaller(caller))) {
-        throw new InvalidArgumentError('Change the Gitea server URL from Orca Settings.')
-      }
-      // Redirecting the workspace root changes where host worktrees live, so only a person may change it.
-      if (params.workspaceDir !== undefined && (plugin || isAgentRpcCaller(caller))) {
-        throw new InvalidArgumentError('Change the workspace folder from Orca Settings.')
-      }
+      policy.assertPersonOnlySettings(params, Boolean(plugin) || isAgentRpcCaller(caller))
       if (params.botsEnabled !== undefined) {
         assertTeamAllowsBots()
       }
       return {
-        settings: projectSettingsForCaller(await runtime.clientSettings.update(params), context),
+        settings: projectSettingsForCaller(
+          await runtime.clientSettings.update(policy.agentChecked(runtime, caller, params)),
+          context
+        ),
         ...(botsBlockedByTeam() ? { botsBlockedByTeam: true } : {})
       }
     }
