@@ -2,7 +2,7 @@
 import { Node } from '@tiptap/core'
 import { Editor } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
-import { afterEach, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import {
   botMentionSpec,
   botMentionText,
@@ -10,7 +10,12 @@ import {
 } from '../../../../../../shared/native-chat/input/composer/dom/bot-mention'
 import { createPromptTextMapping } from '../../../../../../shared/native-chat/input/composer/dom/prompt-text'
 import { nativeChatPromptPillKey } from './native-chat-prompt-pill-keys'
-import { BOT_MENTION_NODE } from './native-chat-prompt-document-text'
+import { nativeChatPromptPills, promptText } from './native-chat-prompt-document'
+import {
+  BOT_MENTION_NODE,
+  PROJECT_MENTION_NODE,
+  restorePromptBotMentions
+} from './native-chat-prompt-document-text'
 
 let editor: Editor | undefined
 afterEach(() => editor?.destroy())
@@ -24,6 +29,33 @@ function mentions(doc: Editor['state']['doc']): Record<string, unknown>[] {
   })
   return found
 }
+
+describe('a project or workspace mention in the composer', () => {
+  const PICKED =
+    'in [Project: api \\[v2\\]](project:r1) on [Workspace: fix](workspace:r1%3A%3A%2Ftmp%2Ffix) vs [Project: api \\[v2\\]](project:r1) and [Project: odd](workspace:w1)'
+
+  it('becomes a pill, keeps repeats and reads back as the exact token', () => {
+    editor = new Editor({
+      extensions: [StarterKit, ...nativeChatPromptPills],
+      content: restorePromptBotMentions({
+        type: 'doc',
+        content: [{ type: 'paragraph', content: [{ type: 'text', text: PICKED }] }]
+      })
+    })
+    const picked: unknown[] = []
+    editor.state.doc.descendants((node) => {
+      if (node.type.name === PROJECT_MENTION_NODE) {
+        picked.push([node.attrs.kind, node.attrs.id, node.attrs.name])
+      }
+    })
+    expect(picked).toEqual([
+      ['project', 'r1', 'api [v2]'],
+      ['workspace', 'r1::/tmp/fix', 'fix'],
+      ['project', 'r1', 'api [v2]']
+    ])
+    expect(promptText(editor.state.doc)).toBe(PICKED)
+  })
+})
 
 it('round-trips raw UTF-16 offsets and edits each mention as a single atom', () => {
   const local = '[Bot: Relay Scout](bot:b1)'

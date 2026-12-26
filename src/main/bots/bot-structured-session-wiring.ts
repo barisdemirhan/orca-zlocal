@@ -31,7 +31,7 @@ import type { BotTurnNotes } from './bot-turn-notes'
 import { botFirstRun } from './bot-first-run'
 import { botOwnSkillFolders } from './bot-own-skills'
 import { botTurnChatApps, createBotSessionInstructionsResolver } from './bot-session-instructions'
-import { createBotSessionMentions } from './bot-session-mentions'
+import { createBotAndProjectSessionMentions } from './bot-session-mentions'
 import type { BotController } from './bot-controller'
 import type { BotWorkRecord } from './bot-work-record'
 import {
@@ -208,7 +208,7 @@ export function botStructuredSessionWiring(
       disabled
     }
   }
-  const mentions = createBotSessionMentions({ botById, ...deps })
+  const mentions = createBotAndProjectSessionMentions({ botById, ...deps })
   const baseInstructions = createBotSessionInstructionsResolver(turnContext, deps.imessageBotId)
   return {
     resolveSessionInstructions: async (record, launchDirectory, linkedSkills, eachStart) => {

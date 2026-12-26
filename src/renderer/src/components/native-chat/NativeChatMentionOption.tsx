@@ -12,7 +12,7 @@ import {
   type NativeChatRoomMention
 } from './composer/native-chat-composer-types'
 
-function Highlighted({
+export function Highlighted({
   text,
   hits,
   muted = false
