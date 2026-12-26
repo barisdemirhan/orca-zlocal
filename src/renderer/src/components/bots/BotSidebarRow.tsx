@@ -62,6 +62,8 @@ export type BotSidebarRowProps = {
   needsYou?: React.ReactNode
   /** The second line, under the name. */
   line: React.ReactNode
+  /** A hover control before the chevron, such as the Agent Hub's Pop out. */
+  popOut?: React.ReactNode
   /** At the end of the second line, such as new suggestions. */
   lineEnd?: React.ReactNode
   /** What the workspaces folded under it do, which its corner shows too. */
@@ -138,6 +140,7 @@ export function BotSidebarRow({
   age,
   needsYou = null,
   line,
+  popOut = null,
   lineEnd = null,
   foldedStatus = null,
   fold = null,
@@ -268,7 +271,8 @@ export function BotSidebarRow({
                         badge: needsYou,
                         // Its picture alone says so; the fold control must too.
                         describedBy: badgeStatus === 'working' && !stopTip ? statusId : undefined,
-                        fold
+                        fold,
+                        menu: popOut
                       })}
                 >
                   <WorktreeTitleInlineRename

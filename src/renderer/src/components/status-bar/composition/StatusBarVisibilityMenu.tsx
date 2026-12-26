@@ -1,3 +1,4 @@
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import React from 'react'
 import {
   DropdownMenu,
@@ -7,8 +8,9 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { isAppRailOn } from '@/components/app-rail/app-rail-layout'
-import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
 import { useAppStoreFields } from '@/store/use-app-store-keys'
+import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
+import { AgentHubStatusBarMenuItem } from '../../agent-hub/AgentHubStatusBarMenuItem'
 import { useTranslate } from '@/i18n/use-translate'
 import { StatusBarPluginsMenuItem } from './StatusBarPluginsMenuItem'
 import { statusBarVisibilityItems } from './status-bar-visibility-items'
@@ -20,6 +22,10 @@ export function StatusBarVisibilityMenu({
   controller: StatusBarController
 }): React.JSX.Element {
   const t = useTranslate()
+  const agentHubEnabled = useAppStoreKey(
+    'settings',
+    (settings) => settings?.experimentalAgentHub === true
+  )
   const {
     detectedAgentIds,
     menuOpen,
@@ -62,6 +68,7 @@ export function StatusBarVisibilityMenu({
             </DropdownMenuCheckboxItem>
           )
         )}
+        {agentHubEnabled && !isPairedWebClientWindow() ? <AgentHubStatusBarMenuItem /> : null}
         {showPlugins ? (
           <>
             <DropdownMenuSeparator />

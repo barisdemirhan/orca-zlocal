@@ -187,6 +187,7 @@ export type BotHostUpdates = Omit<BotUpdateParams['updates'], 'setupEdit'> &
     | 'itemsSeen'
     | 'itemsCleared'
     | 'itemActivityMarks'
+    | 'role'
     | 'shares'
     | 'slackPending'
   > & {

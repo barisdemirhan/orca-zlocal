@@ -53,6 +53,7 @@ export function BotRowText({
   secondLineEnd = null,
   fold = null,
   menu = null,
+  wideMenu = false,
   badge = null,
   describedBy
 }: {
@@ -64,6 +65,8 @@ export function BotRowText({
   /** A button, or only the arrow (`onToggle` left out) where the whole row folds. */
   fold?: BotRowFold | { open: boolean } | null
   menu?: React.ReactNode
+  /** The menu holds two buttons, so more of the text fades under them. */
+  wideMenu?: boolean
   /** What waits on the owner, in the time's place. Hover never covers it. */
   badge?: React.ReactNode
   /** The id of what else the fold control says, such as its picture's status. */
@@ -78,7 +81,9 @@ export function BotRowText({
     '-m-1 p-1 not-can-hover:pr-7',
     // Fades the text under the controls in place, so nothing moves.
     menu
-      ? 'row-end-active:mask-[linear-gradient(to_left,transparent_48px,#000_60px)]'
+      ? wideMenu
+        ? 'row-end-active:mask-[linear-gradient(to_left,transparent_76px,#000_88px)]'
+        : 'row-end-active:mask-[linear-gradient(to_left,transparent_48px,#000_60px)]'
       : fold && 'row-end-active:mask-[linear-gradient(to_left,transparent_20px,#000_32px)]'
   )
   const nameLine = (

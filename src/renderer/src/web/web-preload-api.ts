@@ -1,4 +1,5 @@
 import type { PreloadApi } from '../../../preload/api-types'
+import { createDisabledAgentHubOrbApi } from '../../../shared/agent-hub-orb-client'
 import type { StatsSummary } from '../../../shared/diagnostics/process-stats-types'
 import { MAIN_WINDOW_KEY } from '../../../shared/window-ownership/window-claims'
 import { createWebE2EApi } from './preload-api/app/web-e2e-api'
@@ -59,6 +60,7 @@ import { createWebUiApi } from './preload-api/preferences/web-ui-api'
 import { createUpdaterApi } from './preload-api/app/web-updater-api'
 import { createWebWorkspacePortsApi } from './preload-api/host-capabilities/web-workspace-ports-api'
 import { createWebLinkPreviewApi } from './preload-api/browser/web-link-preview-api'
+import { createWebHostNamesApi } from './preload-api/web-host-names-api'
 import { createWorkspaceCleanupApi } from './preload-api/workspaces/web-workspace-cleanup-api'
 import { createWebWorkspaceSpaceApi } from './preload-api/workspaces/web-workspace-space-api'
 import { createWebWorkspaceSessionApi } from './preload-api/workspaces/web-workspace-session-api'
@@ -83,6 +85,7 @@ function createWebPreloadApi(): Omit<Partial<PreloadApi>, 'settings' | 'plugins'
     ...createWebPlatformApi(),
     ...createWebWorkspacePortsApi(),
     linkPreview: createWebLinkPreviewApi(),
+    ...createWebHostNamesApi(),
     ...createWebOrcaProfilesApi(),
     ...createWebE2EApi(),
     ...createWebSettingsApi(),
@@ -111,6 +114,7 @@ function createWebPreloadApi(): Omit<Partial<PreloadApi>, 'settings' | 'plugins'
     ...createWebOnboardingApi(),
     ...createWebGithubCacheApi(),
     runtime: createWebRuntimeApi(),
+    agentHub: { orb: createDisabledAgentHubOrbApi() },
     nativeChat: createWebNativeChatApi(),
     speech: createWebSpeechApi(),
     runtimeEnvironments: createRuntimeEnvironmentsApi(),

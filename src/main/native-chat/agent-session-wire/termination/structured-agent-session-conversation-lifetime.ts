@@ -36,7 +36,7 @@ import type {
 import { StructuredAgentSessionIdleSweep } from './structured-agent-session-idle-sweep'
 import { AGENT_SESSION_NOT_ATTACHED } from '../operations/structured-agent-session-mutation-refusals'
 import { deferredStructuredAgentSessionLogger } from '../host/structured-agent-session-logger'
-import { sameProviderChild } from '../host/structured-agent-session-provider-child'
+import { holdsChild, sameProviderChild } from '../host/structured-agent-session-provider-child'
 import { stopClosedChat } from './structured-agent-session-closed-chat-stop'
 import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import {
@@ -190,7 +190,7 @@ export function createStructuredAgentSessionConversationLifetime(
         !!record && !!deps().hasOpenDispatch?.(record, sessions.get(id)?.lastProviderTurnCommit)
       )
     },
-    providerHoldsDispatch: (id) => deps().adapter.holdsDispatch?.(id) === true,
+    providerHoldsDispatch: (id) => holdsChild(deps().adapter, id),
     confirmIdle: (sessionId) => deps().adapter.confirmIdle?.(sessionId),
     reconcileStaleChildWork: (sessionId) =>
       deps().adapter.reconcileStaleChildWork?.(sessionId) ?? false,

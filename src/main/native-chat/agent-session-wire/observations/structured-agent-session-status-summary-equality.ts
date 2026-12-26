@@ -1,3 +1,4 @@
+import { automationTurnResultsEqual } from '../../../../shared/automations/automation-turn-result'
 import { agentProviderSessionsEqual } from '../../../../shared/agent-session/lifecycle/resume/agent-provider-session-equality'
 import type { AgentSessionStatusSummary } from '../../../../shared/agent-session/agent-session-wire'
 import { agentSessionBackgroundTasksEqual } from '../../../../shared/agent-session/background-tasks/agent-session-background-task-wire'
@@ -75,6 +76,7 @@ export function structuredStatusSummariesEqual(
     stagedTargetSelectionsEqual(a.stagedTargetSelection, b.stagedTargetSelection) &&
     botLatestRequestsEqual(a.botLatestRequest, b.botLatestRequest) &&
     agentSessionForkNamingEqual(a.forkedFrom, b.forkedFrom) &&
+    automationTurnResultsEqual(a.automationTurn, b.automationTurn) &&
     agentSessionBackgroundTasksEqual(a.backgroundTasks, b.backgroundTasks) &&
     structuredStatusChildrenEqual(a.children, b.children) &&
     agentProviderSessionsEqual(undefined, a.providerSession, b.providerSession)

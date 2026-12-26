@@ -119,6 +119,7 @@ function parseClaudeUsageSourceRecord(
     sessionId,
     timestamp: parsed.timestamp,
     model: labelClaudeModelForSpeed(parsed.message?.model ?? null, usage?.speed),
+    ...(parsed.isSidechain !== undefined ? { isSidechain: parsed.isSidechain } : {}),
     cwd: parsed.cwd ?? null,
     gitBranch: parsed.gitBranch ?? null,
     // Forks rewrite sessionId; message IDs and UUID fallbacks preserve ownership across files.

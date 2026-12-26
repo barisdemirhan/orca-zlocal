@@ -4,6 +4,7 @@ import {
   FileText,
   LayoutGrid,
   MessagesSquare,
+  Orbit,
   Rocket,
   Search,
   UserRoundCheck,
@@ -33,7 +34,8 @@ export const CATEGORY_ICONS = {
   support: MessagesSquare,
   planning: FileText,
   ops: Wrench,
-  personal: UserRoundCheck
+  personal: UserRoundCheck,
+  hub: Orbit
 }
 
 export function BotTemplatesToolbar({

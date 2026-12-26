@@ -34,8 +34,10 @@ import {
   isLocalBotHomeDirectory,
   lookupFolderWorkspace
 } from '../../../workspaces/cleanup/chat-history/deleted-bot-home-paths'
-import type { AgentSessionAccountHome } from '../../../../shared/agent-session/lifecycle/accounts/agent-session-account-home'
+import type { StructuredAgentAccountHomeResolver } from './structured-session-account-home-resolver'
 import type { StructuredAgentId } from '../../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle'
+
+type CreateSupportOptions = StructuredAgentCreateSupportOptions & { cwd?: string }
 
 export abstract class OrcaRuntimeWithGetStructuredAgentSessionCreateSupport extends OrcaRuntimeWithGetWorktreePs {
   protected abstract restoreStructuredAgentSessionTabsOnce(): Promise<void>
@@ -54,17 +56,18 @@ export abstract class OrcaRuntimeWithGetStructuredAgentSessionCreateSupport exte
   async getStructuredAgentSessionCreateSupport(
     place: string | { repo: string },
     agent: StructuredAgentId,
-    options?: StructuredAgentCreateSupportOptions
+    options?: CreateSupportOptions
   ): ReturnType<typeof structuredAgentCreateSupportAt> {
+    const { cwd, ...supportOptions } = options ?? {}
     const accountHome = () => this.resolveStructuredAgentAccountHome(agent, 'read')
-    const at = { ...options, agent, runtime: this, accountHome }
+    const at = { ...supportOptions, agent, runtime: this, accountHome }
     if (typeof place === 'string') {
       const target = () => this.resolveRuntimeFileTarget(place)
-      const location = await this.structuredSessionLocations.resolve(place)
+      const location = await this.structuredSessionLocations.resolve(place, cwd)
       return structuredAgentCreateSupportAt({
         ...at,
         location,
-        workspacePath: async () => (await target()).worktree.path
+        workspacePath: async () => cwd ?? (await target()).worktree.path
       })
     }
     const repo = await this.resolveRepoSelector(place.repo)
@@ -113,7 +116,8 @@ export abstract class OrcaRuntimeWithGetStructuredAgentSessionCreateSupport exte
       : undefined
     const botHomeFolder = botFolder && !botFolder.connectionId ? botFolder.folderPath : undefined
     const hostLaunchDirectory = isFloatingWorkspaceSelector(input.worktree)
-      ? (await this.resolveRuntimeFileTarget(input.worktree)).worktree.path
+      ? (input.hostLaunchDirectory ??
+        (await this.resolveRuntimeFileTarget(input.worktree)).worktree.path)
       : isLocalBotHomeDirectory(botHomeFolder)
         ? botHomeFolder
         : undefined
@@ -141,22 +145,11 @@ export abstract class OrcaRuntimeWithGetStructuredAgentSessionCreateSupport exte
 
   protected async resolveStructuredAgentSessionIntent(
     input: StructuredAgentSessionCreateIntentInput,
-    resolveAccountHome:
-      | ((
-          context: {
-            launchEnv: NodeJS.ProcessEnv
-            location: {
-              executionHostId: string
-              wslDistro: string | null
-              workspaceId: string
-              workspaceKind: 'folder' | 'git-worktree'
-            }
-          },
-          permissionMode?: string
-        ) => AgentSessionAccountHome | Promise<AgentSessionAccountHome>)
-      | null
+    resolveAccountHome: StructuredAgentAccountHomeResolver
   ): Promise<AgentSessionAttachParams & { hostLaunchDirectory?: string }> {
-    const support = await this.getStructuredAgentSessionCreateSupport(input.worktree, input.agent, {
+    const { worktree, agent, hostLaunchDirectory: cwd } = input
+    const support = await this.getStructuredAgentSessionCreateSupport(worktree, agent, {
+      cwd,
       resumesConversation: input.resumeFrom !== undefined
     })
     // Adopting a conversation reads the agent's own transcript, so only an agent registered with an
@@ -176,7 +169,7 @@ export abstract class OrcaRuntimeWithGetStructuredAgentSessionCreateSupport exte
       input.agent,
       input.seedSource ?? 'configured'
     )
-    const location = await this.structuredSessionLocations.resolve(input.worktree)
+    const location = await this.structuredSessionLocations.resolve(input.worktree, cwd)
     const definition = requireRegisteredStructuredAgent(input.agent)
     const host = getStructuredAgentSessionHost()
     const committedReplay = resolveCommittedStructuredAgentSessionAdoptionIntent({

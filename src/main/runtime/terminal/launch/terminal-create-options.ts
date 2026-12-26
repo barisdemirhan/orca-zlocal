@@ -19,6 +19,7 @@ import type { SpawnIntent } from '../../../../shared/terminal/pty/admission/spaw
 import type { PtyHistorySeed } from '../../../providers/pty/provider-contract'
 
 export type TerminalCreateOptions = {
+  callerTerminalHandle?: string
   command?: string
   /** Raw RPC command, checked against the chat store only when the resolved host runs it here. */
   checkResume?: 'command' | 'saved'

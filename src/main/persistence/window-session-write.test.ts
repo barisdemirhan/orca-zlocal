@@ -259,6 +259,7 @@ const FIELDS: {
       (w) => `${w.n}-closed`,
       (w) => ({ closedAt: NOW, worktreeId: w.id })
     ),
+  terminalSpawnedByPaneKey: () => undefined,
   closedTerminalPanesByPaneKey: (ws) =>
     by(
       ws,

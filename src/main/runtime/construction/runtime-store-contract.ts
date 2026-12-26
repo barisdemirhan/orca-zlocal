@@ -1,6 +1,8 @@
+/* eslint-disable max-lines -- Why: the agent-hub settings import is one line over upstream's 300; it stays a one-line hook into this file. */
 import type { Store } from '../../persistence/loading-store/store'
 import type { NativeChatPromptSuggestionSettingsSlice } from '../../../shared/native-chat/settings/native-chat-appearance-settings'
 import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
+import type { RuntimeStoreAgentHubSettings } from './runtime-store-agent-hub-settings'
 import type { VoiceSettings } from '../../../shared/speech/speech-types'
 
 export type RuntimeStore = {
@@ -294,7 +296,8 @@ export type RuntimeStore = {
     aiVaultSearch?: GlobalSettings['aiVaultSearch']
     sourceControlAi?: GlobalSettings['sourceControlAi']
     commitMessageAi?: GlobalSettings['commitMessageAi']
-  } & NativeChatPromptSuggestionSettingsSlice &
+  } & RuntimeStoreAgentHubSettings &
+    NativeChatPromptSuggestionSettingsSlice &
     Pick<GlobalSettings, 'nativeChatCiResultLines' | 'nativeChatLinkBareGitHubReferences'>
   updateSettings?: (
     updates: Partial<GlobalSettings>,

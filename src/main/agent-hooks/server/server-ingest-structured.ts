@@ -103,6 +103,7 @@ export abstract class AgentHookServerIngestStructured extends AgentHookServerIng
       status: summary.status,
       childWork,
       turnOutcome: summary.turnOutcome,
+      automationTurn: summary.automationTurn,
       ...(summary.stopping ? { stopping: summary.stopping } : {}),
       ...(summary.awaitsAnswer ? { awaitsAnswer: summary.awaitsAnswer } : {}),
       ...(summary.attentionAsksOnlyQuestions

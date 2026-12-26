@@ -22,6 +22,11 @@ import {
 } from '../../../../../../../shared/native-chat/input/session-options/native-chat-session-option-labels'
 import { sayNativeChatSessionOptionTranslated as say } from './native-chat-session-option-labels-text'
 import type { NativeChatOptionPickerRequest } from './native-chat-option-picker-request'
+import {
+  NO_PENDING_PICKS,
+  withPendingValue,
+  type PendingPick
+} from './native-chat-session-option-pending'
 import { runSessionOptionSurfaceCall } from './native-chat-session-option-surface-call'
 import { NativeChatModelCombobox } from './NativeChatModelCombobox'
 import { useNativeChatPickerFocusReturn } from '../../../composer/focus/native-chat-picker-focus-return'
@@ -44,6 +49,7 @@ export type NativeChatSessionOptionPickersProps = {
   surface: SessionOptionsSurface | null
   snapshot: SessionOptionDescriptor[]
   isWorking: boolean
+  disabled?: boolean
   pickerRequest?: NativeChatOptionPickerRequest | null
   /** Where focus lands after a visit that changed something; see `useNativeChatPickerFocusReturn`. */
   focusComposer?: () => void
@@ -55,36 +61,6 @@ export type NativeChatSessionOptionPickersProps = {
   defaultOpen?: boolean
 }
 
-/** A descriptor write in flight; its value shows until it settles. */
-type PendingPick = { id: string; value?: SessionOptionValue }
-const NO_PENDING_PICKS: ReadonlyMap<string, PendingPick> = new Map()
-
-// Show pending picks in place while open; refusal restores the host snapshot.
-function withPendingValue(
-  descriptor: SessionOptionDescriptor,
-  pending: PendingPick | null
-): SessionOptionDescriptor {
-  if (pending?.id !== descriptor.id) {
-    return descriptor
-  }
-  const { kind } = descriptor
-  if (kind.type === 'select' && typeof pending.value === 'string') {
-    return {
-      ...descriptor,
-      valueSource: 'dispatched',
-      kind: { ...kind, currentValue: pending.value }
-    }
-  }
-  if (kind.type === 'boolean' && typeof pending.value === 'boolean') {
-    return {
-      ...descriptor,
-      valueSource: 'dispatched',
-      kind: { ...kind, currentValue: pending.value }
-    }
-  }
-  return descriptor
-}
-
 function SessionOptionPopover(props: {
   demandModelCatalog?: () => void
   checkCliUpdate?: () => void
@@ -92,6 +68,7 @@ function SessionOptionPopover(props: {
   model: SessionOptionDescriptor
   options: readonly SessionOptionDescriptor[]
   isWorking: boolean
+  disabled: boolean
   /** Only the descriptor being saved holds its write controls. */
   pendingIds: ReadonlySet<string>
   request: NativeChatOptionPickerRequest | null
@@ -107,15 +84,21 @@ function SessionOptionPopover(props: {
   // Until released, the pill and picker stay as they were before switching: no agent icon or tabs.
   const harnessSwitch = isAgentSessionProviderSwitchReleased() ? props.harnessSwitch : null
   const canOpen =
-    Boolean(harnessSwitch) ||
-    [model, ...options].some(
-      (descriptor) =>
-        descriptor.settable &&
-        !pendingIds.has(descriptor.id) &&
-        (!props.isWorking || descriptor.transport === 'agent-session')
-    )
+    !props.disabled &&
+    (Boolean(harnessSwitch) ||
+      [model, ...options].some(
+        (descriptor) =>
+          descriptor.settable &&
+          !pendingIds.has(descriptor.id) &&
+          (!props.isWorking || descriptor.transport === 'agent-session')
+      ))
   // Why here: this unmounts with the pill, so a picker that went away comes back closed.
   const [open, setOpen] = useState(Boolean(props.defaultOpen))
+  useEffect(() => {
+    if (props.disabled) {
+      setOpen(false)
+    }
+  }, [props.disabled])
   const [seenRequest, setSeenRequest] = useState<NativeChatOptionPickerRequest | null>(null)
   // The option a slash command asked for, focused in place of the search by that opening only.
   const [requestedOptionId, setRequestedOptionId] = useState<string | null>(null)
@@ -220,7 +203,7 @@ function SessionOptionPopover(props: {
   }
 
   return (
-    <Popover open={open} onOpenChange={(next) => setOpen(next && canOpen)}>
+    <Popover open={open && !props.disabled} onOpenChange={(next) => setOpen(next && canOpen)}>
       <NativeChatSessionOptionPickerTrigger
         agentIcon={shownAgent}
         compactAgentIcon={shownAgent ?? props.agent}
@@ -230,7 +213,7 @@ function SessionOptionPopover(props: {
         pendingSwitchHint={pendingSwitchHint}
         accessibleName={accessibleName}
         ariaDescription={ariaDescription}
-        disabled={!canOpen}
+        disabled={!canOpen || props.disabled === true}
         disabledReason={harnessSwitch ? null : (modelReason ?? optionsReason)}
         dispatched={
           !pendingSwitch &&
@@ -362,6 +345,7 @@ function NativeChatSessionOptionPickersInner({
   surface,
   snapshot,
   isWorking,
+  disabled = false,
   pickerRequest,
   focusComposer,
   ...popover
@@ -398,6 +382,7 @@ function NativeChatSessionOptionPickersInner({
         // Another chat in this slot starts with its own closed picker.
         key={shownChat}
         demandModelCatalog={surface.demandModelCatalog}
+        disabled={disabled}
         checkCliUpdate={surface.checkCliUpdate}
         cliUpdate={surface.cliUpdate}
         model={model}

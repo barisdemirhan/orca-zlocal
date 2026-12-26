@@ -101,6 +101,7 @@ export default function RunningTerminalCloseDialogSurface(): React.JSX.Element {
     <CloseTerminalDialog
       open={request !== null && pinnedRequest === null}
       copyKind={request?.copyKind ?? 'command'}
+      allowDontAskAgain={request?.allowSkipConfirm !== false}
       // Pass the queued subject so checkbox reset runs even while the dialog stays open.
       {...(request ? { subjectKey: request.terminalTabId } : {})}
       workspaceName={workspace ? resolveWorktreeDisplayName(workspace) : undefined}
@@ -115,7 +116,7 @@ export default function RunningTerminalCloseDialogSurface(): React.JSX.Element {
       targetInFront={targetInFront}
       onCancel={dismissClose}
       onConfirm={(dontAskAgain) => {
-        if (dontAskAgain) {
+        if (dontAskAgain && request?.allowSkipConfirm !== false) {
           void updateSettings({ skipCloseTerminalWithRunningProcessConfirm: true })
           // Why: the user just opted out of this prompt; a queued one must not still appear.
           confirmAllCloses()

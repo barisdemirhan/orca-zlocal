@@ -217,7 +217,7 @@ export function bindPanePtyExit(session: PanePtyExitSession): void {
         if (isRevealed || pendingWakeMatches) {
           // Consume wake after exit if reveal/mobile activation already raced arming; a second user event must not be required.
           queueMicrotask(() => {
-            session.consumeHibernatedAgentWake()
+            session.consumeHibernatedAgentWake(undefined, pendingWakeMatches)
           })
         }
       } else if (session.pendingHibernatedWakeTarget?.ptyId === ptyId) {

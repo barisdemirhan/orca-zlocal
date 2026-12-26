@@ -50,7 +50,7 @@ export async function closeTestJournalHostDatabases(): Promise<void> {
   opened.clear()
 }
 
-type TestJournalOptions = Omit<AgentSessionJournalOptions, 'database'> & {
+export type TestJournalOptions = Omit<AgentSessionJournalOptions, 'database'> & {
   stateDirectory: string
 }
 

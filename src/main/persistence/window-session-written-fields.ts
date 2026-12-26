@@ -59,6 +59,7 @@ const KEYED_BY = {
   defaultTerminalTabsAppliedByWorktreeId: 'workspace-claim',
   sleepingAgentSessionsByPaneKey: 'pane',
   terminalPtyIncarnationsByPaneKey: 'pane',
+  terminalSpawnedByPaneKey: 'pane',
   terminalTopologyRevisionByRepoId: 'none',
   terminalSurfaceTombstonesByPaneKey: 'whole',
   closedTerminalTabTombstonesByTabId: 'closed-tab',

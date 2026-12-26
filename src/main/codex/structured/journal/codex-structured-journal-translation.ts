@@ -1,3 +1,5 @@
+import { translateCodexRealtimeJournalEvent } from '../../codex-structured-realtime-transcript'
+import { createCodexJournalHistoryRestorer } from '../../codex-structured-journal-timeline'
 import { CODEX_RELAY_CONTINUATION_RETIRED } from '../../app-server/codex-relay-item-continuation'
 import { retireCodexRelayContinuation } from './codex-relay-continuation-retire'
 import { CODEX_TOKEN_USAGE_METHOD } from '../background-work/codex-subagent-activity'
@@ -9,10 +11,7 @@ import {
   type CodexJournalTranslatorDeps
 } from './codex-structured-journal-contracts'
 import { settleCodexJournalSession } from './codex-structured-journal-settlement'
-import {
-  restoreCodexHistoryItem,
-  restoreCodexJournalThread
-} from './codex-structured-journal-translation-restore'
+import { restoreCodexJournalThread } from './codex-structured-journal-translation-restore'
 import { CodexJournalTurnBoundaries } from './codex-structured-journal-translation-turn-boundaries'
 import { createCodexJournalTranslatorWriters } from './codex-structured-journal-translation-writers'
 import { publishCodexTurnLifecycle } from './codex-structured-journal-translation-turns'
@@ -76,7 +75,9 @@ function createCodexTranslation(
     genericFrames
   })
 
+  const history = createCodexJournalHistoryRestorer({ deps, items, compactions, executions })
   return {
+    restoreTimeline: history.restoreTimeline,
     seedTurnOrdinals: (threadId, turnId, ids, restored) =>
       items.ordinals.seed(threadId, turnId, ids, restored),
     seedSavedRows: (rows) => rows?.forEach((identity, key) => items.identities.set(key, identity)),
@@ -92,13 +93,7 @@ function createCodexTranslation(
         thread,
         currentTurnIds: activeTurns.byThread,
         ordinals: items.ordinals,
-        handleItem: (event) =>
-          restoreCodexHistoryItem(event, {
-            primaryThreadId: deps.primaryThreadId?.() ?? null,
-            compactions,
-            items,
-            executions
-          }),
+        handleItem: history.restoreItem,
         ...(deps.sessionId !== undefined
           ? {
               restoreTurnLifecycle: (turnLifecycle) =>
@@ -115,6 +110,10 @@ function createCodexTranslation(
       })
     },
     handle: (event) => {
+      const realtime = translateCodexRealtimeJournalEvent(deps, event)
+      if (realtime) {
+        return realtime
+      }
       const primaryThreadId = deps.primaryThreadId?.() ?? null
       genericFrames.receive(event.type === 'notification' ? event.observedAt : undefined)
       if (event.type === 'notification' && primaryThreadId !== null) {

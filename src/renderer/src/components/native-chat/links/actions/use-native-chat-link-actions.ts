@@ -1,4 +1,4 @@
-import { useCallback, useState, type RefObject } from 'react'
+import { useCallback, useContext, useState, type RefObject } from 'react'
 import {
   closeLinkActionRequest,
   type LinkActionRequest
@@ -11,12 +11,14 @@ import type { NativeChatFileLinkContext } from './native-chat-file-link-context'
 import { resolveNativeChatHttpLinkRouting } from './native-chat-link-target-actions'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { translate } from '@/i18n/i18n'
-import { handleNativeChatWebLink } from './native-chat-web-link-actions'
+import { handleNativeChatWebLink, nativeChatWebPeekSource } from './native-chat-web-link-actions'
+import { NativeChatPresentationContext } from '../../native-chat-presentation-context'
 import {
   isTerminalLinkActionActivation,
   isTerminalLinkDirectActivation
 } from '@/components/terminal-pane/links/gestures/terminal-link-activation'
 import { nativeChatPlainLinkClickBehavior } from './native-chat-link-click-behavior'
+import { useNativeChatLinkContextMenu } from './use-native-chat-link-context-menu'
 import {
   useNativeChatExplicitFileOpener,
   useNativeChatFileLinkClick,
@@ -73,6 +75,7 @@ export function useNativeChatLinkActions(
     rootRef,
     scope.resolveWebLinkSource
   )
+  useNativeChatLinkContextMenu(context, rootRef, setLinkActionRequest, scope.resolveWebLinkSource)
   return {
     onLinkClick,
     openFile,
@@ -90,6 +93,7 @@ export function useNativeChatLinkClick(
   rootRef: RefObject<HTMLElement | null>,
   resolveWebLinkSource?: NativeChatWebLinkSourceResolver
 ): CommentMarkdownLinkClickHandler | undefined {
+  const orb = useContext(NativeChatPresentationContext) === 'orb'
   const openFileLink = useNativeChatFileLinkClick(context, request, rootRef)
   const onLinkClick = useCallback<CommentMarkdownLinkClickHandler>(
     (event, href) => {
@@ -144,11 +148,22 @@ export function useNativeChatLinkClick(
       const source = resolveWebLinkSource?.(state) ?? context
       const plainClickBehavior = nativeChatPlainLinkClickBehavior(state.settings)
       const anchor = event.currentTarget
+      const routing = resolveNativeChatHttpLinkRouting(state, source.worktreeId, route.url)
       handleNativeChatWebLink(event, route.url, {
         worktreeId: source.worktreeId,
         sourceTabId: source.sourceTabId,
         openWebInOwnerWindow: source.openWebInOwnerWindow,
-        ...resolveNativeChatHttpLinkRouting(state, source.worktreeId, route.url),
+        ...routing,
+        peekSource: nativeChatWebPeekSource(
+          route.url,
+          {
+            worktreeId: source.worktreeId,
+            sourceTabId: source.sourceTabId,
+            sourceOwner: routing.sourceOwner
+          },
+          event.nativeEvent,
+          orb
+        ),
         actionsEnabled: plainClickBehavior === 'actions',
         plainClickBehavior,
         restoreFocus: () =>
@@ -156,7 +171,7 @@ export function useNativeChatLinkClick(
         request
       })
     },
-    [context, openFileLink, request, rootRef, resolveWebLinkSource]
+    [context, openFileLink, request, rootRef, resolveWebLinkSource, orb]
   )
 
   return context ? onLinkClick : undefined

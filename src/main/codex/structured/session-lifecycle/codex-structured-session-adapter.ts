@@ -13,7 +13,6 @@ import { isCodexTurnOptionKey } from '../turns/codex-turn-option-keys'
 import { isNativeLocalLocation as supportsCodexStructuredLocation } from '../../../../shared/execution-host/execution-host'
 import { CodexStructuredSessionTeardown } from './codex-structured-session-teardown'
 import * as opt from '../catalog/codex-structured-session-options'
-import { CODEX_SKILLS_CHANGED_METHOD } from '../catalog/codex-skill-list'
 import * as messageOptions from '../turns/codex-structured-message-options'
 import {
   CodexAcquisitionRegistry,
@@ -28,13 +27,13 @@ import { createCodexStructuredNotificationRetry } from './codex-structured-notif
 import { acquireCodexStructuredSession } from '../acquisition/codex-structured-session-acquire'
 import * as requestEndWait from '../turns/codex-request-end-wait'
 import { changeCodexThreadGoalWithSettings } from '../threads/codex-structured-thread-goal'
-import { runCodexBackgroundWorkProbes } from '../background-work/codex-background-terminals'
 import * as backgroundStops from '../background-work/codex-background-task-stops'
+import { CodexStructuredVoiceAdapter } from '../../codex-structured-voice-adapter'
 import * as prompts from '../prompts/codex-structured-prompt-ownership'
 import { renameCodexProviderSession } from './codex-provider-session-rename'
 import { approveCodexAutoReviewDenial } from './codex-auto-review-approval'
 import * as codexRewind from '../threads/codex-structured-rewind'
-import * as turnEnd from '../turns/codex-structured-turn-end-settlement'
+import { emitCodexStructuredSessionEvent } from './codex-structured-session-emit'
 import { codexAcquireFailure } from '../../app-server/codex-startup-outcome'
 import { codexSessionLaunchOutgrown } from '../launch/codex-background-compaction'
 import { openCodexStart, recoverCodexRewindAtStart } from './codex-structured-start-verdict'
@@ -50,6 +49,7 @@ export class CodexStructuredSessionAdapter implements SessionAdapter {
   private readonly notificationRetries: ReturnType<typeof createCodexStructuredNotificationRetry>
   private readonly teardown: CodexStructuredSessionTeardown
   private readonly predictions = new CodexComposerPredictions(this.sessions, () => this.deps)
+  readonly voice = new CodexStructuredVoiceAdapter(this.sessions, () => this.deps)
 
   constructor(private readonly deps: CodexStructuredSessionAdapterDeps) {
     this.atRestCommands = deps.atRestCommands
@@ -156,36 +156,18 @@ export class CodexStructuredSessionAdapter implements SessionAdapter {
     }
   }
 
-  /** Journal first so observers never see an event ahead of its durable row. */
   private emit(
     session: CodexSession,
     event: CodexStructuredSessionEvent
   ): CodexJournalTranslationAdmission {
-    if (event.type === 'notification') {
-      turnEnd.noteCodexTurnOpened(session, event.method, event.params)
-      if (event.method === CODEX_SKILLS_CHANGED_METHOD) {
-        session.skillReport?.invalidate()
-      }
-      cliFreshness.observeCodexNotificationModelNotFound(session, event.method, event.params)
-    }
-    const admission = session.translator?.handle(event) ?? { accepted: true }
-    if (!admission.accepted) {
-      return admission
-    }
-    if (event.type === 'notification') {
-      turnEnd.publishCodexTurnOpened(session, event, this.sessions)
-      // Only an admitted turn end settles; a refused one settles on the retry that lands.
-      turnEnd.settleCodexSendsInEndedTurn(session, event)
-      // Child records observe refused frames only after a retry reaches the journal.
-      session.backgroundTasks.observe(event, session.prompts.takeAbandonedCommands())
-      // After the journal and the parent's republished row, never ahead of either.
-      session.backgroundTasks.publishChildWork()
-      runCodexBackgroundWorkProbes(this.sessions, event.sessionId, session, this.deps)
-      this.predictions.observe(session, event)
-    }
-    requestEndWait.settleCodexRequestEndWaiters(session)
-    this.deps.onEvent?.(event)
-    return admission
+    return emitCodexStructuredSessionEvent({
+      session,
+      event,
+      sessions: this.sessions,
+      voice: this.voice,
+      predictions: this.predictions,
+      deps: this.deps
+    })
   }
 
   /** Test-only compatibility roster; host decisions use durable child records. */

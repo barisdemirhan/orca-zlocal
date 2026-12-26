@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- Why: the personal terminal-suspension route (2 lines) sits on top of upstream's file, already at the limit. */
 import { DaemonPtyTargetInspection } from './daemon-pty-target-inspection'
 import { terminateResolvedDaemonSession } from '../../server/daemon-fenced-termination'
 import type { PtyFencedTerminationRequest } from '../../../../shared/terminal/pty/lifecycle/pty-fenced-termination'
@@ -16,8 +17,8 @@ import type {
 } from '../../protocol/daemon-pty-router-events'
 import { DaemonSessionOwnerResolver } from './daemon-session-owner-resolution'
 import { DaemonRouterRetirement } from './daemon-router-retirement'
-import { attachOrHold, routeSpawnOrHold } from './daemon-router-newer-daemon-hold'
-import { findLegacySessionOwner } from './daemon-router-legacy-owner'
+import { routeDaemonSpawn } from './daemon-router-spawn'
+import { attachOrHold } from './daemon-router-newer-daemon-hold'
 import { retireExitedLegacyAdapter, type ExitedLegacyVerdict } from './daemon-router-exited-legacy'
 import { DaemonDrainedLegacyRetirement } from './daemon-router-drained-legacy'
 import type { TerminalOscColorQueryReplyColors } from '../../../../shared/terminal/protocol/queries/terminal-osc-color-reply'
@@ -99,15 +100,14 @@ export class DaemonPtyRouter extends RoutedPtyProvider implements IPtyProvider {
         this.drainedLegacy.dropAlreadyRetired()
         return await attachOrHold(opts, opts.sessionId, this.ownerResolver, this.current)
       }
-      const adapter =
-        (opts.sessionId ? this.sessionAdapters.get(opts.sessionId) : undefined) ??
-        (await findLegacySessionOwner(opts, this.current, this.legacy, this.legacyExitProof))
-      const target = await routeSpawnOrHold(opts, adapter, this.current, this.ownerResolver)
-      const result = await target.spawn(opts)
-      if (!result.exitedBeforeSpawnReply) {
-        this.ownerResolver.recordRoute(result.id, target, result.incarnationId)
-      }
-      return result
+      return await routeDaemonSpawn({
+        opts,
+        current: this.current,
+        legacy: this.legacy,
+        sessionAdapters: this.sessionAdapters,
+        ownerResolver: this.ownerResolver,
+        legacyExitProof: this.legacyExitProof
+      })
     } finally {
       this.retirement.spawnInFlight--
       // A no-op while other spawns are still in flight.
@@ -296,6 +296,9 @@ export class DaemonPtyRouter extends RoutedPtyProvider implements IPtyProvider {
   getAllAdapters(): readonly DaemonPtyAdapter[] {
     return this.allAdapters()
   }
+
+  terminalSuspension: NonNullable<IPtyProvider['terminalSuspension']> = (id, options) =>
+    this.providerFor(id).terminalSuspension(id, options)
 
   protected providerFor(sessionId: string): DaemonPtyAdapter {
     return this.sessionAdapters.get(sessionId) ?? this.current

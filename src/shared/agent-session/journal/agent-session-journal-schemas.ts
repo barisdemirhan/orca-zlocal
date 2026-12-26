@@ -19,14 +19,12 @@ import {
   AgentJournalApprovalMatchedAskRuleSchema as ApprovalMatchedAskRule,
   AgentJournalApprovalSubjectSchema
 } from './agent-session-journal-approval-subject-schema'
-import {
-  AGENT_JOURNAL_PROMPT_INTENTS,
-  type AgentJournalItemBody,
-  type AgentJournalMessageItem,
-  type AgentJournalRenderItem
+import type {
+  AgentJournalItemBody,
+  AgentJournalMessageItem,
+  AgentJournalRenderItem
 } from './agent-session-journal-types'
-import { AgentJournalResolutionSchema } from './agent-session-journal-resolution-schema'
-import { unwrapLazyZodSchema } from '../../schema/lazy-zod-schema'
+import { PromptOption, Question, Resolution } from './agent-session-journal-prompt-schema'
 import { FreeTextInput } from './agent-session-journal-free-text-input-schema'
 import { BlockMcpApp, JournalMcpApp } from './agent-session-journal-mcp-app-schema'
 import { EditPatch, toolMetadataFields } from './agent-session-journal-tool-metadata-schema'
@@ -98,32 +96,19 @@ const Block = openDiscriminatedUnion(
   ])
 )
 
-const PromptOption = z.object({
-  id: z.string(),
-  label: z.string(),
-  description: z.string().optional(),
-  preview: z.string().optional(),
-  intent: z.enum(AGENT_JOURNAL_PROMPT_INTENTS).optional(),
-  sessionOnly: z.literal(true).optional()
-})
-
-const Question = z.object({
-  id: z.string(),
-  question: z.string(),
-  header: z.string().optional(),
-  multiSelect: z.boolean(),
-  options: z.array(PromptOption),
-  freeTextQuestionId: z.string().optional(),
-  freeTextInput: FreeTextInput.optional(),
-  skippable: z.literal(true).optional()
-})
-
-const Resolution = unwrapLazyZodSchema(AgentJournalResolutionSchema)
-
 const MessageBody = z.object({
   kind: z.literal('message'),
   role: z.string().min(1),
   blocks: z.array(Block),
+  spoken: z
+    .object({
+      // Provider metadata stays open so a newer writer cannot make this message unreadable.
+      provider: z.string().min(1),
+      threadId: z.string().min(1),
+      realtimeSessionId: z.string().min(1),
+      itemId: z.string().min(1)
+    })
+    .optional(),
   // Open like roles: a send mode a newer build writes must not turn the row malformed.
   sentAs: z.string().min(1).optional(),
   command: compactionSchemas.AgentJournalMessageCommandSchema.optional(),

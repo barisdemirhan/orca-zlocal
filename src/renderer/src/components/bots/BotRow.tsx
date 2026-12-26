@@ -32,6 +32,7 @@ import { BotActivityAge, BotRowLineView } from './BotRowActivityLine'
 import { BotRowMenuFooter, BotRowMenuItems } from './BotRowContextMenu'
 import { BotRowWindowMenuItems } from './BotRowWindowMenuItems'
 import { BotSidebarRow, type BotSidebarRowSelection } from './BotSidebarRow'
+import { useAgentHubBotRowPopout } from '../agent-hub/AgentHubSidebarBotPopout'
 import { revealBotHome } from './BotHoverNeedsYou'
 import { BotHoverDetails, useBotRowDetails } from './BotHoverDetails'
 import { usageLimitStopBadgeTip } from './BotUsageLimitMark'
@@ -118,6 +119,7 @@ export function BotRow({
   // A teammate's agent: its owner's computer runs it, named by the share mark, and only the owner manages it.
   const shared = useSharedBotHostOf(bot.hostId) !== null
   const showsUpNext = upNextNew > 0 && !offline
+  const popOut = useAgentHubBotRowPopout(bot, offline)
   const hostPill = hostLabel && !shared ? <BotRowHostIcon label={hostLabel} /> : null
   // The Bots search matches purposes from what each listed row shows; it never reads SOUL.md.
   const purposeKey = botSidebarEntryKey(bot)
@@ -187,6 +189,7 @@ export function BotRow({
             />
           ) : null
         }
+        popOut={popOut}
         lineEnd={showsUpNext ? <BotUpNextCount count={upNextNew} /> : null}
         foldedStatus={
           offline

@@ -1,6 +1,7 @@
 import { dispatchWorkspaceTabCommand } from '@/lib/workspace/tabs/workspace-tab-commands'
 import { replayAppKeyDown } from '@/lib/keyboard/app-keyboard-router'
 import { activateTabNumberShortcut } from '@/lib/keyboard/tab-number-shortcuts'
+import { offerAgentHubPeekCloseShortcut } from '@/components/agent-hub/agent-hub-peek-close-shortcut'
 import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../../../shared/workspace/identity/floating-workspace-id'
 import { isModalBackdropShown } from '@/lib/overlay-interaction/visible-overlay'
 import { runClaimedPluginCommandMissingHere } from '@/lib/plugins/commands/plugin-command-execution'
@@ -41,6 +42,9 @@ export function registerTabLifecycleIpcBridge(unsubs: (() => void)[]): void {
     window.api.ui.onCloseActiveTab((payload) => {
       // Why: main already consumed the guest's key, so drop it while a modal covers the tabs.
       if (isModalBackdropShown()) {
+        return
+      }
+      if (offerAgentHubPeekCloseShortcut(payload?.sourceId)) {
         return
       }
       dispatchWorkspaceTabCommand({

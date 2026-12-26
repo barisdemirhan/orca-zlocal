@@ -148,6 +148,8 @@ function PopoverContent({
   sideOffset = 4,
   scrollable = false,
   wheelScroll = false,
+  respectReducedMotion = false,
+  surface = 'menu',
   portalContainer,
   style,
   onWheel,
@@ -160,6 +162,9 @@ function PopoverContent({
   /** Scroll the popover surface itself. Use wheelScroll for a nested scroller. */
   scrollable?: boolean
   wheelScroll?: boolean
+  respectReducedMotion?: boolean
+  /** 'panel' is an opaque, card-radius surface for multi-section popovers that pair with PopoverArrow. */
+  surface?: 'menu' | 'panel'
   /** `inverted` styles callouts. `menu` matches dropdown menus for search pickers. */
   tone?: PopoverTone
 }) {
@@ -220,6 +225,8 @@ function PopoverContent({
                 popoverToneVariants({ tone }),
                 scrollable && 'popover-scroll-content',
                 wheelScroll && 'popover-wheel-scroll',
+                respectReducedMotion && 'motion-reduce:animate-none!',
+                surface === 'panel' && 'rounded-2xl bg-popover backdrop-blur-none dark:bg-popover',
                 className
               )}
               ref={contentRef}

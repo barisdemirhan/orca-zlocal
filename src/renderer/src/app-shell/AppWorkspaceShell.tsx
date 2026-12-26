@@ -240,7 +240,7 @@ export function AppWorkspaceShell(props: {
             {/* Keeps the card's frame-colored shadow off the sidebar (main.css). */}
             <div className="flex flex-1 min-w-0 min-h-0 overflow-clip" data-shell-card-slot="">
               <div
-                className="flex flex-col flex-1 min-w-0 min-h-0 overflow-hidden"
+                className="flex flex-col flex-1 min-w-0 min-h-0 overflow-hidden [anchor-name:--workspace-content]"
                 data-workspace-shell-content=""
                 data-shell-card-inset-left={insetCardLeft ? '' : undefined}
                 data-shell-card-below-header={cardBelowHeader ? '' : undefined}

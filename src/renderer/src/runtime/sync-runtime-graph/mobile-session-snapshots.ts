@@ -33,6 +33,7 @@ import {
   readMobileSessionWorkspaceSources
 } from './mobile-session-dirty-workspaces'
 import { hostSessionTabMappingRevision } from '../web-session-tabs-sync/state'
+import { AGENT_HUB_PEEK_WORKTREE_ID } from '../../../../shared/agent-hub-peek-workspace'
 import { resolveNonMainMobileWorkspaces } from './main-listed-mobile-workspaces'
 import type { AppState } from '@/store/types'
 import type { RuntimeMobileSessionTabsSnapshot } from '../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
@@ -70,6 +71,11 @@ export function buildMobileSessionTabSnapshots(
     )
 
   for (const worktreeId of worktreeIds) {
+    // WHY peek: a private viewport, not an execution workspace that peers can select.
+    if (worktreeId === AGENT_HUB_PEEK_WORKTREE_ID) {
+      graphState.mobileSessionSnapshotCacheByWorktree.delete(worktreeId)
+      continue
+    }
     if (worktreeId.startsWith('folder:')) {
       const scope = parseWorkspaceKey(worktreeId)
       if (scope?.type === 'folder' && !liveFolderWorkspaceIds.has(scope.folderWorkspaceId)) {

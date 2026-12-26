@@ -17,6 +17,7 @@ import {
 } from '../../components/sidebar/workspace-card/identity/child-workspaces-toggle-target'
 import { requestTerminalTabRename } from '@/lib/workspace/tabs/terminal-tab-rename-request'
 import { useAppStore } from '../../store/index'
+import { agentHubCommandHandlers } from '@/components/agent-hub/agent-hub-command-handlers'
 import {
   leaveRailPageForWorkspaces,
   showWorkspaceListThen
@@ -205,14 +206,13 @@ export function createAppCommandHandlers(
         })
       }
     ],
+    ...agentHubCommandHandlers(claim),
     [
       'floatingWorkspace.maximize',
-      () => {
-        if (floatingTerminalOpen || !floatingWorkspaceShortcutsActive) {
-          return false
-        }
-        return claim('floatingWorkspace.maximize', openFloatingWorkspaceMaximized)
-      }
+      () =>
+        !floatingTerminalOpen &&
+        floatingWorkspaceShortcutsActive &&
+        claim('floatingWorkspace.maximize', openFloatingWorkspaceMaximized)
     ],
     [
       'tab.rename',

@@ -252,7 +252,9 @@ const SLEEPING = {
   launchConfig: resumeRecord('launchConfig'),
   origin: resumeRecord('origin'),
   restoreOnTabOpenOnly: resumeRecord('restoreOnTabOpenOnly'),
-  terminalHandle: resumeRecord('terminalHandle')
+  terminalHandle: resumeRecord('terminalHandle'),
+  // Manual sleep only; a quit capture never waits for a request.
+  wakeOnRequestOnly: resumeRecord('wakeOnRequestOnly')
 } as const satisfies Record<keyof SleepingAgentSessionRecord, DiskFieldWritten>
 
 const INCARNATION = {
@@ -333,11 +335,11 @@ type FromOf<Entry> = Entry extends { from: infer From }
   ? From | (Entry extends { orFrom: infer OrFrom } ? OrFrom : never)
   : never
 
+type BesideField = Exclude<keyof typeof SESSION_FIELD_OWNERS, LayoutOwnedSessionField>
+
 /** Sources no disk field is written from; must stay `never`. */
 export type UnwrittenLayoutSource = Exclude<
   LayoutSource,
   | FromOf<TableEntry | (typeof LAYOUT_SESSION)[LayoutOwnedSessionField]>
-  | Prefixed<'view', Exclude<keyof typeof SESSION_FIELD_OWNERS, LayoutOwnedSessionField>>
-  | Prefixed<'facts', Exclude<keyof typeof SESSION_FIELD_OWNERS, LayoutOwnedSessionField>>
-  | Prefixed<'carried', Exclude<keyof typeof SESSION_FIELD_OWNERS, LayoutOwnedSessionField>>
+  | Prefixed<'view' | 'facts' | 'carried', BesideField>
 >

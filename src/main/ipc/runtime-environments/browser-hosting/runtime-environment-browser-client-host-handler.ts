@@ -1,8 +1,8 @@
 import type { IpcHandleRegistrar } from '../../lazy-ipc-handle-group'
 import {
   BrowserClientHostPlacementPreparationRequest,
-  type BrowserClientHostViewer,
-  type BrowserPageCreationPlacement
+  type BrowserClientHostPlacementPreparation,
+  type BrowserClientHostViewer
 } from '../../../../shared/browser/client-hosting/browser-client-host-placement'
 import { pairedRuntimeBrowserClientHostViewer } from '../../../browser/client-hosts/lifecycle/paired-runtime-browser-client-host-viewers'
 import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
@@ -21,7 +21,7 @@ export function registerRuntimeEnvironmentBrowserClientHostHandler(
 ): void {
   ipc.handle(
     'runtimeEnvironments:prepareBrowserClientHostPlacement',
-    async (event, input: unknown): Promise<BrowserPageCreationPlacement> => {
+    async (event, input: unknown): Promise<BrowserClientHostPlacementPreparation> => {
       try {
         const args = BrowserClientHostPlacementPreparationRequest.parse(input)
         const enabled = options.getSettings().browserClientHostedRemoteEnabled !== false

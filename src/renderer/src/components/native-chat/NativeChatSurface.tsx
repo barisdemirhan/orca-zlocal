@@ -1,6 +1,10 @@
+import { NativeChatHostFindContext } from './viewport/find/native-chat-host-find'
+import { useStructuredNativeChatHostFind } from './viewport/find/use-structured-native-chat-host-find'
+import type { NativeChatStructuredViewProps } from './native-chat-view-types'
 import type { ReactNode } from 'react'
 import { cn } from '@/lib/class-names'
 import { LinkActionPopover } from '@/components/link-actions/LinkActionPopover'
+import { useAgentHubDockBottomClearance } from '@/components/agent-hub/agent-hub-dock-footprint'
 import {
   normalizeSyntaxColorScheme,
   SyntaxColorSchemeContext
@@ -43,6 +47,7 @@ export function NativeChatSurface({
     linkActionRequest,
     closeLinkActions
   } = surface
+  const dockClearance = useAgentHubDockBottomClearance(rootRef)
   const syntaxColorScheme = normalizeSyntaxColorScheme(appearance.colorScheme)
   return (
     <div
@@ -64,7 +69,7 @@ export function NativeChatSurface({
         'flex h-full min-h-0 w-full flex-col outline-none [container-type:size]',
         className
       )}
-      style={appearance}
+      style={dockClearance ? { ...appearance, paddingBottom: dockClearance } : appearance}
       data-native-chat-scheme={appearance.colorScheme}
     >
       <SyntaxColorSchemeContext.Provider value={syntaxColorScheme}>
@@ -95,4 +100,26 @@ export function NativeChatSurfaceFindBar({
   return surface.find.isOpen ? (
     <NativeChatFindBar key={surface.findKey} find={surface.find} isVisible={isVisible} />
   ) : null
+}
+
+export function NativeChatStructuredFindBar({
+  surface,
+  pane,
+  controller
+}: {
+  surface: Parameters<typeof NativeChatSurfaceFindBar>[0]['surface']
+  pane: Pick<NativeChatStructuredViewProps, 'target' | 'sessionId' | 'isVisible'>
+  controller: Parameters<typeof useStructuredNativeChatHostFind>[2]
+}): React.JSX.Element {
+  const find = useStructuredNativeChatHostFind(
+    pane.target,
+    pane.sessionId,
+    controller,
+    surface.find.isOpen
+  )
+  return (
+    <NativeChatHostFindContext value={find}>
+      <NativeChatSurfaceFindBar key={pane.sessionId} surface={surface} isVisible={pane.isVisible} />
+    </NativeChatHostFindContext>
+  )
 }

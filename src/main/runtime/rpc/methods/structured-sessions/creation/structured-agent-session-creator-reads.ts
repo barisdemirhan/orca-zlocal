@@ -1,5 +1,5 @@
 import type { StructuredAgentSessionHost } from '../../../../../native-chat/agent-session-wire/host/structured-agent-session-host'
-import type { PreparedStructuredAgentSessionCreate } from './structured-agent-session-create'
+import type { PreparedStructuredAgentSessionCreate } from './structured-agent-session-create-types'
 
 /** A person's client subscribes only once its chat exists, maybe after the agent its create starts. */
 export function expectCreatorToReadPromptSuggestions(
@@ -13,7 +13,8 @@ export function expectCreatorToReadPromptSuggestions(
 
 /** Expects the creator once the create is admitted and about to start its agent, never on a replay. */
 export function expectingCreatorToReadPromptSuggestions<
-  Prepared extends Pick<PreparedStructuredAgentSessionCreate, 'host' | 'attachParams' | 'atRest'>
+  Prepared extends Pick<PreparedStructuredAgentSessionCreate, 'host' | 'attachParams'> &
+    Partial<Pick<PreparedStructuredAgentSessionCreate, 'atRest'>>
 >(prepared: Prepared): Prepared {
   const { host, attachParams, atRest } = prepared
   const expect = (): void =>

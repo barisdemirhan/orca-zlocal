@@ -25,7 +25,7 @@ import type { PaneStartGate, PaneSessionBase } from '../pane-session-field-group
 // Why live+done arms too: kept from #16308's wake-sweep widening; hibernation itself only writes worktree-sleep notes.
 export function noteArmsHibernatedPaneWake(record: SleepingAgentSessionRecord): boolean {
   return (
-    record.state === 'done' &&
+    (record.state === 'done' || record.wakeOnRequestOnly === true) &&
     record.origin !== 'quit' &&
     !(record.origin === 'live' && agentTurnEndedUncleanly(record))
   )
@@ -93,6 +93,9 @@ export function installHibernatedPaneWake(session: HibernatedPaneWakeSession): v
   ): string | null => {
     const target = session.hibernatedWakeTarget
     if (!target || session.disposed) {
+      return null
+    }
+    if (target.record.wakeOnRequestOnly && !requested) {
       return null
     }
     if (session.deps.paneTransportsRef.current.get(session.pane.id) !== session.transport) {

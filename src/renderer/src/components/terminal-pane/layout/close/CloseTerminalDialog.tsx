@@ -9,6 +9,7 @@ import {
 } from '@/components/ui/dialog'
 import { DialogCancel } from '@/components/ui/dialog-parts'
 import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/class-names'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { useTranslate } from '@/i18n/use-translate'
@@ -36,6 +37,7 @@ export function useQueuedCloseCancelRef(
 export default function CloseTerminalDialog({
   open,
   copyKind = 'command',
+  allowDontAskAgain = true,
   subjectKey,
   workspaceName,
   agentName,
@@ -46,6 +48,7 @@ export default function CloseTerminalDialog({
 }: {
   open: boolean
   copyKind?: CloseTerminalDialogCopyKind
+  allowDontAskAgain?: boolean
   /** Names the workspace in a terminal agent's title. */
   workspaceName?: string
   agentName?: string
@@ -108,17 +111,20 @@ export default function CloseTerminalDialog({
         }
       }}
     >
+      {/* Why above popovers: the Agent Hub panel can ask for this, and it must not hide it. */}
       <DialogContent
         size="confirm"
         initialFocus="cancel"
         scrollable
         aria-describedby={undefined}
-        className={showList ? 'grid-rows-[auto_minmax(2rem,1fr)_auto]' : undefined}
+        className={cn('z-[65]', showList && 'grid-rows-[auto_minmax(2rem,1fr)_auto]')}
+        overlayClassName="z-[65]"
         onOpenAutoFocus={captureReturnFocus}
       >
         <CloseTerminalDialogBody
           subjectKey={subjectKey}
           copyKind={copyKind}
+          allowDontAskAgain={allowDontAskAgain}
           workspaceName={workspaceName}
           agentName={agentName}
           pendingTabs={pendingTabs}
@@ -141,6 +147,7 @@ export default function CloseTerminalDialog({
 function CloseTerminalDialogBody({
   subjectKey,
   copyKind,
+  allowDontAskAgain,
   workspaceName,
   agentName,
   pendingTabs = NO_PENDING_TABS,
@@ -153,6 +160,7 @@ function CloseTerminalDialogBody({
 }: {
   subjectKey?: string
   copyKind: CloseTerminalDialogCopyKind
+  allowDontAskAgain: boolean
   workspaceName?: string
   agentName?: string
   pendingTabs?: readonly React.ReactElement[]
@@ -255,7 +263,7 @@ function CloseTerminalDialogBody({
           ))}
         </ul>
       ) : null}
-      <DialogFooter start={optOut}>
+      <DialogFooter start={allowDontAskAgain ? optOut : null}>
         <DialogCancel
           ref={cancelRef}
           variant="ghost"
@@ -270,7 +278,7 @@ function CloseTerminalDialogBody({
           type="button"
           variant="destructive"
           size="sm"
-          onClick={() => onConfirm(dontAskAgain)}
+          onClick={() => onConfirm(allowDontAskAgain && dontAskAgain)}
         >
           {stableLabel(
             action,

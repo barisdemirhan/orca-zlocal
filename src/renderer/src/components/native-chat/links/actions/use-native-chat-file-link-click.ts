@@ -1,4 +1,4 @@
-import { useCallback, useMemo, type RefObject } from 'react'
+import { useCallback, useContext, useMemo, type RefObject } from 'react'
 import type { CommentMarkdownLinkClickHandler } from '@/components/comment-markdown/comment-markdown-element-renderers'
 import type { LinkActionRequest } from '@/components/link-actions/link-action-request'
 import { openDetectedFilePath } from '@/components/terminal-pane/links/files/terminal-file-open-routing'
@@ -10,7 +10,10 @@ import type { ExplicitFileOpenDestination } from '@/components/terminal-pane/lin
 import { isHtmlFilePath } from '@/components/terminal-pane/links/files/local-html-file-destinations'
 import { canShowWorkspaceFileBrowserAction } from '@/lib/browser/documents/file-preview'
 import type { AppState } from '@/store/types'
-import { isTerminalLinkActionActivation } from '@/components/terminal-pane/links/gestures/terminal-link-activation'
+import {
+  isTerminalLinkActionActivation,
+  isTerminalLinkDirectActivation
+} from '@/components/terminal-pane/links/gestures/terminal-link-activation'
 import { useAppStore } from '../../../../store/index'
 import { routeNativeChatHref } from '../../../../../../shared/native-chat/file-access/native-chat-href-routing'
 import { resolveNativeChatFileLink } from './native-chat-file-link'
@@ -22,8 +25,11 @@ import {
 } from './native-chat-file-link-toasts'
 import {
   nativeChatFileLinkActions,
-  nativeChatFileOpenDeps
+  nativeChatFileOpenDeps,
+  nativeChatFilePeekSource
 } from './native-chat-link-target-actions'
+import { NativeChatPresentationContext } from '../../native-chat-presentation-context'
+import { peekTerminalFileFromMirror } from '../../../agent-hub/agent-hub-peek-routing'
 import {
   nativeChatLinkRoot,
   nativeChatVideoLinkRoute,
@@ -123,6 +129,7 @@ export function useNativeChatFileLinkClick(
   request?: (request: LinkActionRequest) => void,
   rootRef?: RefObject<HTMLElement | null>
 ): CommentMarkdownLinkClickHandler | undefined {
+  const orb = useContext(NativeChatPresentationContext) === 'orb'
   const openFileLink = useCallback<CommentMarkdownLinkClickHandler>(
     (event, href) => {
       if (!context) {
@@ -145,12 +152,12 @@ export function useNativeChatFileLinkClick(
       const chatRoot = nativeChatLinkRoot(anchor)
       const openInEditor = (): void =>
         openNativeChatFileHref(href, context, { openWithSystemDefault: event.shiftKey })
-      const resolved = resolveNativeChatFileLink(href, context)
+      const target = resolveNativeChatFileLink(href, context)
       // The path on this computer, as the editor route maps it (a WSL worktree's POSIX path).
-      const videoPath = !resolved
+      const videoPath = !target
         ? null
         : mapTerminalFilePath(
-            resolved.absolutePath,
+            target.absolutePath,
             context.worktreePath,
             terminalLinkWslDistro(undefined, context.runtimeEnvironmentId)
           )
@@ -172,15 +179,23 @@ export function useNativeChatFileLinkClick(
           anchor,
           openInEditor
         })
-      if (behavior === 'open' || !request) {
-        if (!openVideo()) {
-          openInEditor()
-        }
-        return
-      }
-      const target = resolved
       if (!target) {
         showFileLinkUnresolvedToast(route.pathText)
+        return
+      }
+      const peekSource = nativeChatFilePeekSource(target, context, event.nativeEvent, orb)
+      if (behavior === 'open' || !request) {
+        if (openVideo()) {
+          return
+        }
+        if (
+          isTerminalLinkDirectActivation(event) &&
+          !event.shiftKey &&
+          peekTerminalFileFromMirror(target.absolutePath, peekSource)
+        ) {
+          return
+        }
+        openInEditor()
         return
       }
       // A keyboard-activated link has no pointer position; anchor under the link instead.
@@ -190,10 +205,14 @@ export function useNativeChatFileLinkClick(
         anchorY: keyboardAnchor?.bottom ?? event.clientY,
         restoreFocus: () =>
           (anchor.isConnected ? anchor : rootRef?.current)?.focus({ preventScroll: true }),
-        ...withVideoPrimary(nativeChatFileLinkActions(target, context), videoRoute, openVideo)
+        ...withVideoPrimary(
+          nativeChatFileLinkActions(target, context, peekSource),
+          videoRoute,
+          openVideo
+        )
       })
     },
-    [context, request, rootRef]
+    [context, request, rootRef, orb]
   )
   return context ? openFileLink : undefined
 }

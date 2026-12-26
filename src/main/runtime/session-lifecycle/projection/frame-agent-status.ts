@@ -9,7 +9,8 @@ export function frameAgentStatus(
   worktreeId: string,
   pty?: PtyLaunchFacts | null,
   /** Read only for a status that names a session. */
-  resumeRetired: () => boolean = () => false
+  resumeRetired: () => boolean = () => false,
+  spawnedBy?: AgentStatusEntry['spawnedBy']
 ): { agentStatus?: AgentStatusEntry; projectedTurnCompletedAt?: number; launchAttested?: boolean } {
   if (!projected) {
     return {}
@@ -20,6 +21,7 @@ export function frameAgentStatus(
     agentStatus: {
       ...fields,
       worktreeId,
+      ...(spawnedBy ? { spawnedBy } : {}),
       ...(fields.providerSession && resumeRetired() ? { resumeRetired: true as const } : {})
     },
     ...(statement !== undefined ? { launchAttested: statement !== null } : {}),

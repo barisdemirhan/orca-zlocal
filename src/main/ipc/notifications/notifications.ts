@@ -1,5 +1,5 @@
 import { BaseWindow, Notification, ipcMain, powerMonitor } from 'electron'
-import { readDesktopAwayState } from '../../notifications/desktop-away-state'
+import { handleDesktopPresence } from '../../notifications/desktop-away-state'
 import { closeDesktopNotification } from '../../notifications/desktop-notification'
 import type { Store } from '../../persistence/loading-store/store'
 import type {
@@ -39,8 +39,7 @@ let stopRuntimeAttentionEvents: (() => void) | undefined
 let stopSettledPromptEvents: (() => void) | undefined
 
 export function registerNotificationHandlers(store: Store, runtime?: OrcaRuntimeService): void {
-  ipcMain.removeHandler('notifications:getDesktopAwayState')
-  ipcMain.handle('notifications:getDesktopAwayState', () => readDesktopAwayState(powerMonitor))
+  handleDesktopPresence(ipcMain, powerMonitor)
 
   for (const channel of NOTIFICATION_PERMISSION_IPC_CHANNELS) {
     ipcMain.removeHandler(channel)

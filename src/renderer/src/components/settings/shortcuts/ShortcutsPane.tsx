@@ -63,6 +63,14 @@ export function ShortcutsPane(): React.JSX.Element {
     'settings',
     (settings) => settings?.experimentalAgentDashboardPopout === true
   )
+  const agentHubEnabled = useAppStoreKey(
+    'settings',
+    (settings) => settings?.experimentalAgentHub === true
+  )
+  const agentHubCanvasEnabled = useAppStoreKey(
+    'settings',
+    (settings) => settings?.agentHubCanvas !== false
+  )
   const [recordingActionId, setRecordingActionId] = useState<KeybindingActionId | null>(null)
   const [recordingBindingIndex, setRecordingBindingIndex] = useState<number | null>(null)
   const [disableMemory, setDisableMemory] = useState<Partial<Record<KeybindingActionId, string[]>>>(
@@ -93,6 +101,8 @@ export function ShortcutsPane(): React.JSX.Element {
           managedBrowserCreationEnabled,
           mobileEmulatorCreationEnabled,
           agentDashboardEnabled,
+          agentHubEnabled,
+          agentHubCanvasEnabled,
           settingsSearchQuery: searchQuery,
           shortcutQuery,
           shortcutFilter
@@ -101,6 +111,8 @@ export function ShortcutsPane(): React.JSX.Element {
       ),
     [
       agentDashboardEnabled,
+      agentHubEnabled,
+      agentHubCanvasEnabled,
       commonOverrides,
       conflictByAction,
       groups,

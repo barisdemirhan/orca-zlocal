@@ -40,3 +40,7 @@ export type RuntimeAgentPromptWriteOptions = Omit<
 }
 
 export type AgentPromptExpectedBinding = { ptyId: string; processIncarnation: string }
+
+export function agentPromptWriteOptsIn(options: RuntimeAgentPromptWriteOptions): boolean {
+  return options.onPermission === 'wait' || options.expectedBinding !== undefined
+}

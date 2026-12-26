@@ -1,5 +1,6 @@
 // Chat Stop ends the captured child unless it came from a task strip whose tasks the interrupt spares; default prompt Cancel interrupts its turn.
 
+import type { StructuredAgentSessionVoiceAdapter } from '../structured-agent-session-voice-adapter'
 import type {
   AgentChildWorkStopAcknowledgement,
   AgentSessionBackgroundTaskStops
@@ -108,4 +109,9 @@ export type StructuredAgentSessionAdapterStop = {
     toolsOutdated: boolean,
     owesWork: () => Promise<boolean>
   ): KeptLaunchOutgrown
+}
+
+/** Stop plus the optional native voice channel a provider adapter may expose. */
+export type StructuredAgentSessionAdapterControls = StructuredAgentSessionAdapterStop & {
+  voice?: StructuredAgentSessionVoiceAdapter
 }

@@ -170,7 +170,8 @@ export function installMainWindowAgentStatusListeners(
       paneSleep,
       agentIdentity,
       identityOnly,
-      agentPresence
+      agentPresence,
+      spawnedBy
     } = row
     if (!ownerWindowShowsAgentPane(state.core.runtime, { paneKey, worktreeId })) {
       return
@@ -263,6 +264,7 @@ export function installMainWindowAgentStatusListeners(
       ...(promptInteractionKey ? { promptInteractionKey } : {}),
       ...(restoredUnconfirmed ? { restoredUnconfirmed: true } : {}),
       ...(observation ? { observation } : {}),
+      spawnedBy,
       ...(orchestration ? { orchestration } : {}),
       ...(programStatus ? { programStatus } : {}),
       ...(programStatusOnly === true ? { programStatusOnly: true } : {}),

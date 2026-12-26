@@ -71,6 +71,8 @@ export abstract class OrcaRuntimeWithBuildHeadlessMobileSessionBrowserTabs exten
   ): ReturnType<OwnedMobileTerminalCreate['createRuntimeOwnedMobileSessionTerminal']>
   protected abstract readonly coordinatorPanes: CoordinatorPaneRetirement
 
+  protected abstract pruneTerminalSpawnLineage(target: TerminalSurfaceCloseTarget): void
+
   protected captureTerminalTabRetirement(worktreeId: string, tabId: string) {
     const originalHostId = this.getWorkspaceSessionHostIdForTab(worktreeId, tabId)
     return captureAcknowledgedTerminalTabRetirement(worktreeId, tabId, () => {
@@ -108,7 +110,6 @@ export abstract class OrcaRuntimeWithBuildHeadlessMobileSessionBrowserTabs exten
     let refusal: Error | undefined
     const closingLeafIds = this.coordinatorPanes.leafIdsClosedBy(worktreeId, target)
     const hostIds = () => this.getWorkspaceSessionHostIdsForTab(worktreeId, target.tabId)
-    const fenced = acknowledgeTabRetirement !== null
     try {
       refusal = await store.runDurableMutation(
         closeLeafOrTab({
@@ -120,7 +121,7 @@ export abstract class OrcaRuntimeWithBuildHeadlessMobileSessionBrowserTabs exten
             target,
             hostIds(),
             { getWorkspaceSession: (hostId) => store.getWorkspaceSession!(hostId) },
-            fenced
+            acknowledgeTabRetirement !== null
           ),
           ownerMatches: () => !acknowledgeTabRetirement || acknowledgeTabRetirement().matches,
           hostIds,
@@ -137,6 +138,7 @@ export abstract class OrcaRuntimeWithBuildHeadlessMobileSessionBrowserTabs exten
     if (refusal) {
       throw refusal
     }
+    this.pruneTerminalSpawnLineage(target)
     this.coordinatorPanes.retireClosedPanes(worktreeId, target.tabId, closingLeafIds)
     return ptyIdsToKill
   }

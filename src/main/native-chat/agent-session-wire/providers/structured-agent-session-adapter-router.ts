@@ -1,8 +1,8 @@
 import type { StructuredAgentSessionAtRestCommands } from '../options/structured-agent-session-at-rest-commands'
-import type { AgentChatPermissionChoice } from '../../../../shared/agent-launch/permissions/agent-chat-permission-mode'
 import type { AgentSessionJournalIdentity } from '../../../../shared/agent-session/journal/agent-session-journal-identity'
 import type { AgentSessionExecutionLocation } from '../../../../shared/agent-session/lifecycle/agent-session-record'
 import type { StructuredAgentSessionAdapter as Adapter } from './structured-agent-session-adapter'
+import { routeStructuredAgentSessionVoice } from '../structured-agent-session-voice-adapter'
 import type { StructuredAgentSessionAcquisitionReceipt } from '../startup/structured-agent-session-startup-attempt-contract'
 import type {
   StructuredAgentRegistration,
@@ -52,11 +52,10 @@ export class StructuredAgentSessionAdapterRouter implements Adapter {
 
   dispatch: Adapter['dispatch'] = (input) => this.owner(input.sessionId).dispatch(input)
 
-  permissionModeRequiresAcquisition = (
-    sessionId: string,
-    mode: AgentChatPermissionChoice
-  ): boolean | undefined =>
-    this.liveOwnerOrNull(sessionId)?.permissionModeRequiresAcquisition?.(sessionId, mode)
+  permissionModeRequiresAcquisition: NonNullable<Adapter['permissionModeRequiresAcquisition']> = (
+    sessionId,
+    mode
+  ) => this.liveOwnerOrNull(sessionId)?.permissionModeRequiresAcquisition?.(sessionId, mode)
 
   launchAccountKey = (id: string) => this.liveOwnerOrNull(id)?.launchAccountKey?.(id) ?? null
   launchAuthRetired = (id: string) => this.liveOwnerOrNull(id)?.launchAuthRetired?.(id) === true
@@ -173,6 +172,7 @@ export class StructuredAgentSessionAdapterRouter implements Adapter {
   capturePendingOutput: Adapter['capturePendingOutput'] = (i) =>
     this.live(i.sessionId)?.capturePendingOutput?.(i)
   heldSends = (id: string) => this.live(id)?.heldSends?.(id)
+  readonly voice = routeStructuredAgentSessionVoice((id) => this.liveOwnerOrNull(id))
   holdsLiveProviderProcess = (id: string, gen: string): boolean =>
     this.live(id)?.holdsLiveProviderProcess?.(id, gen) ?? false
 

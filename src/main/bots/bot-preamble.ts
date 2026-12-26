@@ -28,6 +28,10 @@ import { BOT_ITEMS_UI_READY } from '../../shared/bot-items-ui'
 import { botItemSlackQuestionCardsEnabled } from './bot-item-question-origin-card'
 import { folderWorkspaceKey } from '../../shared/workspace/identity/workspace-scope'
 import { BOT_SHELL_QUOTING, type BotHomeFilesystem, localBotHomeFilesystem } from './bot-home'
+import {
+  agentHubOrbBotPreambleSection,
+  readAgentHubOrbBotUser
+} from '../agent-hub/orb/agent-hub-orb-bot-preamble'
 import { botBackgroundCompletionStartsTurn } from './bot-background-completion-wakeup'
 import { teamSharingOn } from './team-share/team-sharing-switch'
 import { windowsSandboxCliEscalationRule } from '../../shared/cli/windows-sandbox-cli-escalation'
@@ -189,6 +193,8 @@ export function buildBotPreamble(
     agent: BotAgent
     soul: string | null
     memory: string | null
+    /** The Orb bot's USER.md; absent for any other bot. */
+    orbUser?: string | null
     /** Connected chat apps for this bot; rendered outside the shared rules cache. */
     chatApps?: readonly ChatAppSource[]
   },
@@ -200,7 +206,8 @@ export function buildBotPreamble(
     block,
     `## SOUL.md\n\n${soul || '(empty)'}`,
     botNameLine(input.name),
-    `## MEMORY.md\n\n${quotedBotMemory(input.memory)}`
+    `## MEMORY.md\n\n${quotedBotMemory(input.memory)}`,
+    ...(input.orbUser !== undefined ? [agentHubOrbBotPreambleSection(input.orbUser)] : [])
   ].join('\n\n')
 }
 
@@ -294,20 +301,25 @@ export async function readBotHomeFiles(
 /** Read when a conversation's agent starts; a running chat hears of later edits from its turn context. */
 export async function readBotPreamble(
   fs: Pick<BotHomeFilesystem, 'readText'>,
-  bot: BotRulesOwner & Pick<Bot, 'agent'> & { chatApps?: readonly ChatAppSource[] },
+  bot: BotRulesOwner &
+    Pick<Bot, 'agent'> &
+    Partial<Pick<Bot, 'role'>> & { chatApps?: readonly ChatAppSource[] },
   folder: string,
   onRead?: (files: BotHomeFiles, block: string) => void,
   cliCommand?: string
 ): Promise<string> {
-  const files = await readBotHomeFiles(fs, folder)
+  const [files, orbUser] = await Promise.all([
+    readBotHomeFiles(fs, folder),
+    bot.role === 'orb' ? readAgentHubOrbBotUser(fs, folder) : undefined
+  ])
   const block = botRulesBlock(bot.agent, bot, bot.chatApps, cliCommand)
   onRead?.(files, block)
-  return buildBotPreamble({ name: bot.name, agent: bot.agent, ...files }, block)
+  return buildBotPreamble({ name: bot.name, agent: bot.agent, ...files, orbUser }, block)
 }
 
 /** The preamble for a session in a bot's home workspace, read from the folder it runs in; null elsewhere. */
 export async function botSessionPreamble<
-  B extends BotRulesOwner & Pick<Bot, 'agent' | 'folderWorkspaceId'>
+  B extends BotRulesOwner & Pick<Bot, 'agent' | 'folderWorkspaceId'> & Partial<Pick<Bot, 'role'>>
 >(
   bots: readonly B[],
   session: {

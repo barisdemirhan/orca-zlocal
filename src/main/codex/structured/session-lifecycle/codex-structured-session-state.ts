@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- Why: the personal realtime voice fields (6 lines) sit on top of upstream's file, already at the limit. */
 import type { CodexProviderInvocationDeps } from './codex-provider-session-rename'
 import type { CodexAppliedSettings } from '../catalog/codex-structured-applied-settings'
 import type { StructuredAgentSessionChildWorkProducer } from '../../../native-chat/agent-session-wire/observations/structured-agent-session-subagent-rows'
@@ -37,6 +38,8 @@ import type { StructuredAgentSessionProviderOpen } from '../../../native-chat/ag
 import type { NativeChatVisualsLaunch } from '../../../native-chat/conversation-files/native-chat-visuals-delivery'
 import type { AgentChatPermissionChoice } from '../../../../shared/agent-launch/permissions/agent-chat-permission-mode'
 import type { CodexSandboxPolicy } from '../launch/codex-structured-sandbox-policy'
+import type { CodexStructuredRealtime } from '../../codex-structured-realtime'
+import type { CodexStructuredVoiceSessionEvent } from '../../codex-structured-voice-session-event'
 import type { StructuredAgentSessionEventSink } from '../../../native-chat/agent-session-wire/journal-ingress/structured-agent-session-event-sink'
 
 export type CodexStructuredLaunch = CodexBotLaunchOptions & {
@@ -78,6 +81,7 @@ export const CODEX_RECEIPT_TIMED_METHODS: ReadonlySet<string> = new Set([
 ])
 
 export type CodexStructuredSessionEvent =
+  | CodexStructuredVoiceSessionEvent
   | {
       type: 'notification'
       sessionId: string
@@ -177,6 +181,9 @@ export type CodexSession = Pick<CodexBotLaunchOptions, 'readOnly' | 'ephemeral'>
   fence: number
   acquisitionGeneration: string
   threadId: string
+  realtime?: CodexStructuredRealtime
+  realtimeTimelineReady?: boolean
+  realtimeTimelineUnsupported?: boolean
   historyMode?: 'legacy' | 'paginated'
   /** Provider facts from this acquisition, not another copy of the chat's selected mode. */
   permissions?: {

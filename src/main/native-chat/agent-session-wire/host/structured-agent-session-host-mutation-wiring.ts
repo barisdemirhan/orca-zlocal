@@ -9,6 +9,7 @@ import type { ChatStopSurface } from '../operations/structured-agent-session-cha
 import { setStructuredAgentSessionTargetSelection } from '../operations/structured-agent-session-target-selection'
 
 import type { StructuredAgentSessionMutationContext } from '../operations/structured-agent-session-mutation-context'
+import { StructuredAgentSessionVoice } from '../structured-agent-session-voice'
 import type { RemovedStatusSession } from '../observations/structured-agent-session-status-feed-deps'
 import type {
   StructuredAgentSessionCaller,
@@ -132,6 +133,7 @@ export function structuredAgentSessionMutationDelegates(
   attachContext: () => StructuredAgentSessionAttachContext
 ) {
   return {
+    voice: createHostVoice(context),
     cancel: (
       caller: StructuredAgentSessionCaller,
       params: Parameters<typeof cancelStructuredAgentSessionTurn>[2],
@@ -197,4 +199,10 @@ export function structuredAgentSessionMutationDelegates(
       settleStructuredAgentSessionLateDispatch(context(), input),
     removeStatus: (sessions: readonly RemovedStatusSession[]) => context().removeStatus(sessions)
   }
+}
+
+export function createHostVoice(
+  context: () => StructuredAgentSessionMutationContext
+): StructuredAgentSessionVoice {
+  return new StructuredAgentSessionVoice(context)
 }

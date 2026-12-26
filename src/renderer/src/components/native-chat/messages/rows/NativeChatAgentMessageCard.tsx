@@ -1,7 +1,6 @@
 import { useContext, useMemo } from 'react'
 import { NativeChatBotFindUnfoldedContext } from '../../viewport/find/native-chat-find-query'
-import { ListTodo, SquareTerminal } from 'lucide-react'
-import { AgentTypeIcon } from '@/components/agent/icons/agent-type-icon'
+import { ListTodo } from 'lucide-react'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { useBotItemOwnerName } from '@/lib/bot-item-owner-name'
 import type { RuntimeFileOperationArgs } from '@/runtime/files/runtime-file-client-types'
@@ -18,7 +17,6 @@ import {
   agentMessageCanCopy,
   agentMessageWaitingQueuedId,
   agentMessageHeadingNamesRecipient,
-  agentMessageSenderIsSelfNamed,
   type AgentMessageHeading
 } from '../../../../../../shared/agent-session/view/messages/agent-message-presentation'
 import {
@@ -35,11 +33,7 @@ import {
 } from '../../../../../../shared/orchestration/workers/worker-activity-badge'
 import { NativeChatAgentMessageSenderNames } from '../agent-senders/NativeChatAgentMessageSenders'
 import { useAgentMessageSenderView } from '../agent-senders/native-chat-agent-message-sender-view'
-import {
-  useAgentMessageSenderBot,
-  useAgentMessageSenderName
-} from '../agent-senders/native-chat-agent-message-sender-label'
-import { senderBotAvatar } from './NativeChatFoldedMailIcons'
+import { useAgentMessageSenderName } from '../agent-senders/native-chat-agent-message-sender-label'
 import { useNativeChatVisualOwner } from '../../media/visuals/native-chat-visual-owner'
 import { useNativeChatWorkers } from '../../native-chat-workers-context'
 import { NativeChatMarkdown } from '../../markdown/NativeChatMarkdown'
@@ -59,6 +53,8 @@ import {
   agentMessageRowFallback,
   agentMessageRowRecipientName
 } from './agent-message-row-lead'
+import { useNativeChatOrbBotMessage } from './NativeChatOrbBotMessage'
+import { AgentMessageAvatar } from './NativeChatAgentMessageAvatar'
 import { NativeChatWaitingAgentMailActions } from '../../queue/NativeChatWaitingAgentMailActions'
 
 /** The one word drawn before the name for a start, a hand-off or a task; a plain message draws none. */
@@ -164,6 +160,19 @@ function SingleAgentMessageCard({
   // Not taken by the agent yet: dimmed, with no time, until its delivered row replaces it in place.
   const waiting = message.queued === true
   const waitingId = agentMessageWaitingQueuedId(message)
+  const orbBotMessage = useNativeChatOrbBotMessage({
+    sender,
+    worktreeId,
+    target,
+    dispatchId,
+    message,
+    label,
+    subject: items[0]?.title ?? null,
+    text
+  })
+  if (orbBotMessage) {
+    return orbBotMessage
+  }
   // A message from before the worker failed doesn't carry the failure; its start stands for the whole run.
   const sentBeforeFailure =
     !message.agentStartDispatchId && (message.timestamp ?? Infinity) < (worker?.settledAt ?? 0)
@@ -319,8 +328,6 @@ function SingleAgentMessageCard({
   )
 }
 
-const BOT_TILE = 'size-3.5 rounded-sm border-0 text-3xs'
-
 /** The mark an agent's message row draws for its sender, on its own: a bot fold row's newest sender. */
 export function NativeChatAgentMessageMark({
   message,
@@ -343,30 +350,5 @@ export function NativeChatAgentMessageMark({
       worktreeId={worktreeId}
       target={owner?.target}
     />
-  )
-}
-
-function AgentMessageAvatar({
-  dispatchId,
-  sender,
-  agentType,
-  worktreeId,
-  target
-}: {
-  dispatchId?: string
-  sender: AgentMessageSource['senders'][number] | undefined
-  agentType: ReturnType<typeof useAgentMessageSenderView>['agentType']
-  worktreeId: string | null
-  target?: RuntimeClientTarget
-}): React.JSX.Element {
-  const bot = useAgentMessageSenderBot(sender, worktreeId, target, dispatchId)
-  const mark = senderBotAvatar(sender, bot, BOT_TILE)
-  if (mark) {
-    return mark
-  }
-  return !agentType && agentMessageSenderIsSelfNamed(sender) ? (
-    <SquareTerminal className="size-3.5 text-muted-foreground" aria-hidden />
-  ) : (
-    <AgentTypeIcon agentType={agentType} size={14} />
   )
 }

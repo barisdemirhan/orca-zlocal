@@ -6,12 +6,13 @@ import type {
   RuntimeStatus,
   RuntimeSyncWindowGraphResult
 } from '../../shared/remote-runtime/session-graph/runtime-session-contracts'
-import type { RuntimeRpcResponse } from '../../shared/remote-runtime/rpc/runtime-rpc-envelope'
+import type {
+  RuntimeOrchestrationEnvelope,
+  RuntimeRpcResponse
+} from '../../shared/remote-runtime/rpc/runtime-rpc-envelope'
 import { createRuntimeTerminalFitHandlers } from './runtime-terminal-fit-handlers'
-import {
-  DESKTOP_RENDERER_RUNTIME_CLIENT_CAPABILITIES,
-  desktopRuntimeCaller
-} from './runtime-client/desktop-renderer-runtime-capabilities'
+import { desktopRuntimeCaller } from './runtime-client/desktop-renderer-runtime-capabilities'
+import { rendererCapabilities } from './runtime-client/renderer-agent-hub-capabilities'
 import { RpcDispatcher } from '../runtime/rpc/dispatcher'
 import { DESKTOP_RPC_CALLER } from '../runtime/rpc/callers/rpc-caller-identity'
 import { ORCHESTRATION_CONTRACT_VERSION } from '../../shared/orchestration/orchestration-runtime-capabilities'
@@ -155,6 +156,7 @@ export function registerRuntimeHandlers(runtime: OrcaRuntimeService): void {
       args: {
         method: string
         params?: unknown
+        envelope?: RuntimeOrchestrationEnvelope
         orchestration?: { contractVersion: number; requestId: string }
       }
     ): Promise<RuntimeRpcResponse<unknown>> => {
@@ -172,6 +174,7 @@ export function registerRuntimeHandlers(runtime: OrcaRuntimeService): void {
       return runWithWindowWriteAttribution(attribution, () =>
         dispatcher.dispatch(
           {
+            ...args.envelope,
             id: 'desktop-ipc',
             authToken: 'desktop-ipc',
             // The renderer ships with this main process, so it always speaks the current contract.
@@ -191,7 +194,7 @@ export function registerRuntimeHandlers(runtime: OrcaRuntimeService): void {
             clientKind: 'runtime',
             connectionId: desktopSenders.connectionIdFor(event.sender),
             windowKey: senderWindow?.windowKey,
-            clientCapabilities: DESKTOP_RENDERER_RUNTIME_CLIENT_CAPABILITIES
+            clientCapabilities: rendererCapabilities(runtime, event.sender, args)
           }
         )
       )
@@ -234,7 +237,7 @@ export function registerRuntimeHandlers(runtime: OrcaRuntimeService): void {
           clientKind: 'runtime',
           connectionId,
           windowKey: windowOfSender(event.sender)?.windowKey,
-          clientCapabilities: DESKTOP_RENDERER_RUNTIME_CLIENT_CAPABILITIES
+          clientCapabilities: rendererCapabilities(runtime, event.sender, args)
         }
       )
       return { subscribed: true }

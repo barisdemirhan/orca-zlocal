@@ -16,13 +16,17 @@ export function NativeChatCliForkMenuItems({
   nativeChat,
   leadingSeparator,
   menuKind = 'context',
-  onComplete
+  onComplete,
+  fromMirror,
+  blockedReason
 }: {
   tab: { id: string; worktreeId: string }
   nativeChat: NativeChatTabSession
   leadingSeparator: boolean
   menuKind?: 'context' | 'dropdown'
   onComplete?: () => void
+  fromMirror?: boolean
+  blockedReason?: string
 }): React.JSX.Element | null {
   const confirm = useContext(ConfirmationDialogContext)
   const [subject] = useState(() =>
@@ -45,9 +49,17 @@ export function NativeChatCliForkMenuItems({
         menuKind={menuKind}
         tooltipSide="right"
         cliPending={pending}
+        cliBlockedReason={blockedReason}
         onResumeInNewCli={(event) => {
           event.preventDefault()
-          void runNativeChatCliFork({ subject: chat, tab, agent, confirm, onComplete })
+          void runNativeChatCliFork({
+            subject: chat,
+            tab,
+            agent,
+            confirm,
+            onComplete,
+            fromMirror
+          })
         }}
       />
     </>

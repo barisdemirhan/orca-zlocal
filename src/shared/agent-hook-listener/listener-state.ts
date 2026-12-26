@@ -19,6 +19,9 @@ import type { AntigravityTranscriptCache } from './providers/antigravity/antigra
 import { retireCodexPaneTranscripts } from './providers/codex/codex-pane-transcript-retirement'
 import type { CodexSubagentTranscriptState } from './providers/codex/codex-subagent-transcript'
 import type { CodexAsyncQuestions } from './providers/codex/codex-async-questions'
+import * as humanTurns from './provider-pane-turn-state'
+
+export { clearPaneTurnCacheState } from './provider-pane-turn-state'
 import type { MusePaneState } from './providers/muse/muse-pane-state'
 import type { AgentHookEventPayload, AntigravityChildWork, ToolSnapshot } from './listener-event'
 import {
@@ -41,7 +44,7 @@ import type { ClaudeClearSessionState } from './providers/claude/lifecycle/claud
 import type { DshPaneState } from './providers/dsh/dsh-events'
 
 /** Per-listener-instance caches needing per-PTY teardown; Orca's main process and the relay each get their own, never shared. */
-export type HookListenerState = {
+export type HookListenerState = humanTurns.HumanTurnMaps & {
   warnedVersions: Set<string>
   warnedEnvs: Set<string>
   lastPromptByPaneKey: Map<string, string>
@@ -99,7 +102,7 @@ export type HookListenerState = {
   /** A rollout-less Codex start held until its prompt shows a new conversation or the hidden title thread. */
   codexHeldEphemeralStartByPaneKey: Map<string, string>
   /** Newest Grok turn per pane, used to reject end reports that arrive after a replacement prompt. */
-  grokActiveTurnByPaneKey: Map<string, GrokActiveTurn>
+  grokActiveTurnByPaneKey: Map<string, humanTurns.GrokActiveTurn>
   /** The Grok main agent's own state as last published, so its clock keeps continuity across events. */
   grokMainAgentStatusByPaneKey: Map<string, AgentMainAgentStatus>
   /** Grok background shells and subagents still running, by Grok's task id; a cancel report omits them. */
@@ -161,6 +164,7 @@ export function createHookListenerState(
     claudeConsumedCompactPromptIdByPaneKey: new Map(),
     claudePromptTurnsByPaneKey: new Map(),
     claudeSessionOwnerByPaneKey: new Map(),
+    ...humanTurns.createHumanTurnMaps(),
     claudeClearSessionByPaneKey: new Map(),
     hookRootAttempts: new Map(),
     codexSubagentRosterByPaneKey: new Map(),
@@ -255,6 +259,7 @@ export function clearPaneProcessCacheState(state: HookListenerState, paneKey: st
   deletePaneScopedCacheEntry(state.claudeConsumedCompactPromptIdByPaneKey, paneKey)
   state.claudeUnconfirmedRestoredStatusPaneKeys.delete(paneKey)
   state.claudeActiveSessionCronPaneKeys.delete(paneKey)
+  humanTurns.forgetHumanTurns(state, paneKey)
   retireCodexPaneTranscripts(state, paneKey)
   unbindOpenCodeSessionsOfPane(state, paneKey)
   deletePaneScopedCacheEntry(state.lastLaunchTokenByPaneKey, paneKey)
@@ -297,24 +302,13 @@ export function movePaneCacheState(
   movePaneScopedMapEntries(state.claudeConsumedCompactPromptIdByPaneKey, fromPaneKey, toPaneKey)
   movePaneScopedSetEntries(state.claudeUnconfirmedRestoredStatusPaneKeys, fromPaneKey, toPaneKey)
   movePaneScopedSetEntries(state.claudeActiveSessionCronPaneKeys, fromPaneKey, toPaneKey)
+  humanTurns.moveHumanTurns(state, fromPaneKey, toPaneKey)
   retireCodexPaneTranscripts(state, fromPaneKey, toPaneKey)
   moveOpenCodeSessionBindings(state, fromPaneKey, toPaneKey)
   movePaneScopedMapEntries(state.lastLaunchTokenByPaneKey, fromPaneKey, toPaneKey)
   for (const map of paneMaps(state)) {
     movePaneScopedMapEntries(map, fromPaneKey, toPaneKey)
   }
-}
-
-export function clearPaneTurnCacheState(state: HookListenerState, paneKey: string): void {
-  state.lastPromptByPaneKey.delete(paneKey)
-  state.lastToolByPaneKey.delete(paneKey)
-  state.antigravityCompletedTranscriptByPaneKey.delete(paneKey)
-  state.antigravityChildWorkByPaneKey.delete(paneKey)
-  state.jcodeTurnPromptByPaneKey.delete(paneKey)
-  state.ampCompletedCacheKeys.delete(paneKey)
-  state.grokActiveTurnByPaneKey.delete(paneKey)
-  state.grokMainAgentStatusByPaneKey.delete(paneKey)
-  state.grokBackgroundTasksByPaneKey.delete(paneKey)
 }
 
 export function clearAllListenerCaches(state: HookListenerState): void {
@@ -330,6 +324,7 @@ export function clearAllListenerCaches(state: HookListenerState): void {
   state.warnedEnvs.clear()
   state.claudeUnconfirmedRestoredStatusPaneKeys.clear()
   state.claudeActiveSessionCronPaneKeys.clear()
+  humanTurns.clearHumanTurns(state)
   retireCodexPaneTranscripts(state)
   state.opencodeSessionPaneBySessionId.clear()
   state.lastLaunchTokenByPaneKey.clear()

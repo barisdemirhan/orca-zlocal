@@ -36,7 +36,7 @@ import {
 
 type UseTerminalPaneGlobalEffectsArgs = {
   tabId: string
-  worktreeId?: string
+  worktreeId: string
   cwd?: string
   isActive: boolean
   isVisible: boolean
@@ -75,6 +75,8 @@ export function useTerminalPaneGlobalEffects({
   isVisibleRef,
   toggleExpandPane
 }: UseTerminalPaneGlobalEffectsArgs): void {
+  const worktreeIdRef = useRef(worktreeId)
+  worktreeIdRef.current = worktreeId
   // Start true so initially hidden panes suspend the WebGL context openTerminal creates instead of exhausting Chromium’s context budget.
   const previousManagerRef = useRef<PaneManager | null>(null)
   const wasVisibleRef = useRef(true)
@@ -299,5 +301,12 @@ export function useTerminalPaneGlobalEffects({
 
   useTerminalProgrammaticPasteEvent({ tabId, managerRef, paneTransportsRef })
 
-  useTerminalDictationInsertEvent({ isActiveRef, managerRef, paneTransportsRef, tabId, worktreeId })
+  useTerminalDictationInsertEvent({
+    isActiveRef,
+    managerRef,
+    paneTransportsRef,
+    tabId,
+    worktreeId,
+    worktreeIdRef
+  })
 }

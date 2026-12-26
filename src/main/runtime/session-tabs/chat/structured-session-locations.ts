@@ -28,7 +28,7 @@ export type StructuredSessionLocationsHost = {
 export class StructuredSessionLocations {
   constructor(private readonly host: StructuredSessionLocationsHost) {}
 
-  async resolve(worktreeSelector: string): Promise<AgentSessionExecutionLocation> {
+  async resolve(worktreeSelector: string, cwd?: string): Promise<AgentSessionExecutionLocation> {
     let target: Awaited<ReturnType<RuntimeWorkspaceFileTargets['resolveFileTarget']>>
     try {
       target = await this.host.resolveFileTarget(worktreeSelector)
@@ -40,7 +40,7 @@ export class StructuredSessionLocations {
       }
       throw error
     }
-    return this.ofTarget(target)
+    return this.ofTarget(target, cwd)
   }
 
   /** Whether a selector names a moved project's workspace whose retained row is gone. */
@@ -85,7 +85,8 @@ export class StructuredSessionLocations {
   }
 
   ofTarget(
-    target: Awaited<ReturnType<RuntimeWorkspaceFileTargets['resolveFileTarget']>>
+    target: Awaited<ReturnType<RuntimeWorkspaceFileTargets['resolveFileTarget']>>,
+    cwd?: string
   ): AgentSessionExecutionLocation {
     const routing = resolveWorktreeHostRouting(
       this.host.getStore()?.getRepos() ?? [],
@@ -103,7 +104,7 @@ export class StructuredSessionLocations {
       repo: routing.kind === 'resolved' ? routing.repo : null,
       executionHostId: target.executionHostId,
       workspaceId: target.worktree.id,
-      workspacePath: target.worktree.path,
+      workspacePath: cwd ?? target.worktree.path,
       folderWorkspace
     })
   }

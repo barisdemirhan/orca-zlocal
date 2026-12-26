@@ -1,4 +1,6 @@
+import type { IpcMain } from 'electron'
 import { DESKTOP_AWAY_SECONDS } from '../../shared/app-lifecycle/presence/desktop-away-threshold'
+import type { AgentHubPresence } from '../../shared/agent-hub-requests'
 
 type IdleMonitor = {
   getSystemIdleState(threshold: number): string
@@ -28,4 +30,28 @@ export function readDesktopAwayState(
     // Unknown presence must not silence a phone.
     return undefined
   }
+}
+
+export function readDesktopPresence(monitor: IdleMonitor): AgentHubPresence | undefined {
+  try {
+    const away = readDesktopAwayState(monitor)
+    const idle = monitor.getSystemIdleTime()
+    if (away === undefined || !Number.isFinite(idle) || idle < 0) {
+      return undefined
+    }
+    return { present: !away, idleMinutes: idle / 60 }
+  } catch {
+    return undefined
+  }
+}
+
+/** Serves the renderer's away and presence reads, replacing any earlier handlers. */
+export function handleDesktopPresence(
+  ipc: Pick<IpcMain, 'handle' | 'removeHandler'>,
+  monitor: IdleMonitor
+): void {
+  ipc.removeHandler('notifications:getDesktopAwayState')
+  ipc.handle('notifications:getDesktopAwayState', () => readDesktopAwayState(monitor))
+  ipc.removeHandler('notifications:getDesktopPresence')
+  ipc.handle('notifications:getDesktopPresence', () => readDesktopPresence(monitor))
 }

@@ -56,7 +56,8 @@ export async function openBotChat(bot: BotRef, rpc?: BotHomeOpenOptions['rpc']):
   return sessionId
 }
 
-const activateBotHome = (bot: Bot): WorkspaceActivationOutcome =>
+/** Opens the bot's home, saying why when it couldn't. */
+export const openBotHomeWithOutcome = (bot: Bot): WorkspaceActivationOutcome =>
   activateAndRevealFolderWorkspaceWithOutcome(bot.folderWorkspaceId, {
     executionHostId: bot.hostId,
     // Bots are not rows of the workspace list, so there is nothing there to reveal.
@@ -67,7 +68,7 @@ const activateBotHome = (bot: Bot): WorkspaceActivationOutcome =>
   })
 
 /** False when the home is not in the catalog (or not reachable) yet. */
-export const openBotHome = (bot: Bot): boolean => 'opened' in activateBotHome(bot)
+export const openBotHome = (bot: Bot): boolean => 'opened' in openBotHomeWithOutcome(bot)
 
 /** The activation already said why, and trying the same folder again would only say it twice. */
 const isPathBlocked = (outcome: WorkspaceActivationOutcome): boolean =>
@@ -122,7 +123,7 @@ export async function openBotWorkspace(
   }
   const hadPending = readSharedBotPendingOpen() !== null
   const outcome = useAppStore.getState().getKnownWorktreeById(worktreeId, bot.hostId)
-    ? activateBotHome(bot)
+    ? openBotHomeWithOutcome(bot)
     : null
   if (outcome && isPathBlocked(outcome)) {
     options?.onQuietStop?.()
@@ -196,7 +197,7 @@ export async function openBotHomeTab(bot: Bot, options?: BotHomeOpenOptions): Pr
   let pathBlocked = false
   const openHomeNow = (): boolean => {
     const before = callerCurrent()
-    const outcome = intent.navigate(() => activateBotHome(bot))
+    const outcome = intent.navigate(() => openBotHomeWithOutcome(bot))
     const opened = 'opened' in outcome
     pathBlocked = isPathBlocked(outcome)
     // Opening a pending shared agent's real Home ends its remembered-click state via

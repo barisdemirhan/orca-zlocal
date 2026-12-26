@@ -27,6 +27,9 @@ import { NativeChatComposerPrimaryButton } from './NativeChatComposerPrimaryButt
 import { NativeChatAttachButton } from './NativeChatAttachButton'
 import { NativeChatDictationButton } from './NativeChatDictationButton'
 import { NativeChatContextUsageRing } from '../../usage/NativeChatContextUsageRing'
+import { AgentHubOrbComposerContext } from '../../../agent-hub/agent-hub-orb-composer'
+import { AgentHubOrbComposerMic } from '../../../agent-hub/AgentHubOrbComposerMic'
+import { AgentHubOrbComposerOrb } from '../../../agent-hub/AgentHubOrbComposerOrb'
 import type { NativeChatContextUsageSummary } from '../../../../../../shared/native-chat/native-chat-context-usage-summary'
 import type { NativeChatOptionPickerRequest } from '../../session/options/controls/native-chat-option-picker-request'
 import type { NativeChatSteerChordPreview } from '../../../../../../shared/native-chat/input/composer/use-native-chat-steer-chord-preview'
@@ -75,6 +78,8 @@ export type NativeChatComposerActionsProps = {
   contextUsage?: NativeChatContextUsageSummary | null
   /** The chat's agent, whose permission modes the picker describes. */
   agent?: string
+  hasContent?: boolean
+  interactionDisabled?: boolean
   /** A launch prompt: dictation is its only control; launching is the panel's. */
   launchPrompt?: boolean
 }
@@ -112,10 +117,13 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
   contextUsage,
   focusComposer,
   agent,
+  hasContent = true,
+  interactionDisabled = false,
   launchPrompt = false
 }: NativeChatComposerActionsProps): React.JSX.Element {
   const t = useTranslate()
   useUiLanguageRevision()
+  const orbTabId = useContext(AgentHubOrbComposerContext)
   const sendShortcut = useAppStoreKey('settings', nativeChatSendShortcut)
   const saveReason =
     editSession && sendDisabled && saveReasonId ? editSession.saveBlockedReason : undefined
@@ -220,7 +228,9 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
   )
 
   const attach = <NativeChatAttachButton disabled={attachDisabled} onAttach={onAttach} />
-  const dictation = (
+  const dictation = orbTabId ? (
+    <AgentHubOrbComposerMic disabled={dictationDisabled} />
+  ) : (
     <NativeChatDictationButton
       disabled={dictationDisabled}
       isDictating={isDictating}
@@ -242,6 +252,7 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
       priority: 5,
       content: (
         <NativeChatComposerPermissionPicker
+          disabled={interactionDisabled}
           surface={sessionOptionsSurface}
           snapshot={sessionOptionsSnapshot}
           {...(agent ? { agent } : {})}
@@ -293,6 +304,7 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
       id: 'model',
       content: (
         <NativeChatSessionOptionPickers
+          disabled={interactionDisabled}
           surface={sessionOptionsSurface}
           snapshot={sessionOptionsSnapshot}
           isWorking={isWorking}
@@ -310,7 +322,10 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
             // A room's ring holds its place: folding it away would move it, or leave an empty menu.
             priority: room?.holdsContextUsage ? undefined : 0,
             content: contextUsage ? (
-              <NativeChatContextUsageRing usage={contextUsage} />
+              <NativeChatContextUsageRing
+                key={interactionDisabled ? 'dictation' : 'composer'}
+                usage={contextUsage}
+              />
             ) : (
               <span aria-hidden className="size-7 pointer-coarse:size-11" />
             )
@@ -318,6 +333,7 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
         ]
       : []),
     { id: 'dictation', priority: 2, content: dictation },
+    ...(orbTabId ? [{ id: 'orb', content: <AgentHubOrbComposerOrb /> }] : []),
     ...(draftNotSaved
       ? [{ id: 'draft', priority: 1, content: <NativeChatComposerDraftNotSavedIcon shown /> }]
       : []),
@@ -335,43 +351,56 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
         ]
       : [])
   ]
+  const primary =
+    steerPreview && !editSession && (steerPreview === 'steer-queued' || !sendDisabled) ? (
+      <NativeChatComposerPrimaryButton
+        data-native-chat-steer-preview={steerPreview}
+        aria-label={steerPreviewLabel}
+        onClick={(event) => {
+          // As Send: the action can change between a double-click's presses (Steer, then Steer queued).
+          if (event.detail <= 1) {
+            onSteerPreview?.()
+          }
+        }}
+      >
+        {steerPreview === 'queue' ? (
+          <ListEnd className="size-4" />
+        ) : interruptsPreview ? (
+          <CircleStop className="size-4" />
+        ) : (
+          <CornerDownRight className="size-4" />
+        )}
+      </NativeChatComposerPrimaryButton>
+    ) : sendHint ? (
+      <Tooltip>
+        <TooltipTrigger asChild>
+          {/* A disabled button gets no pointer events, so the wrapper carries the hover. */}
+          <span className="inline-flex">{sendButton}</span>
+        </TooltipTrigger>
+        <TooltipContent side="top" sideOffset={4}>
+          {sendHint}
+        </TooltipContent>
+      </Tooltip>
+    ) : (
+      sendButton
+    )
   const toolbar = (
     <NativeChatComposerToolbar
       left={left}
       focusComposer={focusComposer}
       right={right}
       primary={
-        steerPreview && !editSession && (steerPreview === 'steer-queued' || !sendDisabled) ? (
-          <NativeChatComposerPrimaryButton
-            data-native-chat-steer-preview={steerPreview}
-            aria-label={steerPreviewLabel}
-            onClick={(event) => {
-              // As Send: the action can change between a double-click's presses (Steer, then Steer queued).
-              if (event.detail <= 1) {
-                onSteerPreview?.()
-              }
-            }}
+        orbTabId ? (
+          <span
+            className="agent-hub-orb-send-slot"
+            data-visible={hasContent || isWorking}
+            aria-hidden={!hasContent && !isWorking}
+            inert={!hasContent && !isWorking}
           >
-            {steerPreview === 'queue' ? (
-              <ListEnd className="size-4" />
-            ) : interruptsPreview ? (
-              <CircleStop className="size-4" />
-            ) : (
-              <CornerDownRight className="size-4" />
-            )}
-          </NativeChatComposerPrimaryButton>
-        ) : sendHint ? (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              {/* A disabled button gets no pointer events, so the wrapper carries the hover. */}
-              <span className="inline-flex">{sendButton}</span>
-            </TooltipTrigger>
-            <TooltipContent side="top" sideOffset={4}>
-              {sendHint}
-            </TooltipContent>
-          </Tooltip>
+            {primary}
+          </span>
         ) : (
-          sendButton
+          primary
         )
       }
     />

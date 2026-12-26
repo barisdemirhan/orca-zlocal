@@ -1,3 +1,5 @@
+import type { AgentSessionSlashCommand } from './agent-session-slash-command-wire'
+import type { AutomationTurnResult } from '../automations/automation-turn-result'
 import type { StructuredAgentSessionBotRequest } from './requests/structured-agent-session-bot-request'
 import type { AgentSessionForkNaming } from './conversation-naming/agent-session-fork-name'
 import type { AgentSessionNamingError } from './conversation-naming/agent-session-naming-error'
@@ -257,6 +259,7 @@ export type AgentSessionStatusSummary = {
   botLatestRequest?: StructuredAgentSessionBotRequest | null
   /** Latest request verdict only while idle; never carry it on running/blocked states. Absent or unknown arms mean unknown, never success. Published as mainAgent.outcome in agent status. */
   turnOutcome?: AgentTurnOutcome
+  automationTurn?: AutomationTurnResult
   /** Host-derived, unpersisted Stop progress while working until its turn ends; clear a settled no-op Stop. Older hosts omit it and older clients ignore it. */
   stopping?: true
   /** The agent is compacting its conversation, while its turn or a send waits on it. Older hosts omit it. */
@@ -428,33 +431,10 @@ export type {
   AgentSessionModelCatalogResult
 } from './agent-session-model-catalog-wire'
 
-/** Provider slash menu excludes terminal-only commands; skill names came from loaded skills rather than built-ins. */
-export type AgentSessionSlashCommand = {
-  name: string
-  kind: 'command' | 'skill'
-  /** Membership is authoritative, but this provider report did not classify the name. */
-  kindUnspecified?: true
-  /** Provider-authored row text; absent when the report carried names only. */
-  description?: string
-  /** Provider-authored label for display (a localized title), when it differs from the name. */
-  displayName?: string
-  /** Provider-authored argument sketch, e.g. `<issue-url>`. */
-  argumentHint?: string
-  /** The provider's own built-in command, not a user command or skill of the same name. */
-  builtin?: true
-  /** The skill file the provider selects this skill by; two skills may share a name. */
-  path?: string
-  /** Shown but not pickable, and why (e.g. an MCP server still connecting or needing sign-in). */
-  unavailableReason?: string
-  /** Served by an MCP server; offered only at the start of a prompt. */
-  mcp?: true
-}
-
-/** Per-session provider commands; older hosts return method_not_found and clients retain their curated catalog. */
-export type AgentSessionCommandsResult = {
-  commands?: AgentSessionSlashCommand[]
-  commandsPending?: boolean
-}
+export type {
+  AgentSessionCommandsResult,
+  AgentSessionSlashCommand
+} from './agent-session-slash-command-wire'
 
 export type AgentSessionContinuationContext =
   | { status: 'current'; capturedText?: string; transcriptPath?: string; truncated?: boolean }

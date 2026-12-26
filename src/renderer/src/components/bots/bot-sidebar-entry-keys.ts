@@ -7,6 +7,7 @@ import {
   type BotSidebarEntry
 } from '../../../../shared/bots/bot-sidebar-entries'
 import type { FolderWorkspace } from '../../../../shared/folder-workspaces/folder-workspace-types'
+import { withoutOtherComputersOrbs } from '@/lib/bot-hosts'
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
 import type { WindowOwnershipLookup } from '../../../../shared/window-ownership/window-ownership-lookup'
 import { getSidebarWorkspaceMarkerWindowKey } from '@/lib/workspace/ownership/window-ownership-index'
@@ -42,8 +43,9 @@ function createSharedHostLookup(hosts: readonly SharedBotHostView[]) {
   }
 }
 
-/** The Bots section's entries with `id` keyed by host and id, for ordering, drag and Cmd+J. A shared
- *  agent uses this viewer's local `sidebarOrder` if placed, else sorts by its local Accept `placedAt`. */
+/** The Bots section's entries with `id` keyed by host and id, for ordering, drag and Cmd+J; no other
+ *  computer's Orb. A shared agent uses this viewer's local `sidebarOrder` if placed, else sorts by its
+ *  local Accept `placedAt`. */
 export function getHostKeyedBotSidebarEntries(
   bots: readonly Bot[],
   groups: readonly BotGroup[],
@@ -61,7 +63,7 @@ export function getHostKeyedBotSidebarEntries(
         })
       : bots
   return getBotSidebarEntries(
-    viewedBots,
+    withoutOtherComputersOrbs(viewedBots),
     groups,
     workspaces,
     sharedOf ? (owner) => sharedOf(owner.hostId)?.placedAt : undefined

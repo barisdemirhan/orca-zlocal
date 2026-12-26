@@ -17,6 +17,7 @@ import { botWorkerRowOpener } from './bot-worker-open'
 import { botActivityRowTitle } from './bot-activity-row-title'
 import { botConnectorTitleText } from './connectors/bot-connector-titles'
 import { openBotSession } from './bot-session-open'
+import { BotChatOpenOverrideContext } from './bot-chat-open-override'
 import { useBotHostLabel } from './use-bot-host-label'
 import type { BotNeedView } from './use-bot-now'
 import { NEEDS_YOU_CAP, needsYouFold } from '../../../../shared/bots/needs-you-fold'
@@ -66,6 +67,7 @@ function SessionRowNeed({
   onApproval: ReportApproval
 }): React.JSX.Element {
   const t = useTranslate()
+  const override = useContext(BotChatOpenOverrideContext)
   const title = botActivityRowTitle(row)
   const sessionId = row.kind === 'worker' ? null : row.sessionId
   const hostLabel = useBotHostLabel(row.kind === 'worker' ? (row.hostId ?? 'local') : 'local')
@@ -76,7 +78,7 @@ function SessionRowNeed({
         needKey={needKey}
         title={title}
         sessionId={sessionId}
-        onOpen={() => openBotSession(bot, sessionId)}
+        onOpen={() => override?.session?.(bot, sessionId, title) || openBotSession(bot, sessionId)}
         onApproval={onApproval}
       />
     )
@@ -119,10 +121,15 @@ const NeedItem = memo(function NeedItem({
   onApproval: ReportApproval
 }): React.JSX.Element {
   const t = useTranslate()
+  const override = useContext(BotChatOpenOverrideContext)
   switch (need.kind) {
     case 'chat': {
       const title = t('bots.needs.chat', 'Your chat with {{name}}', { name: bot.name })
-      const onOpen = (): void => void openBotHomeTab(bot)
+      const onOpen = (): void => {
+        if (!(bot.chatSessionId && override?.session?.(bot, bot.chatSessionId, title))) {
+          void openBotHomeTab(bot)
+        }
+      }
       return bot.chatSessionId ? (
         <SessionNeedRow
           bot={bot}
@@ -148,7 +155,10 @@ const NeedItem = memo(function NeedItem({
           needKey={need.key}
           title={need.title || t('bots.chats.untitled', 'New chat')}
           sessionId={need.sessionId}
-          onOpen={() => openBotSession(bot, need.sessionId)}
+          onOpen={() =>
+            override?.session?.(bot, need.sessionId, need.title) ||
+            openBotSession(bot, need.sessionId)
+          }
           onApproval={onApproval}
         />
       )

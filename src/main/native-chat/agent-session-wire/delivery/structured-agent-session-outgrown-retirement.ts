@@ -46,6 +46,7 @@ export function retainedStructuredAgentSessionWork(
     // Durable orchestration dispatch custody survives idle-child eviction, so only live child work blocks replacement.
     providerHoldsDispatch: () =>
       deps.adapter.holdsDispatch?.(id) === true ||
+      deps.adapter.voice?.holds(id) === true ||
       [...(sessions.get(id)?.child?.heldSends?.() ?? [])].some(
         (message) => message !== continuingId
       )

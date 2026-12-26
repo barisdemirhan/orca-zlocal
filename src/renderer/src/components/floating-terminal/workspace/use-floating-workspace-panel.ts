@@ -20,6 +20,7 @@ import {
   selectFloatingVisibleTabCount,
   selectFloatingWorkspaceEnabled
 } from '../../../store/workspaces/floating/floating-workspace-panel-selector'
+import { useAgentHubOrbPanel } from '../../agent-hub/agent-hub-orb-panel-store'
 import { isMainWindow } from '@/lib/workspace/ownership/window-ownership-client'
 import {
   claimFloatingTerminalForThisWindow,
@@ -57,8 +58,10 @@ export function useFloatingWorkspacePanel() {
   )
   const statusBarVisible = useAppStoreKey('statusBarVisible')
   const visibleTabCount = useAppStore(selectFloatingVisibleTabCount)
+  // Only an Orb chat that still lives in the floating workspace needs that panel mounted.
+  const orbNeedsPanel = useAgentHubOrbPanel((s) => s.session !== null && !s.session.workspaceId)
 
-  // Return focus to the prior surface when hotkey-minimizing the overlay.
+  // Why: floating workspace is a transient overlay; hotkey minimize returns focus to the surface the user came from.
   const returnFocusRef = useRef<HTMLElement | null>(null)
   const returnFocusFrameRef = useRef<number | null>(null)
 
@@ -196,7 +199,10 @@ export function useFloatingWorkspacePanel() {
   }, [settingsHydrated, enabled, setOpenWithFocus])
 
   const shouldMountPanel =
-    enabled && isOwnedByThisWindow && (effectiveOpen || (enabledInSettings && visibleTabCount > 0))
+    (enabled &&
+      isOwnedByThisWindow &&
+      (effectiveOpen || (enabledInSettings && visibleTabCount > 0))) ||
+    orbNeedsPanel
   // The status bar has no launcher when the saved setting is off.
   const showToggleButton =
     enabled && (!enabledInSettings || triggerLocation === 'floating-button' || !statusBarVisible)

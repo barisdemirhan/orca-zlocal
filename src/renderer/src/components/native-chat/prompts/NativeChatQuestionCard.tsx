@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { useNativeChatQuestionForm } from './use-native-chat-question-form'
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
-import { NativeChatQuestionOption } from './NativeChatQuestionOption'
+import { NativeChatQuestionOptionList } from './NativeChatQuestionOptionList'
 import { CONFIRM_LABEL, NativeChatQuestionConfirmButton } from './NativeChatQuestionConfirmButton'
 import {
   NativeChatQuestionCardHeader,
@@ -12,7 +12,6 @@ import { NativeChatQuestionAnswerField } from './NativeChatQuestionAnswerField'
 import { QuestionContextOverlay } from './NativeChatQuestionContextOverlay'
 import { NativeChatQuestionAttachmentChips } from './NativeChatQuestionAttachments'
 import type { AskAnswerSelection } from '../../../../../shared/native-chat/input/questions/native-chat-ask-answer'
-import { usePromptCardColumn } from './NativeChatPromptCollapse'
 import { useNativeChatPromptCardFocus } from './use-native-chat-prompt-card-focus'
 import { useNativeChatQuestionAutoAdvance } from './use-native-chat-question-auto-advance'
 import { useNativeChatQuestionKeys } from './use-native-chat-question-keys'
@@ -24,9 +23,13 @@ import {
   nativeChatQuestionSurfaceClassName,
   QuestionFooterBackButtons,
   renderNativeChatQuestion,
-  useReclaimQuestionStepFocus,
-  type NativeChatQuestionCardProps
+  useReclaimQuestionStepFocus
 } from './NativeChatQuestionCardParts'
+import {
+  useNativeChatQuestionCardControl,
+  useNativeChatQuestionCardLayout,
+  type NativeChatQuestionCardProps
+} from './native-chat-question-card-host'
 import { useNativeChatDockRefit } from '../pane/dock/use-native-chat-dock-fit'
 import {
   askAcceptsEmptyAnswer,
@@ -38,7 +41,7 @@ import {
   toggleAskOption
 } from '../../../../../shared/native-chat/input/questions/native-chat-ask-card-rules'
 
-export type { NativeChatQuestionCardProps } from './NativeChatQuestionCardParts'
+export type * from './native-chat-question-card-host'
 
 // Reserve a non-option index so single-select holds either an option or typed text.
 const TYPED_ANSWER = -1
@@ -60,10 +63,11 @@ export function NativeChatQuestionCard({
   draft,
   memoryKey,
   joinedAbove = null,
-  attachments
+  attachments,
+  ...host
 }: NativeChatQuestionCardProps): React.JSX.Element {
   const t = useTranslate()
-  const column = usePromptCardColumn('px-3 pb-4 sm:px-4')
+  const { layout, column } = useNativeChatQuestionCardLayout(host.layout)
   const cardRef = useRef<HTMLDivElement>(null)
   const surfaceRef = useRef<HTMLDivElement>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -74,7 +78,7 @@ export function NativeChatQuestionCard({
   // An upload still on its way holds the answer, as it holds a message.
   const waitsOnFiles = attachments?.pending === true
   const autoAdvance = useNativeChatQuestionAutoAdvance(blocked)
-  const { index, setIndex, selections, setSelections, otherText, setOtherText } =
+  const { index, setIndex, selections, setSelections, otherText, updateOtherText } =
     useNativeChatQuestionForm({ prompt, freeTextInputs, draft, memoryKey })
   useNativeChatPromptCardFocus(cardRef, shouldFocus, index)
   useNativeChatQuestionStepHeight(surfaceRef, index)
@@ -104,6 +108,7 @@ export function NativeChatQuestionCard({
     [attachments, index, takesFiles]
   )
   const showsPreviews = askQuestionShowsPreviews(q)
+  const answerRef = (freeTextInput?.multiline && host.answerTextareaRef) || answerInputRef
   // A typed-answer-only step drops the icons, so its question, answer and the composer share one text edge.
   const typedOnly = q.options.length === 0
   // Single-question cards with options put Skip/Submit at the right end of the pinned answer row.
@@ -138,11 +143,7 @@ export function NativeChatQuestionCard({
 
   const setOther = (qi: number, value: string): void => {
     autoAdvance.cancel()
-    setOtherText((prev) => {
-      const next = [...prev]
-      next[qi] = value
-      return next
-    })
+    updateOtherText(qi, value)
     if (value.trim().length > 0) {
       chooseTypedAnswer(qi)
     }
@@ -246,6 +247,18 @@ export function NativeChatQuestionCard({
     }
   }
 
+  useNativeChatQuestionCardControl(host.controlRef, {
+    blocked,
+    question: q,
+    index,
+    selections,
+    otherText,
+    pickOption,
+    cancelAutoAdvance: autoAdvance.cancel,
+    setSelections,
+    advanceOrSubmit
+  })
+
   const confirm = (fromKeyboard = false): void => {
     autoAdvance.cancel()
     if (blocked) {
@@ -292,7 +305,8 @@ export function NativeChatQuestionCard({
       disabled={isSubmitting}
       takesFocus={q.options.length === 0}
       placeholder={answerPlaceholder}
-      inputRef={answerInputRef}
+      inputRef={answerRef}
+      accessory={host.answerAccessory}
       onChange={(value) => setOther(index, value)}
       onPointerChoose={() => {
         autoAdvance.cancel()
@@ -328,9 +342,10 @@ export function NativeChatQuestionCard({
       tabIndex={-1}
       // The card opens focused but must not look picked or ringed; options draw their own focus.
       className={cn(
-        'flex min-h-0 shrink flex-col bg-chat-pane outline-none [[data-native-chat-dock-fit~=dock]_[data-native-chat-dock]_&]:shrink-0',
+        'flex min-h-0 shrink flex-col bg-chat-pane outline-none data-[layout=embedded]:bg-transparent [[data-native-chat-dock-fit~=dock]_[data-native-chat-dock]_&]:shrink-0',
         look?.frameClassName
       )}
+      data-layout={layout}
       aria-busy={isSubmitting}
       onKeyDown={(event) => {
         if (!confirmNativeChatQuestionOnCardEnter(event, currentAnswered, () => confirm(true))) {
@@ -373,28 +388,13 @@ export function NativeChatQuestionCard({
                 className="native-chat-question-card-body flex min-h-0 shrink-0 flex-col overflow-visible"
               >
                 {q.options.length > 0 ? (
-                  <div
-                    // Two choices stay in view to compare before the transcript keeps its larger share.
-                    data-native-chat-dock-floor-items={2}
-                    className="native-chat-question-card-options min-h-0 shrink-0 overflow-visible px-2 py-0.5"
-                  >
-                    <div data-native-chat-dock-content className="flex flex-col gap-0.5">
-                      {q.options.map((opt, i) => (
-                        <NativeChatQuestionOption
-                          key={`${i}:${opt.label}`}
-                          badge={i < 9 ? String(i + 1) : undefined}
-                          multiSelect={q.multiSelect}
-                          label={opt.label}
-                          description={opt.description}
-                          preview={opt.preview}
-                          selected={(selections[index] ?? []).includes(i)}
-                          disabled={isSubmitting}
-                          onSelect={() => pickOption(i)}
-                          onEnter={() => pickOption(i, 'enter')}
-                        />
-                      ))}
-                    </div>
-                  </div>
+                  <NativeChatQuestionOptionList
+                    options={q.options}
+                    selected={selections[index] ?? []}
+                    multiSelect={q.multiSelect}
+                    disabled={isSubmitting}
+                    onPick={pickOption}
+                  />
                 ) : null}
                 {!inlineAnswerSubmit ? answerField : null}
                 {!inlineAnswerSubmit ? attachmentChips : null}

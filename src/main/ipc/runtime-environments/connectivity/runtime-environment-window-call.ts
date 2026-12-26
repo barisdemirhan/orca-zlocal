@@ -5,7 +5,10 @@ import {
 } from '../requests/runtime-environment-call-failure'
 import { desktopChatCreationHistory } from '../../../runtime/client/navigation/desktop-chat-creation-history'
 import { resolveEnvironment } from '../../../../shared/remote-runtime/host-store/runtime-environment-store'
-import type { RuntimeRpcResponse } from '../../../../shared/remote-runtime/rpc/runtime-rpc-envelope'
+import type {
+  RuntimeOrchestrationEnvelope,
+  RuntimeRpcResponse
+} from '../../../../shared/remote-runtime/rpc/runtime-rpc-envelope'
 import { isRuntimeEnvironmentManuallyDisconnected } from './runtime-environment-manual-disconnect'
 import {
   callPairedRuntimeEnvironment,
@@ -32,6 +35,7 @@ export type RecordRuntimeEnvironmentAnswer = (
 ) => void
 
 export type WindowCallArgs = {
+  envelope?: RuntimeOrchestrationEnvelope
   selector: string
   method: string
   params?: unknown
@@ -135,7 +139,8 @@ export async function callFromWindow(
       accounts.params,
       args.timeoutMs,
       expectedPairingRevision,
-      rendererOrchestrationEnvelope(args.method, accounts.params, args.orchestrationRequestId),
+      args.envelope ??
+        rendererOrchestrationEnvelope(args.method, accounts.params, args.orchestrationRequestId),
       {
         prepareGuard: slackSetup
           ? guardPairedSlackSetupDispatch(

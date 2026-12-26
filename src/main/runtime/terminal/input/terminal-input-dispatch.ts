@@ -1,5 +1,6 @@
 import { agentPromptObservationSignal } from './agent-prompt-signals'
 import type { RuntimeTerminalWriteOptions } from './runtime-terminal-writer'
+import { protectOrbTerminalWriteOptions } from './orb-terminal-write-options'
 import type { WriteSettlement } from '../../../../shared/terminal/pty/lifecycle/pty-write-settlement'
 import type { RuntimeLeafRecord } from '../records/runtime-terminal-state-records'
 import type {
@@ -10,11 +11,15 @@ import { TerminalPaneRecovery } from '../recovery/terminal-pane-recovery'
 import { OrcaRuntimeWithResolveTerminalPane } from '../recovery/resolve-terminal-pane'
 import { wrapTerminalBracketedPasteText } from '../../../../shared/terminal/input/terminal-bracketed-paste-text'
 import { LeafPtyAbsence } from './leaf-pty-absence'
-import type { RuntimeAgentPromptWriteOptions } from './agent-prompt-write-options'
+import {
+  agentPromptWriteOptsIn,
+  type RuntimeAgentPromptWriteOptions
+} from './agent-prompt-write-options'
 import type { TerminalHandleRecord } from '../identity/terminal-handle-records'
 import {
   assertTerminalInputWithinLimitWithYield,
-  buildTerminalSendPayload
+  buildTerminalSendPayload,
+  terminalSendResult
 } from './terminal-send-payload'
 import {
   agentPromptTakesLeadLine,
@@ -86,6 +91,7 @@ export abstract class OrcaRuntimeWithControllerKnowsPtyIsLive extends OrcaRuntim
     }
     // Before resolving the target: a terminal closed or replaced during the wait is then refused, not written.
     await this.waitForPtyEndpointReattach(this.handlePtyId(handle), options)
+    const guarded = protectOrbTerminalWriteOptions(this, handle, options)
     const pty = this.getLivePtyForHandle(handle)
     if (pty) {
       if (!pty.pty.connected) {
@@ -103,17 +109,9 @@ export abstract class OrcaRuntimeWithControllerKnowsPtyIsLive extends OrcaRuntim
         pty.pty.ptyId,
         action,
         payload,
-        options
+        guarded
       )
-      return {
-        handle,
-        accepted: !writeSettlement || writeSettlement.outcome === 'accepted',
-        ...(writeSettlement ? { writeSettlement } : {}),
-        bytesWritten:
-          !writeSettlement || writeSettlement.outcome === 'accepted'
-            ? Buffer.byteLength(payload, 'utf8')
-            : 0
-      }
+      return terminalSendResult(handle, writeSettlement, payload)
     }
 
     const { leaf } = this.getLiveLeafForHandle(handle)
@@ -133,17 +131,9 @@ export abstract class OrcaRuntimeWithControllerKnowsPtyIsLive extends OrcaRuntim
       return { handle, accepted: false, bytesWritten: 0 }
     }
 
-    const writeSettlement = await this.writeTerminalAction(leaf.ptyId, action, payload, options)
+    const writeSettlement = await this.writeTerminalAction(leaf.ptyId, action, payload, guarded)
 
-    return {
-      handle,
-      accepted: !writeSettlement || writeSettlement.outcome === 'accepted',
-      ...(writeSettlement ? { writeSettlement } : {}),
-      bytesWritten:
-        !writeSettlement || writeSettlement.outcome === 'accepted'
-          ? Buffer.byteLength(payload, 'utf8')
-          : 0
-    }
+    return terminalSendResult(handle, writeSettlement, payload)
   }
 
   private async launchComposerAdmitsSubmit(
@@ -194,6 +184,7 @@ export abstract class OrcaRuntimeWithControllerKnowsPtyIsLive extends OrcaRuntim
       return { ...(await this.sendAgentPromptAfterPluginHooks(target, prompt, options)), handle }
     }
     await this.waitForPtyEndpointReattach(this.handlePtyId(handle), { signal })
+    const guarded = protectOrbTerminalWriteOptions(this, handle, options)
     const pty = this.getLivePtyForHandle(handle)
     let ptyId: string
     if (pty) {
@@ -226,7 +217,7 @@ export abstract class OrcaRuntimeWithControllerKnowsPtyIsLive extends OrcaRuntim
         this.assertLiveTerminalHandleTargetsPty(handle, ptyId)
         this.agentPromptWritability.assertGeneration(ptyId, generation)
         return await this.writeTerminalAgentPrompt(handle, ptyId, generation, payload, {
-          ...options,
+          ...guarded,
           promptForSchedule: prompt
         })
       }
@@ -319,8 +310,4 @@ export abstract class OrcaRuntimeWithControllerKnowsPtyIsLive extends OrcaRuntim
       payload
     )
   }
-}
-
-function agentPromptWriteOptsIn(options: RuntimeAgentPromptWriteOptions): boolean {
-  return options.onPermission === 'wait' || options.expectedBinding !== undefined
 }

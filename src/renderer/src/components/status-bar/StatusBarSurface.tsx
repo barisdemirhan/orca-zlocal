@@ -1,8 +1,8 @@
-import { useAppStoreFields } from '@/store/use-app-store-keys'
+import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
 import { withShortcutHint } from '@/lib/keyboard/with-shortcut-hint'
 import { PanelsTopLeft } from 'lucide-react'
 import React, { useEffect, useState } from 'react'
-import { lazyWithPreload } from '@/app-shell/startup/lazy-with-retry'
+import { lazyWithPreload, lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
 import { RecoverableRenderErrorBoundary } from '@/components/error-boundaries/RecoverableRenderErrorBoundary'
 import { useLatestHandler } from '@/lib/use-latest-handler'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -39,6 +39,11 @@ const preloadVisibilityMenu = (): void => StatusBarVisibilityMenu.preload()
 const PortsStatusSegment = lazyWithPreload(() =>
   import('./host-connections/PortsStatusSegment').then((module) => ({
     default: module.PortsStatusSegment
+  }))
+)
+const AgentHubRoot = lazyWithRetry(() =>
+  import('../agent-hub/AgentHubRoot').then((module) => ({
+    default: module.AgentHubRoot
   }))
 )
 const SshStatusSegment = lazyWithPreload(() =>
@@ -84,6 +89,10 @@ export function StatusBarSurface({
 }: StatusBarProps): React.JSX.Element | null {
   const t = useTranslate()
   const controller = useStatusBarController(floatingTerminalOpen)
+  const agentHubEnabled = useAppStoreKey(
+    'settings',
+    (settings) => settings?.experimentalAgentHub === true
+  )
   // Mounted from the first open on, so the menu keeps its close animation and focus return.
   const [menuMounted, setMenuMounted] = useState(false)
   // Each right-click retries a menu whose load failed.
@@ -145,6 +154,11 @@ export function StatusBarSurface({
             </>
           ) : null}
           {showGitBlame ? <GitBlameStatusSegment /> : null}
+          {agentHubEnabled && !isPairedWebClientWindow() ? (
+            <React.Suspense fallback={null}>
+              <AgentHubRoot />
+            </React.Suspense>
+          ) : null}
           {petEnabled ? <PetStatusSegment.WithFallback fallback={null} /> : null}
           {showResourceUsage ? <ResourceUsageStatusSegment.WithFallback fallback={null} /> : null}
           {showPorts ? <PortsStatusSegment.WithFallback fallback={null} /> : null}

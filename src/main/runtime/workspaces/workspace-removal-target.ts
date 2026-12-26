@@ -15,6 +15,7 @@ import {
 } from '../../workspaces/removal/worktree-removal-process-cleanup'
 import { forgetFailedAgentLaunches } from '../../agent-launch/agent-launch-pane-attachment'
 import { closeClientHostedBrowserPagesForWorktree } from './removal/worktree-browser-client-page-close'
+import { removedWorktreeTabIds } from './removal/removed-worktree-tab-ids'
 import { teardownStops } from './removal/owned-session-teardown-policy'
 import { deleteRemovedOwnerBrowserProfile } from '../browser-host/profiles/managed-browser-profile-removal'
 import type {
@@ -40,6 +41,8 @@ import {
   type RestoreArchivedWorktreeOptions,
   type RestoreArchivedWorktreeResult
 } from './archive/runtime-workspace-archive'
+
+import type { TerminalSurfaceCloseTarget } from '../../../shared/workspace-layout/terminal-surfaces/terminal-surface-close-target'
 
 export abstract class OrcaRuntimeWithResolveWorktreeRemovalTarget extends RuntimeWorkspaceMetadata {
   private readonly workspaceArchive = new RuntimeWorkspaceArchive({
@@ -107,6 +110,7 @@ export abstract class OrcaRuntimeWithResolveWorktreeRemovalTarget extends Runtim
   protected abstract cancelScheduledMobileSessionTabsChanged(worktreeId: string): void
 
   protected abstract notifyMobileSessionTabsRemoved(worktreeId: string): void
+  protected abstract pruneTerminalSpawnLineage(target: TerminalSurfaceCloseTarget): void
 
   removeManagedWorktree(
     worktreeSelector: string,
@@ -215,6 +219,17 @@ export abstract class OrcaRuntimeWithResolveWorktreeRemovalTarget extends Runtim
       Boolean(hostId && repoId && hasWorktreeRemovalRepoOwnerOnOtherHost(store, repoId, hostId))
     const acceptedRendererSnapshot = this.acceptedRendererMobileSnapshotByWorktree.get(worktreeId)
     const storedSnapshot = this.mobileSessionTabsByWorktree.get(worktreeId)
+    const removedTabIds = removedWorktreeTabIds(
+      worktreeId,
+      [
+        store.getWorkspaceSession?.(hostId ?? persistedHostId),
+        preservesSameIdOwner ? undefined : store.getWorkspaceSession?.()
+      ],
+      preservesSameIdOwner ? undefined : storedSnapshot
+    )
+    for (const tabId of removedTabIds) {
+      this.pruneTerminalSpawnLineage({ kind: 'tab', tabId })
+    }
     if (!options.keepArchivedMeta) {
       removeWorktreeMetaRow(store, worktreeId, hostId)
     }

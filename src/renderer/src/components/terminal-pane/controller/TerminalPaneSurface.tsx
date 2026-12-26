@@ -18,6 +18,8 @@ import { TerminalPaneMobileDriverPortals } from '../mobile-driver/TerminalPaneMo
 import { TerminalPaneProcessExitPortals } from '../process-exit/TerminalPaneProcessExitPortals'
 import { TerminalPaneSshReconnectPortals } from '../pty-transport/recovery/ssh/TerminalPaneSshReconnectPortals'
 import { TerminalPaneRecoveryPortals } from '../pty-transport/remote-runtime/recovery/TerminalPaneRecoveryPortals'
+import { AgentHubPaneQuickReplyPortals } from '../../agent-hub/AgentHubPaneQuickReply'
+import { TerminalPaneOrbOperationPortals } from './TerminalPaneOrbOperationPortals'
 import { TerminalUrlHover } from '../links/http/TerminalUrlHover'
 import { TerminalPaneLazyOverlays } from './TerminalPaneLazyOverlays'
 import type { TerminalPaneController } from './use-terminal-pane-controller'
@@ -100,6 +102,7 @@ export function TerminalPaneSurface({
     sessionRestoredBannerPaneIds,
     setContainerRef,
     setRenameValue,
+    hostedInMirror,
     showSplitButton,
     splitTerminalPaneFromHeader,
     tabId,
@@ -238,6 +241,7 @@ export function TerminalPaneSurface({
       {hasPaneHeader ? null : (
         <SessionRestoredBannerPortals panes={managedPanes} paneIds={sessionRestoredBannerPaneIds} />
       )}
+      <AgentHubPaneQuickReplyPortals panes={managedPanes} tabId={tabId} worktreeId={worktreeId} />
       <TerminalPaneNativeChatPortal controller={controller} />
       {Boolean(terminalManager) && (contextMenu.open || (isActive && hasOpenedContextMenu)) ? (
         <Suspense fallback={null}>
@@ -306,7 +310,7 @@ export function TerminalPaneSurface({
           worktreeId={worktreeId}
           cwd={cwd ?? ''}
           showAlwaysOnHeaders={isActive && terminalContentVisible}
-          showSplitButton={showSplitButton}
+          showSplitButton={showSplitButton && !hostedInMirror}
           isTabPinned={isTabPinned}
           paneCount={paneCount}
           hasPaneHeader={hasPaneHeader}
@@ -348,6 +352,7 @@ export function TerminalPaneSurface({
       <TerminalPaneRecoveryPortals controller={controller} />
       <TerminalPaneSleepingPortals controller={controller} />
       <TerminalPaneMobileDriverPortals controller={controller} />
+      <TerminalPaneOrbOperationPortals controller={controller} />
       <CloseTerminalDialog
         open={pendingCloseConfirmation !== null}
         copyKind={pendingCloseConfirmation?.copyKind}

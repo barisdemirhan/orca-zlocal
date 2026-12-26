@@ -3,6 +3,7 @@ import type {
   AgentJournalRenderItem
 } from '../journal/agent-session-journal-types'
 import { isRootAgentJournalItem } from '../journal/agent-session-journal-producer'
+import { assistantProse } from './structured-agent-session-assistant-prose'
 import { isAgentSessionReplyBoundaryFrame } from '../journal/agent-session-reply-boundary'
 import { plainReplyText } from '../../native-chat/transcript/folding/native-chat-repeated-bot-answer'
 import { isWordlessProviderFrame } from '../../native-chat/transcript/notices/native-chat-provider-frame-summary'
@@ -98,16 +99,19 @@ function repeatedAfterReplyBoundary(
  *  those when nothing else was said, so the turn stays quiet. An exact repeat across a reply
  *  boundary counts once. A question asked without waiting is
  *  never commentary: it stays in, wherever it was asked.
+ *  preserveProse keeps markers, directives and whitespace for literal snapshot policies.
  *  toolsRan: work inside the turn, a child's included, may have changed something
  *  (journalItemHasSideEffects); readers use it only for a turn with no answer, so once both answers
  *  are found it may stay false. */
 export function structuredAgentSessionTurnReply(
   items: readonly AgentJournalRenderItem[],
-  turnItemId: string
+  turnItemId: string,
+  { preserveProse = false }: { preserveProse?: boolean } = {}
 ): { prose: string; botProse: string; toolsRan: boolean } {
   let prose = ''
   let stepProse = ''
   const parts: ReplyPart[] = []
+  const literal: string[] = []
   let hasAnswer = false
   let settled = false
   let quiet = ''
@@ -180,11 +184,20 @@ export function structuredAgentSessionTurnReply(
         }
       }
     } else {
-      const said = rootAssistantProse(item)
-      if (said.trim()) {
+      const said =
+        preserveProse &&
+        isRootAgentJournalItem(item) &&
+        body.kind === 'message' &&
+        body.role === 'assistant'
+          ? assistantProse(body.blocks)
+          : rootAssistantProse(item)
+      if (said.trim() || (preserveProse && said.length > 0)) {
         prose ||= said
         stepProse ||= said
-        if (isQuietBotResult(said)) {
+        if (preserveProse) {
+          hasAnswer = true
+          literal.push(said)
+        } else if (isQuietBotResult(said)) {
           quiet ||= said
         } else if (teardown?.kind === 'lookup') {
           answered = true
@@ -203,7 +216,9 @@ export function structuredAgentSessionTurnReply(
   }
   return {
     prose: hasAnswer ? stepProse : prose,
-    botProse: joinReplyParts(parts.toReversed()) || quiet,
+    botProse:
+      (preserveProse ? literal.toReversed().join('\n\n') : joinReplyParts(parts.toReversed())) ||
+      quiet,
     toolsRan
   }
 }

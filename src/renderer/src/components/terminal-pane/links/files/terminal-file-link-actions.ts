@@ -7,14 +7,12 @@ import { beginLinkOpenRequest } from '@/lib/links/link-open-request'
 import {
   isLiveCwdLink,
   statConfinedFile,
-  type LiveCwdLink,
   type TerminalFileOpenDeps
 } from './terminal-file-open-deps'
 import { openDetectedFilePath } from './terminal-file-open-routing'
 import {
   getTerminalFileContext,
   mapTerminalFilePath,
-  matchPanePathForm,
   shouldOpenTerminalFileWithSystemDefault,
   terminalLinkWslDistro
 } from '../../host-files/terminal-file-path-mapping'
@@ -22,10 +20,9 @@ import { isHtmlFilePath, localHtmlFileDestinations } from './local-html-file-des
 import { isTerminalLinkDirectActivation } from '../gestures/terminal-link-activation'
 import { requestTerminalLinkAction } from '../terminal-link-action-request'
 import type { TerminalLinkActionContext } from '../terminal-link-action-request'
-import { findPathFromTerminalCwd } from '../../host-files/terminal-host-workspace-file'
+import { lookUpLiveCwdPath } from './terminal-live-cwd-copy-path'
 import { resolveKnownWorktreeRootPathLink } from './terminal-worktree-path-link'
 import { translate } from '@/i18n/i18n'
-import { waitForPromiseWithSignal } from '../../../../../../shared/concurrency/abort-signal-reason'
 import {
   getRevealInFileManagerLabel,
   revealInFileManager
@@ -37,6 +34,12 @@ import {
 } from '@/lib/files/os-open/local-path-open-guard'
 import { canOpenLinkInSourceGroup } from '@/lib/links/placement/link-open-intent'
 import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
+import {
+  agentHubPeekFileAction,
+  peekTerminalFileFromMirror,
+  type AgentHubPeekLinkSource
+} from '@/components/agent-hub/agent-hub-peek-routing'
+import { terminalFilePeekSource } from '@/components/agent-hub/agent-hub-terminal-peek-source'
 import { wslHostDefaultAppOwner } from '@/runtime/files/reads/runtime-file-wsl-host-open'
 import type { FileOpenFailure } from './terminal-file-open-failure'
 import type { LinkActionRequest } from '@/components/link-actions/link-action-request'
@@ -80,15 +83,38 @@ export function handleTerminalFileLink(
   actionContext?: TerminalLinkActionContext | null,
   actionDestination?: string
 ): boolean {
+  const peekSource = terminalFilePeekSource(deps, line, column, event, (external) =>
+    openDetectedFilePath(
+      filePath,
+      line,
+      column,
+      external ? { ...deps, openWithSystemDefault: true } : deps
+    )
+  )
   if (isTerminalLinkDirectActivation(event)) {
     event?.preventDefault?.()
+    const mappedPath = mapTerminalFilePath(
+      filePath,
+      deps.worktreePath,
+      terminalLinkWslDistro(deps.wslDistro, deps.runtimeEnvironmentId)
+    )
+    if (!event?.shiftKey && peekTerminalFileFromMirror(mappedPath, peekSource)) {
+      return true
+    }
     openDetectedFilePath(filePath, line, column, {
       ...deps,
       openWithSystemDefault: Boolean(event?.shiftKey)
     })
     return true
   }
-  const actions = buildFileLinkActions(filePath, line, column, deps, actionContext?.sourceOwner)
+  const actions = buildFileLinkActions(
+    filePath,
+    line,
+    column,
+    deps,
+    actionContext?.sourceOwner,
+    peekSource
+  )
   return requestTerminalLinkAction(event, actionContext, {
     ...actions,
     destination: actionDestination ?? actions.destination,
@@ -99,40 +125,17 @@ export function handleTerminalFileLink(
   })
 }
 
-// Why short: browsers drop the right to write the clipboard a few seconds after the click.
-const LIVE_CWD_LOOKUP_MS = 2_000
-
-/** Copy must name the file Open opens, so it asks for the terminal's live cwd as Open does. */
-async function lookUpLiveCwdPath(deps: LiveCwdLink, paneCwdPath: string): Promise<string> {
-  const context = getTerminalFileContext(
-    deps.worktreeId,
-    deps.worktreePath,
-    deps.runtimeEnvironmentId
-  )
-  try {
-    // Why a deadline here: the call's own timeout skips time spent queued or joining a slow host check.
-    const liveCwdPath = await waitForPromiseWithSignal(
-      findPathFromTerminalCwd(context, deps.relativeLinkPath, {
-        terminalHandle: deps.terminalHandle,
-        cwd: deps.relativeLinkCwd,
-        timeoutMs: LIVE_CWD_LOOKUP_MS
-      }),
-      AbortSignal.timeout(LIVE_CWD_LOOKUP_MS)
-    )
-    return liveCwdPath ? matchPanePathForm(liveCwdPath, paneCwdPath) : paneCwdPath
-  } catch {
-    // Why: an unreachable, slow or older host can't name it; the pane's cwd is still the best guess.
-    return paneCwdPath
-  }
-}
-
-/** The file-link popover's rows (open in Orca, default app, reveal), shared by terminal and chat. */
+/**
+ * The file-link popover's rows (open in Orca, default app, reveal), shared by terminal and chat;
+ * a terminal link also offers Peek.
+ */
 export function buildFileLinkActions(
   filePath: string,
   line: number | null,
   column: number | null,
   deps: TerminalFileLinkActionDeps,
   sourceOwner: HttpLinkSourceOwner | undefined,
+  peekSource?: AgentHubPeekLinkSource,
   t: Translate = translate,
   options?: { directoryHint?: boolean }
 ): FileLinkActions {
@@ -159,6 +162,8 @@ export function buildFileLinkActions(
   const mayBeFolder = line === null && !/\.[^./\\]+$/.test(mappedPath)
   const isMac = navigator.userAgent.includes('Mac')
 
+  const openWithDefaultApp = () =>
+    openDetectedFilePath(filePath, line, column, { ...deps, openWithSystemDefault: true })
   // Remote default-app opens download first because the OS can only launch local files.
   const systemDefaultRow = !fileContext.sourceHostResolved
     ? null
@@ -174,8 +179,7 @@ export function buildFileLinkActions(
                   'auto.components.terminal.pane.TerminalLinkActionPopover.openFolder',
                   'Open folder'
                 ),
-            run: () =>
-              openDetectedFilePath(filePath, line, column, { ...deps, openWithSystemDefault: true })
+            run: openWithDefaultApp
           }
         : null
       : // Why: "Open folder" may list it in Orca, so a local folder keeps its own OS row.
@@ -187,11 +191,7 @@ export function buildFileLinkActions(
                 'auto.components.terminal.pane.TerminalLinkActionPopover.openWithDefaultApp',
                 'Open with default app'
               ),
-              run: () =>
-                openDetectedFilePath(filePath, line, column, {
-                  ...deps,
-                  openWithSystemDefault: true
-                })
+              run: openWithDefaultApp
             }
           : {
               label: t(
@@ -199,11 +199,7 @@ export function buildFileLinkActions(
                 'Download & open with default app'
               ),
               // Why the open flow, not a direct download: a path the host disowns may be on this computer.
-              run: () =>
-                openDetectedFilePath(filePath, line, column, {
-                  ...deps,
-                  openWithSystemDefault: true
-                })
+              run: openWithDefaultApp
             }
   // Why: a paired web client has no local disk to save into.
   const downloadRow =
@@ -261,7 +257,11 @@ export function buildFileLinkActions(
             })
         }
       : null
-  const secondaryActions = [downloadRow, openInGroupRow, revealRow].filter((row) => row !== null)
+  const peekRow =
+    worktreeRoot || !peekSource ? null : agentHubPeekFileAction(mappedPath, peekSource)
+  const secondaryActions = [peekRow, downloadRow, openInGroupRow, revealRow].filter(
+    (row) => row !== null
+  )
   const canPreviewRemoteHtml =
     !worktreeRoot &&
     !canOpenWithSystemDefault &&
@@ -280,6 +280,7 @@ export function buildFileLinkActions(
       : canPreviewRemoteHtml
         ? {
             primary: {
+              shortcut: peekRow?.shortcut === 'primary' ? null : ('primary' as const),
               external: false,
               label: httpLinkDestinationLabel('orca', t),
               run: () => openDetectedFilePath(filePath, line, column, deps)
@@ -288,6 +289,7 @@ export function buildFileLinkActions(
           }
         : {
             primary: {
+              shortcut: peekRow?.shortcut === 'primary' ? null : ('primary' as const),
               label: worktreeRoot
                 ? t(
                     'auto.components.terminal.pane.TerminalLinkActionPopover.switchWorkspace',

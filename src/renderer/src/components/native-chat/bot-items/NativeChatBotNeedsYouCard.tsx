@@ -4,7 +4,10 @@ import type { BotRef } from '@/lib/bot-hosts'
 import { cn } from '@/lib/class-names'
 import { useBotForChat, useBotGroupForWorkspace } from '@/components/bots/bot-workspace'
 import { openBotItem } from '@/components/bots/items/bot-item-open'
+import { useAgentHubChatDestination } from '@/components/agent-hub/agent-hub-chat-destinations'
+import { openBotItemInMirror } from '@/components/agent-hub/agent-hub-mirror-bot-item-open'
 import { botItemQuestionLine } from '#shared/bots/bot-item-ask'
+import type { Bot } from '#shared/bot-types'
 import type { NativeChatBotAskedItem } from '#shared/native-chat/transcript/bot-chat/native-chat-bot-chat-rows'
 import { useNativeChatVisualOwner } from '../media/visuals/native-chat-visual-owner'
 import {
@@ -19,11 +22,14 @@ import { isBotAskedItemWaiting, useBotItemLiveRead } from './bot-item-live-read'
  *  resolved (answered, superseded, closed), muted check + Answered + hover-revealed ↗. Full row opens. */
 function NeedsYouRow({
   item,
+  bot,
   home,
   itemBot,
   ownerBotId
 }: {
   item: NativeChatBotAskedItem
+  /** The chat's own bot; null in a group's room. */
+  bot: Bot | null
   home: BotRef | null
   itemBot: BotRef | null
   ownerBotId?: string
@@ -35,7 +41,13 @@ function NeedsYouRow({
   const statusLabel = waiting
     ? t('components.native-chat.needsYou.tag', 'Needs you')
     : t('components.native-chat.needsYou.answered', 'Answered')
-  const openItem = home ? () => openBotItem(home, item.uid, ownerBotId) : null
+  const mirror = useAgentHubChatDestination(useNativeChatVisualOwner()?.tabId ?? '')
+  const openItem = home
+    ? () =>
+        mirror && bot
+          ? openBotItemInMirror(mirror, bot, item.uid)
+          : openBotItem(home, item.uid, ownerBotId)
+    : null
   const content = (
     <>
       <span aria-hidden className={NATIVE_CHAT_TIMELINE_ICON_SLOT_CLASS}>
@@ -116,6 +128,7 @@ export function NativeChatBotNeedsYouCards({
         <NeedsYouRow
           key={item.questionId ?? item.uid}
           item={item}
+          bot={bot}
           home={home}
           itemBot={itemBot}
           ownerBotId={ownerBotId}

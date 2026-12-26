@@ -50,6 +50,7 @@ export const TEAMMATE_CLIENT_EVENT_DECISIONS: { [T in RuntimeClientEvent['type']
       : { type: 'agentListChanged' },
   worktreeRowsChanged: 'pass',
   agentOrchestrationChanged: 'pass',
+  agentHub: 'drop',
   botQueueFollowUpsChanged: 'pass',
   nativeChatQueueFollowUpsChanged: 'pass',
   nativeChatCiResultLinesChanged: 'pass',

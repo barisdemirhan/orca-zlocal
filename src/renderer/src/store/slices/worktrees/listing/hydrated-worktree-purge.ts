@@ -1,3 +1,4 @@
+import { AGENT_HUB_PEEK_WORKTREE_ID } from '../../../../../../shared/agent-hub-peek-workspace'
 import { runAsAutomaticDeselection } from '@/store/workspaces/selection/active-worktree-deselection-intent'
 import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../../../../shared/workspace/identity/floating-workspace-id'
 import {
@@ -102,7 +103,7 @@ export function purgeHydratedWorktrees(
       return
     }
   }
-  const validIds = new Set<string>([FLOATING_TERMINAL_WORKTREE_ID])
+  const validIds = new Set<string>([FLOATING_TERMINAL_WORKTREE_ID, AGENT_HUB_PEEK_WORKTREE_ID])
   for (const workspace of selectFolderWorkspaces(state) ?? []) {
     validIds.add(folderWorkspaceKey(workspace.id))
   }

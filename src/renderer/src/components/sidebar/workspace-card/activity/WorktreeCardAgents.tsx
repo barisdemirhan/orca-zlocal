@@ -1,3 +1,4 @@
+import { renderAgentHubSidebarPopout } from '../../../agent-hub/AgentHubSidebarPopout'
 import type { BranchContext } from './worktree-agent-branch-context'
 import React, { useCallback, useLayoutEffect, useMemo, useRef } from 'react'
 import { appStoreActions } from '@/store/actions'
@@ -288,6 +289,7 @@ const AgentBranch = React.memo(function AgentBranch({
     : undefined
   const common = {
     agent: row,
+    renderTrailingControl: renderAgentHubSidebarPopout,
     showModel: context.showAgentModels,
     isUnvisited: isAgentRowUnvisited(row, acknowledgedAt),
     onActivate: context.onActivate,

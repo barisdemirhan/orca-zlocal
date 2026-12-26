@@ -21,6 +21,7 @@ import type { BotShareDevice } from './pairing/bot-share-device-store'
 import { ELECTRON_REMOTE_RUNTIME_CLIENT_CAPABILITIES } from '../../../../shared/remote-runtime/protocol/electron-remote-runtime-client-capabilities'
 import { remoteRuntimeClientCapabilities } from '../../../../shared/remote-runtime/remote-runtime-client-capabilities'
 import { registerSocketDeviceKey } from './runtime-rpc-device-key-registration'
+import { socketClientCapabilityUpdate } from './runtime-rpc-client-capability-update'
 import { injectDeviceScope } from './runtime-rpc-device-scope-stamp'
 import { delegatedDevicesContext } from './pairing/delegated-devices-context'
 import { classifyRuntimeLongPoll } from './runtime-rpc-long-poll'
@@ -88,13 +89,11 @@ export class RuntimeRpcDeviceDispatch extends RuntimeRpcMobileDevices {
     ws: WebSocket | undefined
   ): PairedDeviceContext {
     return {
-      updateClientCapabilities:
-        authenticatedSocket && device.scope === 'mobile'
-          ? (next) => {
-              authenticatedSocket.clientCapabilities =
-                effectiveStagedReplyCapabilities(next, device.parentDeviceId !== undefined) ?? next
-            }
-          : undefined,
+      updateClientCapabilities: socketClientCapabilityUpdate(
+        authenticatedSocket,
+        device.scope,
+        device.parentDeviceId !== undefined
+      ),
       deviceSelf:
         authenticatedSocket && this.deviceRegistry
           ? {

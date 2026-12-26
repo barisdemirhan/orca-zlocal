@@ -22,6 +22,7 @@ export type FreshSpawnOptions = {
   onPassiveWslHold?: (message: string) => boolean
   /** Main started the pane without resuming the requested agent session. */
   onAgentResumeUnavailable?: () => void
+  manualWake?: boolean
 }
 
 export type ColdRestoreAgentResumeStartup = PendingStartupCommand & {

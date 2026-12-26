@@ -2,6 +2,7 @@ import { findSqliteRuntimeTests } from './vitest-sqlite-runtime-scan.mjs'
 
 // SQLite publication, native bindings, worker IPC, socket liveness, and V8 retention use Node.
 const NODE_RUNTIME_INCLUDE = [
+  'src/main/runtime/agent-hub/agent-hub-paired-consumer.test.ts',
   'src/main/codex/history/bridges/codex-session-bridge.performance.test.ts',
   'src/main/ssh/config/ssh-config-include-expander.performance.test.ts',
   // The parse cache persists through node:sqlite.
