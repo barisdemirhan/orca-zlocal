@@ -1,4 +1,5 @@
 import { nativeChatAskScanOrder } from './questions/native-chat-ask-order'
+import { isMultiSelectQuestion } from './questions/native-chat-ask-multi-select'
 import { askOptionPreview } from './questions/native-chat-ask-option-preview'
 import { BotItemAsyncQuestionAnswers } from './questions/bot-item-async-question-answers'
 import type {
@@ -44,10 +45,7 @@ function parseCanonicalQuestionsInput(input: unknown): AskPrompt | null {
     }
     const text = 'question' in raw && typeof raw.question === 'string' ? raw.question : ''
     const rawOptions = 'options' in raw ? raw.options : undefined
-    const multiSelect =
-      'multiSelect' in raw
-        ? raw.multiSelect === true
-        : ('multiple' in raw && raw.multiple === true) || ('multi' in raw && raw.multi === true)
+    const multiSelect = isMultiSelectQuestion(raw)
     const options = parseOptions(rawOptions, multiSelect)
     if (text || options.length > 0) {
       questions.push({
@@ -139,14 +137,6 @@ export function parseAskFromToolInput(
 export function extractPendingAsk(messages: readonly NativeChatMessage[]): AskPrompt | null {
   const scan = scanPendingAsks(messages)
   return scan.blocking ?? aggregateAsyncQuestions(scan.contributors)
-}
-
-/** A structured chat's pending question from its messages: blocking ones arrive as journal
- *  prompts, so only those answered by an ordinary message are left to read here. */
-export function extractPendingMessageReplyAsk(
-  messages: readonly NativeChatMessage[]
-): AskPrompt | null {
-  return aggregateAsyncQuestions(scanPendingAsks(messages).contributors)
 }
 
 /** Shared source fields only; host/view routing still owns each local dismissal cache. */
