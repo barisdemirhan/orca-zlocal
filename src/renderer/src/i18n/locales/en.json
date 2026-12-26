@@ -25726,7 +25726,14 @@
         "workflowsRegion": "Workflows",
         "tasksRegion": "Background tasks",
         "doneCount": "{{count}} done",
-        "workflowAgentCount": "{{done}}/{{total}} agents"
+        "workflowAgentCount": "{{done}}/{{total}} agents",
+        "commandText": "Command",
+        "commandOutput": "Output",
+        "commandOutputOmitted_one": "… {{count}} earlier line",
+        "commandOutputOmitted_other": "… {{count}} earlier lines",
+        "commandOutputWhenDone": "The output shows here when the command finishes.",
+        "commandOutputNone": "No output is recorded in this chat.",
+        "commandOutputEarlier": "… earlier output"
       },
       "webhookSetup": {
         "heading": "Set up a webhook",
@@ -29045,9 +29052,9 @@
     },
     "search": {
       "noMatches": "No accounts match “{{value0}}”",
+      "resultsStatus": "{{value0}} of {{value1}} accounts",
       "clear": "Clear search",
-      "clearButton": "Clear",
-      "resultsStatus": "{{value0}} of {{value1}} accounts"
+      "clearButton": "Clear"
     },
     "automaticSwitch": {
       "saveFailed": "Could not save automatic account switching",
