@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- Why: the personal mod-surface fields (pluginSurfaces, pluginUi) sit on top of upstream's file, already at the limit. */
 import type { ClaudeStatusLineRateLimits } from '../../../shared/agent-usage/rate-limits/claude-statusline-rate-limits'
 import type { StructuredAgentSessionChildWorkProducer } from '../../native-chat/agent-session-wire/observations/structured-agent-session-subagent-rows'
 import type { ClaudeStartupOutcome } from './startup/claude-structured-startup-outcome'
@@ -22,6 +23,8 @@ import type { AgentSessionFastModeState } from '../../../shared/agent-session/ag
 import type { AgentChildWorkEvidence } from '../../../shared/agent-status/child-work/agent-status-child-work-evidence'
 import type { ClaudeBackgroundTaskTracker } from '../background-tasks/claude-background-task-tracker'
 import type { ClaudeChildWorkDecoder } from '../child-work/claude-child-work-decoder'
+import type { ClaudePluginSurfaces } from '../plugin-surfaces/claude-plugin-surfaces'
+import type { ClaudePluginUiBridge } from '../plugin-surfaces/claude-plugin-ui-bridge'
 import type { ClaudeLiveSchedules } from '../child-work/claude-live-schedules'
 import type { ClaudeSlashCommandCatalog } from '../command-catalog/claude-slash-command-catalog'
 import type { ClaudeAtRestCommandCatalog } from '../command-catalog/claude-at-rest-commands'
@@ -196,6 +199,10 @@ export type ClaudeSession = ClaudeHeldSendState & {
   schedules: ClaudeLiveSchedules
   /** Commands seeded by init and updated by later init or commands_changed frames. */
   commands: ClaudeSlashCommandCatalog
+  /** Status lines and toasts mods raised through `$.ui` in this process. */
+  pluginSurfaces: ClaudePluginSurfaces
+  /** What mods draw through the internal render protocol in this process; trees and presses. */
+  pluginUi: ClaudePluginUiBridge
   mcpSkills?: ClaudeMcpSkills
   /** Monotonic fence advanced when a dispatch starts, including unresolved dispatches. */
   dispatchSequence: number

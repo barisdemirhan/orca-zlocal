@@ -22,6 +22,10 @@ import type {
 import type { ClaudeStructuredSessionEvent } from '../lifecycle/claude-structured-session-event'
 import { ClaudeBackgroundTaskTracker } from '../../background-tasks/claude-background-task-tracker'
 import { ClaudeChildWorkDecoder } from '../../child-work/claude-child-work-decoder'
+import { ClaudePluginSurfaces } from '../../plugin-surfaces/claude-plugin-surfaces'
+import { ClaudePluginUiBridge } from '../../plugin-surfaces/claude-plugin-ui-bridge'
+import { answerPluginPromptFill } from '../../plugin-surfaces/claude-plugin-ui-prompt-fill'
+import type { AgentSessionPluginSurfaceUpdate } from '../../../../shared/agent-session/plugin-surfaces/agent-session-plugin-surface-wire'
 import { ClaudeLiveSchedules } from '../../child-work/claude-live-schedules'
 import { ClaudeSlashCommandCatalog } from '../../command-catalog/claude-slash-command-catalog'
 import type { ClaudeStructuredLaunch } from '../launch/claude-structured-launch-resolution'
@@ -130,6 +134,18 @@ export function createClaudeSessionPublication(input: {
     ...(linkId ? { linkId } : {}),
     observedAt: input.deps.now?.() ?? Date.now()
   })
+  const publishPluginSurfaces = (update: AgentSessionPluginSurfaceUpdate): void =>
+    input.request.events?.setPluginSurfaces?.(update)
+  const pluginUi = new ClaudePluginUiBridge({
+    request: input.connection.uiRequest
+      ? (body) => input.connection.uiRequest?.(body) ?? Promise.reject(new Error('no request'))
+      : undefined,
+    clientId: `orca-${input.request.identity.sessionId}`,
+    publish: publishPluginSurfaces
+  })
+  input.connection.setUiHost?.({
+    promptFill: (body) => answerPluginPromptFill(body, publishPluginSurfaces)
+  })
   const resumedHandle =
     input.launch.continuesChain &&
     input.request.identity.providerHandle?.nativeId === input.launch.providerSessionId &&
@@ -191,6 +207,8 @@ export function createClaudeSessionPublication(input: {
       schedules: new ClaudeLiveSchedules(),
       // An unread catalog is unavailable, not empty.
       commands: new ClaudeSlashCommandCatalog(),
+      pluginSurfaces: new ClaudePluginSurfaces(),
+      pluginUi,
       dispatchSequence: 0,
       latestReadDispatchSequence: 0,
       optionMutationSequence: 0,

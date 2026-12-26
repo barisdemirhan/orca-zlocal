@@ -1,4 +1,3 @@
-import { noteStructuredAgentSessionCompacted } from '../host/structured-agent-session-compacted-context'
 import { providerRelayRebinding } from '../../../provider-relay/provider-relay-kept-rebind'
 import { withAttachAbort } from './structured-agent-session-acquisition'
 import { readAttachTelemetryCaller } from './structured-agent-session-attach-telemetry'
@@ -21,6 +20,7 @@ import type {
 } from '../../../../shared/agent-session/agent-session-wire'
 import type { AgentSessionAttachParams } from './structured-agent-session-attach'
 import { performAttach } from './structured-agent-session-attach-flow'
+import { structuredAgentSessionAttachEventTarget } from './structured-agent-session-attach-event-target'
 import { endStructuredAgentSessionReleasedChild } from './structured-agent-session-attach-failure'
 import { stampFailedCreateOwnerVerdict } from './structured-agent-session-failed-create-refusal'
 import {
@@ -245,27 +245,10 @@ async function runAttachUnderAbort(
             failureTextContext: structuredAgentSessionFailureWordsContext(priorRecord)
           })
         }
+        eventSink.bind(
+          structuredAgentSessionAttachEventTarget(context, sessionId, attached, fence, owner)
+        )
         const { journal } = attached
-        eventSink.bind({
-          journal,
-          fence,
-          publish: (a, r) => context.subscribers.publish(sessionId, journal, a, r),
-          publishPromptSuggestion: (suggestion) =>
-            context.subscribers.promptSuggestions.publish(sessionId, suggestion),
-          publishContextUsage: (usage) =>
-            context.subscribers.contextUsage.publish(sessionId, usage),
-          liveTextReaders: () => context.subscribers.liveTextReaders(sessionId),
-          publishLiveText: (read) => {
-            if (context.sessions.get(sessionId)?.journal === journal) {
-              context.subscribers.publishLiveText(sessionId, journal, fence, read)
-            }
-          },
-          observeSettledTurns: (listener) =>
-            context.sessions.observeSettledTurns(sessionId, journal, listener),
-          onCompacted: () => {
-            void noteStructuredAgentSessionCompacted(context.deps, sessionId, fence)
-          }
-        })
         const bound = { acquisitionGeneration, owner, fence, journal, current, eventSink }
         attempt.bound = { ...bound, ...launched }
       },

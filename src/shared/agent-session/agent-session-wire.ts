@@ -37,6 +37,7 @@ import type { AgentSessionHostExecutionFields } from './lifecycle/agent-session-
 import type { AgentSessionStatusPermissionFields } from './options/permissions/agent-session-status-permission-fields'
 import type { StructuredAgentSessionStagedTargetSelection } from './lifecycle/provider-switch/agent-session-provider-switch'
 import type { StructuredAgentSessionProjectedStatus } from './view/structured-agent-session-projection'
+import type { AgentSessionPluginSurfaceFields } from './plugin-surfaces/agent-session-plugin-surface-wire'
 import type { AgentSessionAwaitedQuestion } from './view/structured-agent-session-async-questions'
 export type { AgentSessionAwaitedQuestion }
 
@@ -192,6 +193,7 @@ export type AgentSessionSubscribeEvent =
       /** On a catch-up page with more behind it; absent on the last, live, and from older hosts. */
       hasNewer?: true
     } & AgentSessionCurrentWorkFields &
+      AgentSessionPluginSurfaceFields &
       AgentSessionFrameFields)
   | ({
       type: 'reset'

@@ -1,3 +1,4 @@
+import type { AgentSessionPluginSurfacePublisher } from '../../../../shared/agent-session/plugin-surfaces/agent-session-plugin-surface-wire'
 import type { JournalItemEcho } from '../../agent-session-journal/projection/journal-item-echo'
 import { agentJournalItemKey } from '../../../../shared/agent-session/journal/agent-session-journal-item-key'
 import type {
@@ -173,7 +174,7 @@ export type StructuredAgentSessionEventSink = StructuredAgentSessionTransitionSi
     bindReadingControl?(control: StructuredAgentSessionReadingControl): () => void
   }
 
-export type StructuredAgentSessionEventTarget = {
+export type StructuredAgentSessionEventTarget = AgentSessionPluginSurfacePublisher & {
   journal: SqlAgentSessionJournal
   fence: number
   publish: dispatch.StructuredAgentSessionTargetPublish
