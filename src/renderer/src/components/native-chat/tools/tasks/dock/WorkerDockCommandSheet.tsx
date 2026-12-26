@@ -10,7 +10,11 @@ import { NativeChatSubagentSheetHost } from '../../../subagents/NativeChatSubage
 import { SubagentElapsed } from '../../../subagents/NativeChatSubagentRun'
 import { NATIVE_CHAT_SUBAGENT_SHEET_CLOSE_ATTRIBUTE } from '../../../subagents/native-chat-open-subagent'
 import { NativeChatBackgroundTaskRun } from '../NativeChatBackgroundTaskRun'
-import { currentWorkerDockOpener, returnWorkerDockFocus, workerDockOpenerPane } from './worker-dock-focus-return'
+import {
+  currentWorkerDockOpener,
+  returnWorkerDockFocus,
+  workerDockOpenerPane
+} from './worker-dock-focus-return'
 import {
   lastOutputLines,
   workerDockCommandTranscript,
@@ -126,7 +130,9 @@ export function WorkerDockCommandSheet({
   useEffect(
     () => () => {
       // The pane stays inert until the sheet is gone, so focus goes back a frame later.
-      requestAnimationFrame(() => returnWorkerDockFocus(currentWorkerDockOpener(opener, pane, held.id), pane))
+      requestAnimationFrame(() =>
+        returnWorkerDockFocus(currentWorkerDockOpener(opener, pane, held.id), pane)
+      )
     },
     [opener, pane, held.id]
   )
